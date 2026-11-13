@@ -1,60 +1,77 @@
 # Project Instructions
 
-## Stack
+Taraxaco is a free, browser-based Markdown editor and PDF converter (static SPA). Write or import Markdown (file picker or drag and drop), preview professionally formatted documents, customize appearance, and export PDFs — all locally in the browser.
 
-- Vite, React, TypeScript (strict)
-- pnpm only
-- Tailwind CSS
-- shadcn/ui with Base UI
-- Vitest, React Testing Library, Playwright
+**Primary objective:** reliable, privacy-focused Markdown-to-PDF with excellent output and maintainable engineering. Quality over feature quantity.
 
-## Architecture
+## Core principles
 
-- Use feature-based organization.
-- Shared shadcn components: src/components/ui/
-- Custom Base UI components: src/components/custom/
-- Feature-specific components: src/features/
-- Reuse existing components before creating new ones.
-- Prefer composition over unnecessary abstractions.
+- Privacy first: all document processing happens locally in the browser.
+- No backend, databases, server-side APIs, or authentication.
+- Prefer simple, maintainable solutions.
+- PDF rendering and document typography are first-class features.
+- Support reasonably large Markdown without blocking the UI.
+- Preserve accessibility; keep business logic separate from presentation.
 
-## UI
+## Technology stack
 
-- Use shadcn/ui components by default.
-- Use @base-ui/react for custom primitives.
-- Never substitute Radix primitives.
-- Do not assume Radix APIs such as asChild.
-- Use Base UI render composition APIs.
-- Follow components.json configuration.
-- Use Tailwind and established design tokens.
-- Preserve keyboard, focus and accessibility behavior.
-- Support responsive layouts and existing theme modes.
+Source of truth: existing project configuration (`package.json`, `components.json`).
 
-## AI Skills
+Vite · React · TypeScript (strict) · pnpm · Tailwind CSS · shadcn/ui with Base UI · `@base-ui/react` · Vitest · React Testing Library · Playwright
 
-- shadcn: component installation and customization
-- web-ui-base-ui: custom Base UI primitives
-- frontend-design: visual design
-- vercel-react-best-practices: React implementation
-- vercel-composition-patterns: architecture
-- web-design-guidelines: UI reviews
-- systematic-debugging: troubleshooting
-- test-driven-development: behavioral changes
-- verification-before-completion: final validation
+**Constraints:** pnpm only · no Next.js APIs · do not replace the UI stack · inspect config before using a library · evaluate Markdown/PDF/syntax-highlighting libs before adding them.
 
-## Workflow
+## Hard rules (every task)
 
-1. Inspect relevant code and configuration.
-2. Prefer existing components.
-3. Implement minimal focused changes.
-4. Add or update appropriate tests.
-5. Run pnpm check when available.
-6. Report verification results.
+- Never send user documents to external services; never introduce backend, auth, tracking, or cloud storage without explicit approval.
+- Local Markdown import is required (file picker and drag-and-drop); reading a file in the browser is not a remote upload.
+- Sanitize Markdown HTML; treat typed and imported Markdown as untrusted input.
+- No server-side PDF generation.
+- Do not expand into a general document-management platform.
+- Free/MIT; donations optional only — never gate features or add payment processing in-app.
+- Do not invent package scripts, APIs, or dependencies; do not disable type/lint/test checks to pass.
+- Never claim verification passed without running it.
 
-## Rules
+## Directory layout
 
-- Do not introduce Next.js APIs.
-- Avoid `any`.
-- Do not add unnecessary dependencies.
-- Do not overwrite shadcn components without review.
-- Use pnpm exclusively.
-- Do not claim tests passed without running them.
+- `src/components/ui/` — shared shadcn/ui
+- `src/components/custom/` — custom Base UI primitives
+- `src/features/` — feature-specific code
+
+## Specialized docs (read when relevant)
+
+| Topic | Doc |
+| ----- | --- |
+| Architecture, state, TypeScript, React, performance | [docs/architecture.md](./docs/architecture.md) |
+| UI, Base UI, accessibility, visual design | [docs/ui.md](./docs/ui.md) |
+| Markdown processing | [docs/markdown.md](./docs/markdown.md) |
+| Document rendering and PDF export | [docs/pdf-export.md](./docs/pdf-export.md) |
+| Privacy and security details | [docs/privacy-security.md](./docs/privacy-security.md) |
+| Testing priorities and E2E workflow | [docs/testing.md](./docs/testing.md) |
+| Implementation workflow and agent collaboration | [docs/workflow.md](./docs/workflow.md) |
+
+## AI skills
+
+Skills live under `.agents/skills/`. Use the most relevant skill for the task; do not invoke every skill every time. Skills support project constraints — they do not override them.
+
+| Skill | Use for |
+| ----- | ------- |
+| `shadcn` | Component install/customization |
+| `web-ui-base-ui` | Custom Base UI primitives |
+| `frontend-design` | Visual design / UI implementation |
+| `vercel-react-best-practices` | React performance |
+| `vercel-composition-patterns` | Component composition |
+| `web-design-guidelines` | UI / a11y review |
+| `systematic-debugging` | Root-cause debugging |
+| `test-driven-development` | Behavior-driven changes |
+| `verification-before-completion` | Final validation |
+
+## Conflict resolution
+
+1. Explicit user instructions for the current task
+2. Project docs under `docs/`
+3. This file
+4. Existing code conventions
+5. General best practices
+
+Ask before irreversible architectural choices.

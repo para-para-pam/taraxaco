@@ -1,0 +1,37 @@
+# Markdown Processing
+
+Markdown processing must remain independent of the React UI.
+
+## Functional requirements
+
+- Support standard Markdown and GitHub Flavored Markdown (GFM).
+- Support headings, lists, tables, links, images, blockquotes, and code blocks.
+- Preserve document structure.
+- Handle malformed or incomplete Markdown gracefully.
+
+## File import
+
+Users must be able to open local Markdown into the editor without leaving the browser.
+
+- Support importing `.md` (and related text Markdown) files via a file picker.
+- Support drag-and-drop import onto the editor / drop target.
+- Read files with browser File APIs only — never send file contents to a server.
+- Replace or load the imported source into editor state after a successful read.
+- Reject unsupported file types with a clear, accessible error.
+- Handle read failures and empty files gracefully.
+- Treat imported content as untrusted input (same sanitization path as typed Markdown).
+
+Keep file-reading / import logic independent of React UI where practical so it stays unit-testable.
+
+## Implementation guidelines
+
+- Prefer established Markdown processing libraries.
+- Keep parsing and transformation logic testable independently.
+- Avoid implementing a custom Markdown parser.
+- Ensure the rendered HTML is sanitized.
+- Keep editor state and rendered document state synchronized.
+- Avoid unnecessary reparsing and rendering.
+
+## Security
+
+Markdown content is untrusted input. See [privacy-security.md](./privacy-security.md) for sanitization and URL handling rules.
