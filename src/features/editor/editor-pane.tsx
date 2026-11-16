@@ -1,0 +1,177 @@
+import { useId, useRef, useState } from "react";
+import { FilePlusIcon, FolderOpenIcon, UploadIcon } from "lucide-react";
+import { cn } from "cn";
+import { Button } from "@/components/ui/button";
+import { useDocumentStore } from "@/lib/document-store";
+import {
+  MARKDOWN_ACCEPT,
+  readMarkdownFile,
+} from "@/lib/read-markdown-file";
+
+export function EditorPane({ inert = false }: { inert?: boolean }) {
+  const hasDocument = useDocumentStore((state) => state.hasDocument);
+  const fileName = useDocumentStore((state) => state.fileName);
+  const markdown = useDocumentStore((state) => state.markdown);
+  const openDocument = useDocumentStore((state) => state.openDocument);
+  const setMarkdown = useDocumentStore((state) => state.setMarkdown);
+  const newDocument = useDocumentStore((state) => state.newDocument);
+
+  const inputId = useId();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [statusMessage, setStatusMessage] = useState("");
+
+  async function importFile(file: File | undefined) {
+    if (!file) {
+      return;
+    }
+
+    const result = await readMarkdownFile(file);
+    if (!result.ok) {
+      setStatusMessage(result.error);
+      return;
+    }
+
+    openDocument(result.text, result.fileName);
+    setStatusMessage(`Opened ${result.fileName}.`);
+  }
+
+  function handleNewDocument() {
+    newDocument();
+    setStatusMessage("Started a new Markdown document.");
+  }
+
+  function handleChooseFile() {
+    fileInputRef.current?.click();
+  }
+
+  function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    void importFile(file);
+    event.target.value = "";
+  }
+
+  function handleDragOver(event: React.DragEvent<HTMLElement>) {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "copy";
+    setIsDragging(true);
+  }
+
+  function handleDragLeave(event: React.DragEvent<HTMLElement>) {
+    if (event.currentTarget.contains(event.relatedTarget as Node | null)) {
+      return;
+    }
+    setIsDragging(false);
+  }
+
+  function handleDrop(event: React.DragEvent<HTMLElement>) {
+    event.preventDefault();
+    setIsDragging(false);
+    const file = event.dataTransfer.files[0];
+    void importFile(file);
+  }
+
+  return (
+    <section
+      aria-labelledby="editor-heading"
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+      inert={inert || undefined}
+      aria-hidden={inert || undefined}
+      className={cn(
+        "bg-background flex w-1/2 shrink-0 flex-col border-border lg:h-full lg:min-h-0 lg:w-auto lg:border-r",
+        inert && "max-lg:h-0 max-lg:overflow-hidden",
+        isDragging && "bg-accent/40 ring-2 ring-inset ring-brand-500",
+      )}
+    >
+      <div
+        className={cn(
+          "border-border bg-background flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-b px-4 py-1",
+          !hasDocument && "max-lg:min-h-0 max-lg:border-0 max-lg:bg-transparent max-lg:p-0",
+        )}
+      >
+        <h2
+          id="editor-heading"
+          className="truncate text-xs font-medium text-muted-foreground max-lg:sr-only"
+        >
+          {hasDocument ? (fileName ?? "Untitled") : "Markdown"}
+        </h2>
+        {hasDocument ? (
+          <div className="flex shrink-0 items-center gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={handleChooseFile}>
+              <FolderOpenIcon data-icon="inline-start" />
+              Open
+            </Button>
+            <Button type="button" variant="outline" size="sm" onClick={handleNewDocument}>
+              <FilePlusIcon data-icon="inline-start" />
+              New
+            </Button>
+          </div>
+        ) : null}
+      </div>
+
+      <input
+        ref={fileInputRef}
+        id={inputId}
+        type="file"
+        accept={MARKDOWN_ACCEPT}
+        className="sr-only"
+        onChange={handleFileChange}
+      />
+
+      <div className="flex min-h-0 flex-1 flex-col p-4 max-lg:min-h-[calc(100dvh-11rem)]">
+        {hasDocument ? (
+          <>
+            <label htmlFor="markdown-source" className="sr-only">
+              Markdown source
+            </label>
+            <textarea
+              id="markdown-source"
+              value={markdown}
+              onChange={(event) => setMarkdown(event.target.value)}
+              spellCheck={false}
+              className="bg-card text-foreground ring-foreground/10 w-full flex-1 min-h-48 resize-none rounded-lg p-3 font-mono text-sm leading-relaxed ring-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            />
+          </>
+        ) : (
+          <div className="border-border bg-card flex w-full flex-1 min-h-48 flex-col items-center justify-center gap-4 rounded-lg border border-dashed p-6 text-center">
+            <UploadIcon
+              aria-hidden="true"
+              className="size-10 text-muted-foreground"
+            />
+            <div className="flex max-w-sm flex-col gap-2">
+              <p className="text-sm font-medium text-foreground">
+                Open a Markdown file to get started
+              </p>
+              <p className="text-sm text-muted-foreground">
+                Drag and drop a <code className="text-xs">.md</code> file here,
+                choose one from your computer, or start a new document.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Button type="button" variant="default" onClick={handleChooseFile}>
+                <FolderOpenIcon data-icon="inline-start" />
+                Choose file
+              </Button>
+              <Button type="button" variant="outline" onClick={handleNewDocument}>
+                <FilePlusIcon data-icon="inline-start" />
+                New Markdown
+              </Button>
+            </div>
+            <label
+              htmlFor={inputId}
+              className="text-xs text-muted-foreground underline-offset-4 hover:underline max-lg:inline-flex max-lg:min-h-11 max-lg:items-center max-lg:px-3"
+            >
+              Or browse with the file picker
+            </label>
+          </div>
+        )}
+      </div>
+
+      <div aria-live="polite" className="sr-only">
+        {statusMessage}
+      </div>
+    </section>
+  );
+}

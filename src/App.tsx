@@ -1,125 +1,195 @@
-import { useState } from "react";
-import heroImg from "./assets/hero.png";
-import reactLogo from "./assets/react.svg";
-import viteLogo from "./assets/vite.svg";
+import { useEffect, useRef, useState } from "react";
+import { HeartIcon, MailIcon, MoonIcon, SunIcon } from "lucide-react";
+import { cn } from "cn";
+import { Button } from "@/components/ui/button";
+import { EditorPane } from "@/features/editor/editor-pane";
+import { PreviewPane } from "@/features/preview/preview-pane";
+import { applyTheme, resolveTheme, setTheme, type Theme } from "@/lib/theme";
 
-function App() {
-  const [count, setCount] = useState(0);
+type WorkspacePane = "editor" | "preview";
 
+const WIDE_LAYOUT_QUERY = "(min-width: 64rem)";
+const SWIPE_DISTANCE = 48;
+
+function GitHubMarkIcon() {
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button className="bg-sky-700 px-4 py-2 text-white hover:bg-sky-800 sm:px-8 sm:py-3">
-          Submit
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setCount((count) => count + 1)}
-          className="rounded-md bg-blue-500 px-4 py-2 text-white"
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+      className="size-3.5"
+    >
+      <path d="M12 2C6.477 2 2 6.586 2 12.253c0 4.537 2.865 8.383 6.839 9.746.5.094.683-.222.683-.492 0-.242-.009-.883-.014-1.733-2.782.62-3.369-1.376-3.369-1.376-.454-1.183-1.11-1.498-1.11-1.498-.908-.638.069-.625.069-.625 1.003.072 1.531 1.057 1.531 1.057.892 1.569 2.341 1.116 2.91.853.091-.664.35-1.116.636-1.372-2.22-.259-4.555-1.141-4.555-5.077 0-1.122.39-2.04 1.029-2.759-.103-.26-.446-1.302.098-2.714 0 0 .84-.276 2.75 1.054A9.3 9.3 0 0 1 12 6.912a9.3 9.3 0 0 1 2.504.346c1.909-1.33 2.747-1.054 2.747-1.054.546 1.412.203 2.454.1 2.714.64.719 1.028 1.637 1.028 2.759 0 3.947-2.338 4.815-4.566 5.069.359.317.679.943.679 1.901 0 1.372-.012 2.478-.012 2.815 0 .273.18.592.688.491C19.138 20.633 22 16.788 22 12.253 22 6.586 17.523 2 12 2Z" />
+    </svg>
   );
 }
 
-export default App;
+const headerLinkClassName =
+  "text-muted-foreground hover:text-foreground inline-flex h-8 max-lg:h-11 items-center gap-1.5 rounded-lg px-2 text-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
+
+export default function App() {
+  const [theme, setThemeState] = useState<Theme>(() => resolveTheme());
+  const [pane, setPane] = useState<WorkspacePane>("editor");
+  const [isWide, setIsWide] = useState(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia(WIDE_LAYOUT_QUERY).matches
+      : false,
+  );
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const contactEmail = import.meta.env.VITE_CONTACT_EMAIL ?? "";
+  const githubUrl =
+    import.meta.env.VITE_GITHUB_URL ??
+    "https://github.com/para-para-pam/taraxaco";
+
+  useEffect(() => {
+    const media = window.matchMedia(WIDE_LAYOUT_QUERY);
+    const update = () => setIsWide(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
+
+  function handleThemeToggle() {
+    const next: Theme = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    setThemeState(next);
+  }
+
+  function handleTouchStart(event: React.TouchEvent<HTMLDivElement>) {
+    if (isWide) {
+      return;
+    }
+    const touch = event.changedTouches[0];
+    if (!touch) {
+      return;
+    }
+    touchStart.current = { x: touch.clientX, y: touch.clientY };
+  }
+
+  function handleTouchEnd(event: React.TouchEvent<HTMLDivElement>) {
+    const start = touchStart.current;
+    touchStart.current = null;
+    if (!start || isWide) {
+      return;
+    }
+    const touch = event.changedTouches[0];
+    if (!touch) {
+      return;
+    }
+    const deltaX = touch.clientX - start.x;
+    const deltaY = touch.clientY - start.y;
+    if (Math.abs(deltaX) < SWIPE_DISTANCE || Math.abs(deltaX) <= Math.abs(deltaY)) {
+      return;
+    }
+    setPane(deltaX < 0 ? "preview" : "editor");
+  }
+
+  const year = new Date().getFullYear();
+  const editorHidden = !isWide && pane !== "editor";
+  const previewHidden = !isWide && pane !== "preview";
+
+  return (
+    <div className="bg-background text-foreground flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
+      <div className="bg-background sticky top-0 z-20 shrink-0 lg:static">
+      <header className="border-border flex min-h-header shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-4 py-2">
+        <a
+          href="/"
+          className="text-foreground inline-flex h-8 max-lg:h-11 shrink-0 items-center rounded-lg px-2 text-sm font-semibold tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          Taraxaco
+        </a>
+        <div className="flex items-center gap-2">
+          <a
+            href={contactEmail ? `mailto:${contactEmail}` : "mailto:"}
+            className={headerLinkClassName}
+          >
+            <MailIcon aria-hidden="true" className="size-3.5" />
+            Contact
+          </a>
+          <a
+            href={githubUrl}
+            target="_blank"
+            rel="noreferrer"
+            className={headerLinkClassName}
+          >
+            <GitHubMarkIcon />
+            GitHub
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={handleThemeToggle}
+            aria-label={
+              theme === "dark" ? "Switch to light theme" : "Switch to dark theme"
+            }
+          >
+            {theme === "dark" ? <SunIcon /> : <MoonIcon />}
+          </Button>
+        </div>
+      </header>
+
+      <div className="border-border flex shrink-0 border-b px-4 py-2 lg:hidden">
+        <div className="flex flex-1 gap-2" role="group" aria-label="Choose a pane">
+          <Button
+            type="button"
+            size="sm"
+            variant={pane === "editor" ? "default" : "outline"}
+            aria-pressed={pane === "editor"}
+            className="flex-1"
+            onClick={() => setPane("editor")}
+          >
+            Markdown
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant={pane === "preview" ? "default" : "outline"}
+            aria-pressed={pane === "preview"}
+            className="flex-1"
+            onClick={() => setPane("preview")}
+          >
+            Document
+          </Button>
+        </div>
+      </div>
+      </div>
+
+      <main className="flex flex-col lg:min-h-0 lg:flex-1">
+        <div
+          className="overflow-x-clip lg:min-h-0 lg:flex-1 lg:overflow-hidden"
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+        >
+          <div
+            className={cn(
+              "flex w-[200%] motion-safe:transition-transform motion-safe:duration-200 lg:grid lg:h-full lg:w-full lg:translate-x-0 lg:grid-cols-2",
+              pane === "preview" ? "max-lg:-translate-x-1/2" : "translate-x-0",
+            )}
+          >
+            <EditorPane inert={editorHidden} />
+            <PreviewPane inert={previewHidden} />
+          </div>
+        </div>
+      </main>
+
+      <footer className="border-border flex shrink-0 flex-col gap-3 border-t px-4 py-3 lg:flex-row lg:items-center lg:gap-x-4 lg:py-2">
+        <p className="text-muted-foreground text-xs leading-5 lg:shrink-0 lg:pr-6 lg:text-[0.8rem] lg:leading-none">
+          © {year} Para Para Pam
+        </p>
+        <p className="text-muted-foreground text-xs leading-5 lg:min-w-0 lg:flex-1 lg:text-[0.8rem] lg:leading-none">
+          Your files stay on this computer. Nothing is sent to a server.
+        </p>
+        <Button type="button" variant="outline" size="lg" className="w-full lg:w-auto">
+          <HeartIcon data-icon="inline-start" />
+          Donate
+        </Button>
+      </footer>
+    </div>
+  );
+}

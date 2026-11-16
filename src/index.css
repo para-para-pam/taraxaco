@@ -5,9 +5,47 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+  Taraxaco design tokens
+  Brand hue ~75 (dandelion pollen). Used for primary actions, focus, and the active document edge.
+
+  Type roles (Tailwind defaults):
+    text-xs   — labels
+    text-sm   — controls
+    text-base — UI body
+    text-2xl  — document title on the sheet
+
+  Spacing roles (Tailwind defaults):
+    gap-2  — between actions
+    px-4   — header and pane padding
+    gap-4  — inside a pane
+    h-header (3.5rem) — app header height
+
+  Breakpoints (Tailwind defaults; layout splits at lg):
+    sm 40rem · md 48rem · lg 64rem · xl 80rem · 2xl 96rem
+*/
+
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: "Geist Variable", sans-serif;
+  --font-document: "Iowan Old Style", Palatino, Georgia, serif;
+
+  --spacing-header: 3.5rem;
+
+  --color-brand-50: var(--brand-50);
+  --color-brand-100: var(--brand-100);
+  --color-brand-200: var(--brand-200);
+  --color-brand-300: var(--brand-300);
+  --color-brand-400: var(--brand-400);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-brand-700: var(--brand-700);
+  --color-brand-800: var(--brand-800);
+  --color-brand-900: var(--brand-900);
+
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-active: var(--primary-active);
+
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -49,72 +87,120 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  /* Brand scale — pollen hue ~75 */
+  --brand-50: oklch(0.98 0.02 85);
+  --brand-100: oklch(0.95 0.04 82);
+  --brand-200: oklch(0.9 0.08 80);
+  --brand-300: oklch(0.84 0.12 78);
+  --brand-400: oklch(0.76 0.14 76);
+  --brand-500: oklch(0.66 0.14 75);
+  --brand-600: oklch(0.55 0.13 74);
+  --brand-700: oklch(0.45 0.11 73);
+  --brand-800: oklch(0.36 0.09 72);
+  --brand-900: oklch(0.28 0.07 70);
+
+  /* Cool gray app bed; paper is near-white cool card */
+  --background: oklch(0.965 0.005 250);
+  --foreground: oklch(0.22 0.02 70);
+  --card: oklch(0.995 0.002 250);
+  --card-foreground: oklch(0.22 0.02 70);
+  --popover: oklch(0.995 0.002 250);
+  --popover-foreground: oklch(0.22 0.02 70);
+
+  /* Dark pollen primary with light text (≥ 4.5:1) */
+  --primary: var(--brand-800);
+  --primary-foreground: oklch(0.98 0.01 85);
+  --primary-hover: var(--brand-700);
+  --primary-active: var(--brand-900);
+
+  --secondary: oklch(0.94 0.01 250);
+  --secondary-foreground: oklch(0.28 0.02 70);
+  --muted: oklch(0.94 0.01 250);
+  /* Darkened for ≥ 4.5:1 on background */
+  --muted-foreground: oklch(0.45 0.02 70);
+
+  /* Light pollen wash for ghost/outline hover */
+  --accent: var(--brand-100);
+  --accent-foreground: oklch(0.28 0.02 70);
+
+  --destructive: oklch(0.5 0.2 25);
+  --border: oklch(0.88 0.01 250);
+  --input: oklch(0.88 0.01 250);
+  /* Pollen ring — ≥ 3:1 against paper and press surfaces */
+  --ring: var(--brand-600);
+
+  --chart-1: var(--brand-400);
+  --chart-2: var(--brand-500);
+  --chart-3: var(--brand-600);
+  --chart-4: var(--brand-700);
+  --chart-5: var(--brand-800);
+
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+
+  --sidebar: oklch(0.98 0.005 250);
+  --sidebar-foreground: oklch(0.22 0.02 70);
+  --sidebar-primary: var(--brand-800);
+  --sidebar-primary-foreground: oklch(0.98 0.01 85);
+  --sidebar-accent: var(--brand-100);
+  --sidebar-accent-foreground: oklch(0.28 0.02 70);
+  --sidebar-border: oklch(0.88 0.01 250);
+  --sidebar-ring: var(--brand-600);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --brand-50: oklch(0.28 0.05 70);
+  --brand-100: oklch(0.34 0.06 72);
+  --brand-200: oklch(0.42 0.08 74);
+  --brand-300: oklch(0.52 0.1 75);
+  --brand-400: oklch(0.64 0.12 76);
+  --brand-500: oklch(0.74 0.13 78);
+  --brand-600: oklch(0.82 0.12 80);
+  --brand-700: oklch(0.88 0.09 82);
+  --brand-800: oklch(0.93 0.05 84);
+  --brand-900: oklch(0.97 0.02 85);
+
+  --background: oklch(0.16 0.01 250);
+  --foreground: oklch(0.95 0.01 85);
+  --card: oklch(0.2 0.012 250);
+  --card-foreground: oklch(0.95 0.01 85);
+  --popover: oklch(0.2 0.012 250);
+  --popover-foreground: oklch(0.95 0.01 85);
+
+  /* Light pollen primary with dark text (bright gold cannot hold white) */
+  --primary: var(--brand-500);
+  --primary-foreground: oklch(0.18 0.03 70);
+  --primary-hover: var(--brand-400);
+  --primary-active: var(--brand-600);
+
+  --secondary: oklch(0.26 0.015 250);
+  --secondary-foreground: oklch(0.95 0.01 85);
+  --muted: oklch(0.26 0.015 250);
+  /* Lightened for ≥ 4.5:1 on dark background */
+  --muted-foreground: oklch(0.72 0.02 80);
+
+  /* Muted ink lift for ghost/outline hover */
+  --accent: oklch(0.28 0.03 75);
+  --accent-foreground: oklch(0.95 0.01 85);
+
+  --destructive: oklch(0.7 0.18 22);
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 16%);
+  --ring: var(--brand-400);
+
+  --chart-1: var(--brand-400);
+  --chart-2: var(--brand-500);
+  --chart-3: var(--brand-600);
+  --chart-4: var(--brand-300);
+  --chart-5: var(--brand-200);
+
+  --sidebar: oklch(0.2 0.012 250);
+  --sidebar-foreground: oklch(0.95 0.01 85);
+  --sidebar-primary: var(--brand-500);
+  --sidebar-primary-foreground: oklch(0.18 0.03 70);
+  --sidebar-accent: oklch(0.28 0.03 75);
+  --sidebar-accent-foreground: oklch(0.95 0.01 85);
+  --sidebar-border: oklch(1 0 0 / 12%);
+  --sidebar-ring: var(--brand-400);
 }
 
 @layer base {
