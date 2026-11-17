@@ -246,7 +246,7 @@ export default function App() {
           © {year} Para Para Pam
         </p>
         <p className="text-muted-foreground text-xs leading-5 lg:min-w-0 lg:flex-1 lg:text-[0.8rem] lg:leading-none">
-          Your files stay on this computer. Nothing is sent to a server.
+          Your data stays on this computer. Nothing is sent to a server.
         </p>
         <Button
           type="button"
