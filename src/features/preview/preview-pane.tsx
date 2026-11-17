@@ -11,6 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useDocumentStore } from "@/lib/document-store";
+import { downloadDocumentPdf } from "@/lib/pdf/download-document-pdf";
 import { getPaperDimensionsPx } from "@/lib/paper";
 import { PageSettingsDialog } from "@/features/preview/page-settings-dialog";
 import { StyleSettingsDialog } from "@/features/preview/style-settings-dialog";
@@ -24,6 +25,7 @@ import {
 export function PreviewPane({ inert = false }: { inert?: boolean }) {
   const markdown = useDocumentStore((state) => state.markdown);
   const hasDocument = useDocumentStore((state) => state.hasDocument);
+  const fileName = useDocumentStore((state) => state.fileName);
   const paperSize = useDocumentStore((state) => state.paperSize);
   const orientation = useDocumentStore((state) => state.orientation);
   const margins = useDocumentStore((state) => state.margins);
@@ -32,6 +34,8 @@ export function PreviewPane({ inert = false }: { inert?: boolean }) {
   const deferredMarkdown = useDeferredValue(markdown);
   const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
   const [contentHeightPx, setContentHeightPx] = useState(0);
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const { zoomMode, setZoomMode, scale, paperWidthPx } = usePreviewZoom(
     paperSize,
@@ -47,8 +51,35 @@ export function PreviewPane({ inert = false }: { inert?: boolean }) {
     ? "Start writing Markdown to see the preview."
     : "Open or create a Markdown file to preview the document.";
 
+  const canExport = hasDocument && markdown.trim().length > 0 && !isExporting;
+
   const scaledWidth = paperWidthPx * scale;
   const scaledHeight = Math.max(contentHeightPx, paperHeightPx) * scale;
+
+  async function handleDownloadPdf() {
+    if (!canExport) {
+      return;
+    }
+
+    setExportError(null);
+    setIsExporting(true);
+    try {
+      await downloadDocumentPdf({
+        markdown,
+        paperSize,
+        orientation,
+        margins,
+        styles,
+        fileName,
+      });
+    } catch (error) {
+      setExportError(
+        error instanceof Error ? error.message : "Could not export the PDF.",
+      );
+    } finally {
+      setIsExporting(false);
+    }
+  }
 
   return (
     <section
@@ -116,12 +147,26 @@ export function PreviewPane({ inert = false }: { inert?: boolean }) {
             variant="default"
             size="sm"
             className="max-lg:w-[calc(50%-0.25rem)]"
+            disabled={!canExport}
+            aria-busy={isExporting || undefined}
+            onClick={() => {
+              void handleDownloadPdf();
+            }}
           >
             <DownloadIcon data-icon="inline-start" />
-            Download PDF
+            {isExporting ? "Downloading…" : "Download PDF"}
           </Button>
         </div>
       </div>
+
+      {exportError ? (
+        <p
+          role="alert"
+          className="text-destructive border-border border-b px-4 py-2 text-xs"
+        >
+          {exportError}
+        </p>
+      ) : null}
 
       <div
         ref={setScrollEl}

@@ -1,10 +1,9 @@
 import { unified } from "unified";
-import remarkParse from "remark-parse";
-import remarkGfm from "remark-gfm";
 import remarkRehype from "remark-rehype";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import rehypeStringify from "rehype-stringify";
 import type { Options as SanitizeSchema } from "rehype-sanitize";
+import { parseMarkdown } from "@/lib/markdown/parse-markdown";
 
 /** GitHub-style schema restricted to safe URL protocols. */
 const sanitizeSchema: SanitizeSchema = {
@@ -27,9 +26,7 @@ const sanitizeSchema: SanitizeSchema = {
   },
 };
 
-const processor = unified()
-  .use(remarkParse)
-  .use(remarkGfm)
+const htmlProcessor = unified()
   .use(remarkRehype)
   .use(rehypeSanitize, sanitizeSchema)
   .use(rehypeStringify);
@@ -39,6 +36,7 @@ const processor = unified()
  * Safe to call from workers or outside React.
  */
 export async function markdownToHtml(source: string): Promise<string> {
-  const file = await processor.process(source);
-  return String(file);
+  const tree = parseMarkdown(source);
+  const transformed = await htmlProcessor.run(tree);
+  return htmlProcessor.stringify(transformed);
 }
