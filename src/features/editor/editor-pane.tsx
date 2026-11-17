@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { FilePlusIcon, FolderOpenIcon, UploadIcon } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
@@ -16,7 +16,6 @@ export function EditorPane({ inert = false }: { inert?: boolean }) {
   const setMarkdown = useDocumentStore((state) => state.setMarkdown);
   const newDocument = useDocumentStore((state) => state.newDocument);
 
-  const inputId = useId();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [statusMessage, setStatusMessage] = useState("");
@@ -73,6 +72,7 @@ export function EditorPane({ inert = false }: { inert?: boolean }) {
 
   return (
     <section
+      id="editor-pane"
       aria-labelledby="editor-heading"
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
@@ -98,12 +98,24 @@ export function EditorPane({ inert = false }: { inert?: boolean }) {
           {hasDocument ? (fileName ?? "Untitled") : "Markdown"}
         </h2>
         {hasDocument ? (
-          <div className="flex shrink-0 items-center gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={handleChooseFile}>
+          <div className="flex shrink-0 items-center gap-2 max-lg:w-[calc(50%-0.25rem)]">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="max-lg:min-w-0 max-lg:flex-1"
+              onClick={handleChooseFile}
+            >
               <FolderOpenIcon data-icon="inline-start" />
               Open
             </Button>
-            <Button type="button" variant="outline" size="sm" onClick={handleNewDocument}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="max-lg:min-w-0 max-lg:flex-1"
+              onClick={handleNewDocument}
+            >
               <FilePlusIcon data-icon="inline-start" />
               New
             </Button>
@@ -113,14 +125,18 @@ export function EditorPane({ inert = false }: { inert?: boolean }) {
 
       <input
         ref={fileInputRef}
-        id={inputId}
         type="file"
         accept={MARKDOWN_ACCEPT}
         className="sr-only"
         onChange={handleFileChange}
       />
 
-      <div className="flex min-h-0 flex-1 flex-col p-4 max-lg:min-h-[calc(100dvh-11rem)]">
+      <div
+        className={cn(
+          "flex min-h-0 flex-1 flex-col p-4",
+          hasDocument && "max-lg:min-h-[calc(100dvh-11rem)]",
+        )}
+      >
         {hasDocument ? (
           <>
             <label htmlFor="markdown-source" className="sr-only">
@@ -135,16 +151,16 @@ export function EditorPane({ inert = false }: { inert?: boolean }) {
             />
           </>
         ) : (
-          <div className="border-border bg-card flex w-full flex-1 min-h-48 flex-col items-center justify-center gap-4 rounded-lg border border-dashed p-6 text-center">
+          <div className="border-border bg-card flex w-full flex-col items-center justify-center gap-2.5 rounded-lg border border-dashed p-4 text-center lg:min-h-48 lg:flex-1 lg:gap-4 lg:p-6">
             <UploadIcon
               aria-hidden="true"
-              className="size-10 text-muted-foreground"
+              className="size-8 text-muted-foreground lg:size-10"
             />
-            <div className="flex max-w-sm flex-col gap-2">
+            <div className="flex max-w-sm flex-col gap-1.5 lg:gap-2">
               <p className="text-sm font-medium text-foreground">
                 Open a Markdown file to get started
               </p>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-muted-foreground text-xs lg:text-sm">
                 Drag and drop a <code className="text-xs">.md</code> file here,
                 choose one from your computer, or start a new document.
               </p>
@@ -159,12 +175,6 @@ export function EditorPane({ inert = false }: { inert?: boolean }) {
                 New Markdown
               </Button>
             </div>
-            <label
-              htmlFor={inputId}
-              className="text-xs text-muted-foreground underline-offset-4 hover:underline max-lg:inline-flex max-lg:min-h-11 max-lg:items-center max-lg:px-3"
-            >
-              Or browse with the file picker
-            </label>
           </div>
         )}
       </div>

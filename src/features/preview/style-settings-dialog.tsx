@@ -56,7 +56,15 @@ export function StyleSettingsDialog() {
   return (
     <Dialog>
       <DialogTrigger
-        render={<Button type="button" variant="outline" size="sm" />}
+        className="max-lg:min-w-0 max-lg:flex-1"
+        render={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="max-lg:w-full"
+          />
+        }
       >
         <PaletteIcon data-icon="inline-start" />
         Styles

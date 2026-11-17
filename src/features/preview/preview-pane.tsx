@@ -30,6 +30,7 @@ export function PreviewPane({ inert = false }: { inert?: boolean }) {
 
   return (
     <section
+      id="preview-pane"
       aria-labelledby="preview-heading"
       inert={inert || undefined}
       aria-hidden={inert || undefined}
@@ -45,10 +46,17 @@ export function PreviewPane({ inert = false }: { inert?: boolean }) {
         >
           Document
         </h2>
-        <div className="flex shrink-0 items-center gap-2">
-          <PageSettingsDialog />
-          <StyleSettingsDialog />
-          <Button type="button" variant="default" size="sm">
+        <div className="flex shrink-0 items-center gap-2 max-lg:contents">
+          <div className="flex items-center gap-2 max-lg:w-[calc(50%-0.25rem)]">
+            <PageSettingsDialog />
+            <StyleSettingsDialog />
+          </div>
+          <Button
+            type="button"
+            variant="default"
+            size="sm"
+            className="max-lg:w-[calc(50%-0.25rem)]"
+          >
             <DownloadIcon data-icon="inline-start" />
             Download PDF
           </Button>

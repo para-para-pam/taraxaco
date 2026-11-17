@@ -54,7 +54,15 @@ export function PageSettingsDialog() {
   return (
     <Dialog>
       <DialogTrigger
-        render={<Button type="button" variant="outline" size="sm" />}
+        className="max-lg:min-w-0 max-lg:flex-1"
+        render={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="max-lg:w-full"
+          />
+        }
       >
         <Settings2Icon data-icon="inline-start" />
         Page
