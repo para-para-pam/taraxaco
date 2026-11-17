@@ -1,7 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect x="14" y="24" width="32" height="28" rx="2.5" fill="#fcfdff" stroke="#211910" stroke-width="2"/>
-  <path d="M46 24V16" fill="none" stroke="#211910" stroke-width="2" stroke-linecap="round"/>
-  <path d="M46 2.2v4.2M52.5 5.2l-3 3M56.8 10h-4.4M52.8 15.2l-3-2.8M39.5 5.2l3 3M35.2 10h4.4M39.2 15.2l3-2.8" fill="none" stroke="#c38300" stroke-width="2" stroke-linecap="round"/>
-  <circle cx="46" cy="10" r="2.1" fill="#c38300"/>
-  <path d="M20 34h16M20 40h11M20 46h18" fill="none" stroke="#211910" stroke-width="2" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" role="img" aria-label="Taraxaco">
+  <title>Taraxaco</title>
+  <rect width="32" height="32" fill="#593300"/>
+  <g transform="translate(0 1.35)">
+    <path d="M15.89 12.25L8.45 6.02" stroke="#FCEDD1" stroke-width="2.05" stroke-linecap="round"/>
+    <path d="M15.94 12.21L11.84 3.42" stroke="#FCEDD1" stroke-width="2.05" stroke-linecap="round"/>
+    <path d="M16.00 12.20L16.00 2.50" stroke="#FCEDD1" stroke-width="2.05" stroke-linecap="round"/>
+    <path d="M16.06 12.21L20.16 3.42" stroke="#FCEDD1" stroke-width="2.05" stroke-linecap="round"/>
+    <path d="M16.11 12.25L23.55 6.02" stroke="#FCEDD1" stroke-width="2.05" stroke-linecap="round"/>
+    <path d="M16.00 12.55V20.49" stroke="#FCEDD1" stroke-width="1.7" stroke-linecap="round"/>
+    <path fill="#FCEDD1" d="M16.00 18.55C16.76 18.70 18.72 20.31 18.72 22.60C18.72 26.47 17.14 27.35 16.00 27.53C14.86 27.35 13.28 26.47 13.28 22.60C13.28 20.31 15.24 18.70 16.00 18.55Z"/>
+    <circle cx="16.00" cy="12.35" r="1.15" fill="#FCEDD1"/>
+  </g>
 </svg>

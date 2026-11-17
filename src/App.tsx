@@ -141,7 +141,7 @@ export default function App() {
             title="Taraxaco Markdown to PDF converter"
             className="focus-visible:ring-ring/50 inline-flex h-11 shrink-0 items-center rounded-lg outline-none focus-visible:ring-3"
           >
-            <LogoMark className="size-8.5 sm:size-9" />
+            <LogoMark />
           </a>
           <div className="flex shrink-0 flex-nowrap items-center gap-0.5 sm:gap-2">
             <a
