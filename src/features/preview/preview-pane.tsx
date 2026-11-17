@@ -1,14 +1,25 @@
+import { useDeferredValue, useState } from "react";
 import { DownloadIcon } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import {
-  getDocumentFontFamily,
-  getPaperAspectRatio,
-  useDocumentStore,
-} from "@/lib/document-store";
-import { markdownToPreviewBlocks } from "@/lib/preview-blocks";
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useDocumentStore } from "@/lib/document-store";
+import { getPaperDimensionsPx } from "@/lib/paper";
 import { PageSettingsDialog } from "@/features/preview/page-settings-dialog";
 import { StyleSettingsDialog } from "@/features/preview/style-settings-dialog";
+import { PagedDocumentPreview } from "@/features/preview/paged-document-preview";
+import {
+  PREVIEW_ZOOM_OPTIONS,
+  usePreviewZoom,
+  type PreviewZoomMode,
+} from "@/features/preview/use-preview-zoom";
 
 export function PreviewPane({ inert = false }: { inert?: boolean }) {
   const markdown = useDocumentStore((state) => state.markdown);
@@ -18,15 +29,26 @@ export function PreviewPane({ inert = false }: { inert?: boolean }) {
   const margins = useDocumentStore((state) => state.margins);
   const styles = useDocumentStore((state) => state.styles);
 
-  const blocks = hasDocument ? markdownToPreviewBlocks(markdown) : [];
-  const aspectRatio = getPaperAspectRatio(paperSize, orientation);
-  const fontFamily = getDocumentFontFamily(styles.font);
+  const deferredMarkdown = useDeferredValue(markdown);
+  const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
+  const [contentHeightPx, setContentHeightPx] = useState(0);
 
-  function headingFontSize(level: 1 | 2 | 3): number {
-    if (level === 1) return styles.heading1Size;
-    if (level === 2) return styles.heading2Size;
-    return styles.heading3Size;
-  }
+  const { zoomMode, setZoomMode, scale, paperWidthPx } = usePreviewZoom(
+    paperSize,
+    orientation,
+    scrollEl,
+  );
+  const { heightPx: paperHeightPx } = getPaperDimensionsPx(
+    paperSize,
+    orientation,
+  );
+
+  const emptyMessage = hasDocument
+    ? "Start writing Markdown to see the preview."
+    : "Open or create a Markdown file to preview the document.";
+
+  const scaledWidth = paperWidthPx * scale;
+  const scaledHeight = Math.max(contentHeightPx, paperHeightPx) * scale;
 
   return (
     <section
@@ -46,11 +68,49 @@ export function PreviewPane({ inert = false }: { inert?: boolean }) {
         >
           Document
         </h2>
-        <div className="flex shrink-0 items-center gap-2 max-lg:contents">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 max-lg:contents">
           <div className="flex items-center gap-2 max-lg:w-[calc(50%-0.25rem)]">
             <PageSettingsDialog />
             <StyleSettingsDialog />
           </div>
+          <Select
+            value={String(zoomMode)}
+            onValueChange={(value) => {
+              if (value == null) {
+                return;
+              }
+              if (value === "fit") {
+                setZoomMode("fit");
+                return;
+              }
+              const parsed = Number(value) as PreviewZoomMode;
+              setZoomMode(parsed);
+            }}
+          >
+            <SelectTrigger
+              size="sm"
+              aria-label="Preview zoom"
+              className="max-lg:w-[calc(50%-0.25rem)]"
+            >
+              <SelectValue>
+                {(value: string | null) => {
+                  const option = PREVIEW_ZOOM_OPTIONS.find(
+                    (entry) => String(entry.value) === value,
+                  );
+                  return option?.label ?? "Fit width";
+                }}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {PREVIEW_ZOOM_OPTIONS.map((option) => (
+                  <SelectItem key={String(option.value)} value={String(option.value)}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
           <Button
             type="button"
             variant="default"
@@ -63,62 +123,38 @@ export function PreviewPane({ inert = false }: { inert?: boolean }) {
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto p-4">
-        <article
-          className="w-full max-w-xl shrink-0 self-center overflow-hidden shadow-md ring-1 ring-brand-600/40"
+      <div
+        ref={setScrollEl}
+        className="flex min-h-0 flex-1 flex-col overflow-auto p-4"
+      >
+        <div
+          className="mx-auto shrink-0"
           style={{
-            aspectRatio,
-            backgroundColor: styles.background,
-            color: styles.foreground,
-            fontFamily,
+            width: scaledWidth,
+            height: scaledHeight,
+            position: "relative",
           }}
         >
           <div
-            className="flex h-full flex-col gap-3 overflow-hidden"
+            className="origin-top-left"
             style={{
-              paddingTop: `${margins.top}mm`,
-              paddingRight: `${margins.right}mm`,
-              paddingBottom: `${margins.bottom}mm`,
-              paddingLeft: `${margins.left}mm`,
+              width: paperWidthPx,
+              transform: `scale(${scale})`,
+              transformOrigin: "top left",
             }}
           >
-            {!hasDocument || blocks.length === 0 ? (
-              <p
-                className="leading-relaxed opacity-60"
-                style={{ fontSize: `${styles.paragraphSize}px` }}
-              >
-                {hasDocument
-                  ? "Start writing Markdown to see the preview."
-                  : "Open or create a Markdown file to preview the document."}
-              </p>
-            ) : (
-              blocks.map((block, index) => {
-                if (block.type === "heading") {
-                  const Tag = `h${block.level}` as "h1" | "h2" | "h3";
-                  return (
-                    <Tag
-                      key={`${block.type}-${index}`}
-                      className="leading-snug font-medium tracking-tight"
-                      style={{ fontSize: `${headingFontSize(block.level)}px` }}
-                    >
-                      {block.text}
-                    </Tag>
-                  );
-                }
-
-                return (
-                  <p
-                    key={`${block.type}-${index}`}
-                    className="leading-relaxed"
-                    style={{ fontSize: `${styles.paragraphSize}px` }}
-                  >
-                    {block.text}
-                  </p>
-                );
-              })
-            )}
+            <PagedDocumentPreview
+              markdown={deferredMarkdown}
+              hasDocument={hasDocument}
+              paperSize={paperSize}
+              orientation={orientation}
+              margins={margins}
+              styles={styles}
+              emptyMessage={emptyMessage}
+              onContentHeightChange={setContentHeightPx}
+            />
           </div>
-        </article>
+        </div>
       </div>
     </section>
   );
