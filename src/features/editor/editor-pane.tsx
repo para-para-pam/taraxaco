@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import { FilePlusIcon, FolderOpenIcon, UploadIcon } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,11 @@ import {
   MARKDOWN_ACCEPT,
   readMarkdownFile,
 } from "@/lib/read-markdown-file";
+
+const MarkdownSourceEditor = lazy(async () => {
+  const module = await import("./markdown-source-editor");
+  return { default: module.MarkdownSourceEditor };
+});
 
 export function EditorPane({ inert = false }: { inert?: boolean }) {
   const hasDocument = useDocumentStore((state) => state.hasDocument);
@@ -142,13 +147,21 @@ export function EditorPane({ inert = false }: { inert?: boolean }) {
             <label htmlFor="markdown-source" className="sr-only">
               Markdown source
             </label>
-            <textarea
-              id="markdown-source"
-              value={markdown}
-              onChange={(event) => setMarkdown(event.target.value)}
-              spellCheck={false}
-              className="bg-card text-foreground ring-foreground/10 w-full flex-1 min-h-48 resize-none rounded-lg p-3 font-mono text-sm leading-relaxed ring-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-            />
+            <Suspense
+              fallback={
+                <div
+                  aria-hidden="true"
+                  className="bg-card ring-foreground/10 min-h-48 flex-1 rounded-lg ring-1"
+                />
+              }
+            >
+              <MarkdownSourceEditor
+                id="markdown-source"
+                value={markdown}
+                onChange={setMarkdown}
+                className="bg-card ring-foreground/10 w-full overflow-hidden rounded-lg ring-1 focus-within:ring-3 focus-within:ring-ring/50"
+              />
+            </Suspense>
           </>
         ) : (
           <div className="border-border bg-card flex w-full flex-col items-center justify-center gap-2.5 rounded-lg border border-dashed p-4 text-center lg:min-h-48 lg:flex-1 lg:gap-4 lg:p-6">

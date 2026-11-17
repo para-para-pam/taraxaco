@@ -2,6 +2,10 @@
 
 Markdown processing must remain independent of the React UI.
 
+## Source editor
+
+The Markdown source pane uses CodeMirror 6 via `@uiw/react-codemirror` and `@codemirror/lang-markdown`. The editor is a controlled view over the document store’s Markdown string (`value` / `onChange` → `setMarkdown`). Preview and PDF pipelines must not depend on CodeMirror APIs.
+
 ## Functional requirements
 
 - Support standard Markdown and GitHub Flavored Markdown (GFM).
