@@ -121,28 +121,3 @@ export const useDocumentStore = create<DocumentState>()(
     },
   ),
 );
-
-/** A4 210×297mm, Letter 216×279mm — as CSS aspect-ratio strings. */
-export function getPaperAspectRatio(
-  paperSize: PaperSize,
-  orientation: PageOrientation,
-): string {
-  const ratios = {
-    a4: { portrait: "210 / 297", landscape: "297 / 210" },
-    letter: { portrait: "216 / 279", landscape: "279 / 216" },
-  } as const;
-
-  return ratios[paperSize][orientation];
-}
-
-export function getDocumentFontFamily(font: DocumentFont): string {
-  switch (font) {
-    case "sans":
-      return "Geist Variable, system-ui, sans-serif";
-    case "mono":
-      return "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
-    case "serif":
-    default:
-      return '"Iowan Old Style", Palatino, Georgia, serif';
-  }
-}

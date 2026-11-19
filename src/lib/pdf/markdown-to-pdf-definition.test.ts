@@ -96,4 +96,30 @@ A **bold** word and a [good](https://example.com) link.
     ]);
     expect(definition.defaultStyle).toMatchObject({ font: "Roboto" });
   });
+
+  it("embeds a fixed placeholder instead of fetching images", async () => {
+    const definition = await markdownToPdfDefinition({
+      ...settings,
+      markdown: "![Alt](https://example.com/a.png)\n\n---",
+    });
+
+    const serialized = JSON.stringify(definition.content);
+    expect(serialized).toContain("data:image/png;base64,");
+    expect(serialized).not.toContain("https://example.com/a.png");
+    expect(serialized).toContain(`"width":${pxToPt(320)}`);
+    expect(serialized).toContain(`"height":${pxToPt(180)}`);
+    expect(serialized).toContain(`"x2":${mmToPt(210 - 40)}`);
+  });
+
+  it("underlines links in the document color", async () => {
+    const definition = await markdownToPdfDefinition({
+      ...settings,
+      markdown: "[good](https://example.com)",
+    });
+
+    const serialized = JSON.stringify(definition.content);
+    expect(serialized).toContain('"decoration":"underline"');
+    expect(serialized).toContain('"color":"#000000"');
+    expect(serialized).toContain("https://example.com");
+  });
 });

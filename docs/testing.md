@@ -4,7 +4,6 @@ Use the existing testing stack:
 
 - Vitest for unit tests
 - React Testing Library for component tests
-- Playwright for end-to-end tests
 
 Never remove or weaken existing tests simply to accommodate an implementation.
 
@@ -16,7 +15,6 @@ Prioritize testing:
 
 - Markdown parsing and transformations
 - Document and theme configuration
-- HTML sanitization
 - Table of contents generation
 - PDF export preparation
 - Local persistence
@@ -35,7 +33,9 @@ Test:
 - Export interactions
 - Error and empty states
 
-## End-to-end tests
+## Manual checks
+
+The on-screen preview is the same PDF that Download saves, so there is no separate visual diff against another renderer.
 
 Main workflow:
 

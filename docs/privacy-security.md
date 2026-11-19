@@ -16,9 +16,8 @@ Privacy is a fundamental product requirement. Security must not be sacrificed fo
 
 Markdown content is untrusted input — including text typed in the editor and content loaded from local files.
 
-- Sanitize generated HTML before rendering it.
+- Do not render Markdown as HTML. The preview and the download are the same locally generated PDF.
 - Prevent arbitrary script execution.
-- Do not use unsafe HTML rendering without sanitization.
 - Validate URLs and handle potentially dangerous URL schemes.
 - Treat imported Markdown files as untrusted input.
 - Do not introduce unnecessary HTML injection capabilities.

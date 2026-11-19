@@ -1,5 +1,5 @@
-import { useDeferredValue, useState } from "react";
-import { DownloadIcon } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
+import { DownloadIcon, Loader2 } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,11 +11,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useDocumentStore } from "@/lib/document-store";
-import { downloadDocumentPdf } from "@/lib/pdf/download-document-pdf";
+import { downloadPdfBlob } from "@/lib/pdf/download-document-pdf";
 import { getPaperDimensionsPx } from "@/lib/paper";
 import { PageSettingsDialog } from "@/features/preview/page-settings-dialog";
+import { PdfDocumentPreview } from "@/features/preview/pdf-document-preview";
 import { StyleSettingsDialog } from "@/features/preview/style-settings-dialog";
-import { PagedDocumentPreview } from "@/features/preview/paged-document-preview";
+import {
+  PREVIEW_UPDATE_INTERVAL_MS,
+  useThrottledValue,
+} from "@/features/preview/use-throttled-value";
 import {
   PREVIEW_ZOOM_OPTIONS,
   usePreviewZoom,
@@ -24,18 +28,32 @@ import {
 
 export function PreviewPane({ inert = false }: { inert?: boolean }) {
   const markdown = useDocumentStore((state) => state.markdown);
-  const hasDocument = useDocumentStore((state) => state.hasDocument);
   const fileName = useDocumentStore((state) => state.fileName);
+  const hasDocument = useDocumentStore((state) => state.hasDocument);
   const paperSize = useDocumentStore((state) => state.paperSize);
   const orientation = useDocumentStore((state) => state.orientation);
   const margins = useDocumentStore((state) => state.margins);
   const styles = useDocumentStore((state) => state.styles);
 
-  const deferredMarkdown = useDeferredValue(markdown);
+  const previewInput = useMemo(
+    () => ({ markdown, paperSize, orientation, margins, styles }),
+    [markdown, paperSize, orientation, margins, styles],
+  );
+  const throttledPreview = useThrottledValue(
+    previewInput,
+    PREVIEW_UPDATE_INTERVAL_MS,
+  );
   const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
   const [contentHeightPx, setContentHeightPx] = useState(0);
-  const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
+  const [pdfBlob, setPdfBlob] = useState<Blob | null>(null);
+  const [isUpdating, setIsUpdating] = useState(false);
+  const handlePdfBlob = useCallback((blob: Blob | null) => {
+    setPdfBlob(blob);
+  }, []);
+  const handleUpdatingChange = useCallback((updating: boolean) => {
+    setIsUpdating(updating);
+  }, []);
 
   const { zoomMode, setZoomMode, scale, paperWidthPx } = usePreviewZoom(
     paperSize,
@@ -51,34 +69,23 @@ export function PreviewPane({ inert = false }: { inert?: boolean }) {
     ? "Start writing Markdown to see the preview."
     : "Open or create a Markdown file to preview the document.";
 
-  const canExport = hasDocument && markdown.trim().length > 0 && !isExporting;
+  const canExport = hasDocument && markdown.trim().length > 0;
 
   const scaledWidth = paperWidthPx * scale;
   const scaledHeight = Math.max(contentHeightPx, paperHeightPx) * scale;
 
-  async function handleDownloadPdf() {
+  function handleDownloadPdf() {
     if (!canExport) {
       return;
     }
 
-    setExportError(null);
-    setIsExporting(true);
-    try {
-      await downloadDocumentPdf({
-        markdown,
-        paperSize,
-        orientation,
-        margins,
-        styles,
-        fileName,
-      });
-    } catch (error) {
-      setExportError(
-        error instanceof Error ? error.message : "Could not export the PDF.",
-      );
-    } finally {
-      setIsExporting(false);
+    if (!pdfBlob) {
+      setExportError("The preview is not ready to save yet.");
+      return;
     }
+
+    setExportError(null);
+    downloadPdfBlob(pdfBlob, fileName);
   }
 
   return (
@@ -95,7 +102,7 @@ export function PreviewPane({ inert = false }: { inert?: boolean }) {
       <div className="border-border bg-background flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-b px-4 py-1">
         <h2
           id="preview-heading"
-          className="truncate text-xs font-medium text-muted-foreground max-lg:sr-only"
+          className="text-muted-foreground truncate text-xs font-medium max-lg:sr-only"
         >
           Document
         </h2>
@@ -135,7 +142,10 @@ export function PreviewPane({ inert = false }: { inert?: boolean }) {
             <SelectContent>
               <SelectGroup>
                 {PREVIEW_ZOOM_OPTIONS.map((option) => (
-                  <SelectItem key={String(option.value)} value={String(option.value)}>
+                  <SelectItem
+                    key={String(option.value)}
+                    value={String(option.value)}
+                  >
                     {option.label}
                   </SelectItem>
                 ))}
@@ -148,13 +158,10 @@ export function PreviewPane({ inert = false }: { inert?: boolean }) {
             size="sm"
             className="max-lg:w-[calc(50%-0.25rem)]"
             disabled={!canExport}
-            aria-busy={isExporting || undefined}
-            onClick={() => {
-              void handleDownloadPdf();
-            }}
+            onClick={handleDownloadPdf}
           >
             <DownloadIcon data-icon="inline-start" />
-            {isExporting ? "Downloading…" : "Download PDF"}
+            Download PDF
           </Button>
         </div>
       </div>
@@ -168,38 +175,51 @@ export function PreviewPane({ inert = false }: { inert?: boolean }) {
         </p>
       ) : null}
 
-      <div
-        ref={setScrollEl}
-        className="flex min-h-0 flex-1 flex-col overflow-auto p-4"
-      >
+      <div className="relative flex min-h-0 flex-1 flex-col">
         <div
-          className="mx-auto shrink-0"
-          style={{
-            width: scaledWidth,
-            height: scaledHeight,
-            position: "relative",
-          }}
+          ref={setScrollEl}
+          className="flex min-h-0 flex-1 flex-col overflow-auto p-4"
         >
           <div
-            className="origin-top-left"
+            className="mx-auto shrink-0"
             style={{
-              width: paperWidthPx,
-              transform: `scale(${scale})`,
-              transformOrigin: "top left",
+              width: scaledWidth,
+              height: scaledHeight,
+              position: "relative",
             }}
           >
-            <PagedDocumentPreview
-              markdown={deferredMarkdown}
-              hasDocument={hasDocument}
-              paperSize={paperSize}
-              orientation={orientation}
-              margins={margins}
-              styles={styles}
-              emptyMessage={emptyMessage}
-              onContentHeightChange={setContentHeightPx}
-            />
+            <div
+              className="origin-top-left"
+              style={{
+                width: paperWidthPx,
+                transform: `scale(${scale})`,
+                transformOrigin: "top left",
+              }}
+            >
+              <PdfDocumentPreview
+                markdown={throttledPreview.markdown}
+                paperSize={throttledPreview.paperSize}
+                orientation={throttledPreview.orientation}
+                margins={throttledPreview.margins}
+                styles={throttledPreview.styles}
+                emptyMessage={emptyMessage}
+                onPdfBlob={handlePdfBlob}
+                onUpdatingChange={handleUpdatingChange}
+                onContentHeightChange={setContentHeightPx}
+              />
+            </div>
           </div>
         </div>
+        {isUpdating ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="border-border bg-background pointer-events-none absolute top-3 right-3 z-10 flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium shadow-md"
+          >
+            <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+            Updating preview
+          </div>
+        ) : null}
       </div>
     </section>
   );

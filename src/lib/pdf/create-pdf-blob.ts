@@ -7,6 +7,10 @@ import monoRegularUrl from "@/assets/fonts/LiberationMono-Regular.ttf?url";
 import monoBoldUrl from "@/assets/fonts/LiberationMono-Bold.ttf?url";
 import monoItalicUrl from "@/assets/fonts/LiberationMono-Italic.ttf?url";
 import monoBoldItalicUrl from "@/assets/fonts/LiberationMono-BoldItalic.ttf?url";
+import robotoRegularUrl from "@/assets/fonts/Roboto-Regular.ttf?url";
+import robotoMediumUrl from "@/assets/fonts/Roboto-Medium.ttf?url";
+import robotoItalicUrl from "@/assets/fonts/Roboto-Italic.ttf?url";
+import robotoMediumItalicUrl from "@/assets/fonts/Roboto-MediumItalic.ttf?url";
 import { PDF_FONT } from "@/lib/pdf/markdown-to-pdf-definition";
 
 interface PdfMakeApi {
@@ -38,6 +42,13 @@ const MONO_FILES = {
   "LiberationMono-BoldItalic.ttf": monoBoldItalicUrl,
 } as const;
 
+const SANS_FILES = {
+  "Roboto-Regular.ttf": robotoRegularUrl,
+  "Roboto-Medium.ttf": robotoMediumUrl,
+  "Roboto-Italic.ttf": robotoItalicUrl,
+  "Roboto-MediumItalic.ttf": robotoMediumItalicUrl,
+} as const;
+
 let loading: Promise<PdfMakeApi> | null = null;
 
 export async function createPdfBlob(
@@ -64,7 +75,11 @@ async function loadPdfMakeClient(): Promise<PdfMakeApi> {
   const pdfMake = unwrapPdfMake(pdfMakeModule);
   pdfMake.addVirtualFileSystem(unwrapVfs(vfsModule));
 
-  const extraVfs = await loadFontVfs({ ...SERIF_FILES, ...MONO_FILES });
+  const extraVfs = await loadFontVfs({
+    ...SERIF_FILES,
+    ...MONO_FILES,
+    ...SANS_FILES,
+  });
   pdfMake.addVirtualFileSystem(extraVfs);
   pdfMake.addFonts({
     [PDF_FONT.serif]: {
@@ -72,6 +87,12 @@ async function loadPdfMakeClient(): Promise<PdfMakeApi> {
       bold: "LiberationSerif-Bold.ttf",
       italics: "LiberationSerif-Italic.ttf",
       bolditalics: "LiberationSerif-BoldItalic.ttf",
+    },
+    [PDF_FONT.sans]: {
+      normal: "Roboto-Regular.ttf",
+      bold: "Roboto-Medium.ttf",
+      italics: "Roboto-Italic.ttf",
+      bolditalics: "Roboto-MediumItalic.ttf",
     },
     [PDF_FONT.mono]: {
       normal: "LiberationMono-Regular.ttf",

@@ -17,23 +17,25 @@ export interface DownloadDocumentPdfInput {
   fileName: string | null;
 }
 
-/**
- * Build a selectable-text PDF from Markdown and download it as a file.
- */
-export async function downloadDocumentPdf(
-  input: DownloadDocumentPdfInput,
-): Promise<void> {
+export async function createDocumentPdfBlob(
+  input: Omit<DownloadDocumentPdfInput, "fileName">,
+): Promise<Blob> {
   if (!input.markdown.trim()) {
     throw new Error("Cannot export an empty document.");
   }
 
   const definition = await markdownToPdfDefinition(input);
-  const blob = await createPdfBlob(definition);
-  const filename = `${getPdfFileBaseName(input.fileName)}.pdf`;
-  downloadBlob(blob, filename);
+  return createPdfBlob(definition);
 }
 
-function downloadBlob(blob: Blob, filename: string): void {
+/**
+ * Save a PDF blob that was already built for the preview.
+ */
+export function downloadPdfBlob(
+  blob: Blob,
+  fileName: string | null | undefined,
+): void {
+  const filename = `${getPdfFileBaseName(fileName)}.pdf`;
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
@@ -42,4 +44,14 @@ function downloadBlob(blob: Blob, filename: string): void {
   anchor.click();
   anchor.remove();
   URL.revokeObjectURL(url);
+}
+
+/**
+ * Build a selectable-text PDF from Markdown and download it as a file.
+ */
+export async function downloadDocumentPdf(
+  input: DownloadDocumentPdfInput,
+): Promise<void> {
+  const blob = await createDocumentPdfBlob(input);
+  downloadPdfBlob(blob, input.fileName);
 }

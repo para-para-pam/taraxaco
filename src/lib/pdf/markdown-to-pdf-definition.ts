@@ -3,7 +3,6 @@ import type {
   Blockquote,
   Code,
   Heading,
-  Image,
   Link,
   List,
   ListItem,
@@ -19,7 +18,28 @@ import type {
   PageOrientation,
   PaperSize,
 } from "@/lib/document-store";
+import {
+  BLOCKQUOTE_BORDER_PX,
+  BLOCKQUOTE_PADDING_PX,
+  CODE_FONT_SCALE,
+  CODE_PADDING_X_PX,
+  CODE_PADDING_Y_PX,
+  HEADING_MARGIN_BOTTOM_PX,
+  HEADING_MARGIN_TOP_PX,
+  IMAGE_PLACEHOLDER_HEIGHT_PX,
+  IMAGE_PLACEHOLDER_WIDTH_PX,
+  LIST_INDENT_PX,
+  PARAGRAPH_GAP_PX,
+  RULE_THICKNESS_PX,
+  TABLE_CELL_PADDING_X_PX,
+  TABLE_CELL_PADDING_Y_PX,
+  mixHex,
+  pdfLineHeight,
+  type HeadingLevel,
+} from "@/lib/document-metrics";
+import { IMAGE_PLACEHOLDER_DATA_URL } from "@/lib/image-placeholder";
 import { parseMarkdown } from "@/lib/markdown/parse-markdown";
+import { getPaperDimensionsMm } from "@/lib/paper";
 
 export const PDF_FONT = {
   serif: "LiberationSerif",
@@ -51,17 +71,64 @@ interface TextMarks {
   bold?: boolean;
   italics?: boolean;
   decoration?: "underline" | "lineThrough";
+  decorationThickness?: number;
   font?: string;
+  fontSize?: number;
+  lineHeight?: number;
   link?: string;
+  color?: string;
+}
+
+interface RenderContext {
+  foreground: string;
+  paragraphSizePx: number;
+  contentWidthPt: number;
+  ruleColor: string;
+  quoteBorderColor: string;
+  codeBackground: string;
+  tableBorderColor: string;
+  lineHeight: number;
 }
 
 export async function markdownToPdfDefinition(
   input: PdfDefinitionInput,
 ): Promise<TDocumentDefinitions> {
   const tree = parseMarkdown(input.markdown);
-  const content = await blocksToContent(tree.children);
+  const { widthMm } = getPaperDimensionsMm(input.paperSize, input.orientation);
+  const ctx: RenderContext = {
+    foreground: input.styles.foreground,
+    paragraphSizePx: input.styles.paragraphSize,
+    contentWidthPt: mmToPt(
+      widthMm - input.margins.left - input.margins.right,
+    ),
+    ruleColor: mixHex(input.styles.background, input.styles.foreground, 0.28),
+    quoteBorderColor: mixHex(
+      input.styles.background,
+      input.styles.foreground,
+      0.4,
+    ),
+    codeBackground: mixHex(
+      input.styles.background,
+      input.styles.foreground,
+      0.06,
+    ),
+    tableBorderColor: mixHex(
+      input.styles.background,
+      input.styles.foreground,
+      0.22,
+    ),
+    lineHeight: pdfLineHeight(input.styles.font),
+  };
+  const content = await blocksToContent(tree.children, ctx, false);
   const paragraphSize = pxToPt(input.styles.paragraphSize);
   const heading3Size = pxToPt(input.styles.heading3Size);
+  const headingMargin = (level: HeadingLevel) =>
+    [
+      0,
+      pxToPt(HEADING_MARGIN_TOP_PX[level]),
+      0,
+      pxToPt(HEADING_MARGIN_BOTTOM_PX[level]),
+    ] as [number, number, number, number];
 
   return {
     pageSize: input.paperSize === "letter" ? "LETTER" : "A4",
@@ -75,6 +142,7 @@ export async function markdownToPdfDefinition(
     defaultStyle: {
       font: PDF_FONT[input.styles.font],
       fontSize: paragraphSize,
+      lineHeight: ctx.lineHeight,
       color: input.styles.foreground,
     },
     background: (_currentPage, pageSize) => ({
@@ -93,42 +161,46 @@ export async function markdownToPdfDefinition(
       h1: {
         fontSize: pxToPt(input.styles.heading1Size),
         bold: true,
-        margin: [0, 0, 0, pxToPt(8)],
+        margin: headingMargin("h1"),
       },
       h2: {
         fontSize: pxToPt(input.styles.heading2Size),
         bold: true,
-        margin: [0, pxToPt(12), 0, pxToPt(6)],
+        margin: headingMargin("h2"),
       },
       h3: {
         fontSize: heading3Size,
         bold: true,
-        margin: [0, pxToPt(10), 0, pxToPt(4)],
+        margin: headingMargin("h3"),
       },
       h4: {
         fontSize: heading3Size,
         bold: true,
-        margin: [0, pxToPt(10), 0, pxToPt(4)],
+        margin: headingMargin("h4"),
       },
       h5: {
         fontSize: heading3Size,
         bold: true,
-        margin: [0, pxToPt(8), 0, pxToPt(4)],
+        margin: headingMargin("h5"),
       },
       h6: {
         fontSize: heading3Size,
         bold: true,
-        margin: [0, pxToPt(8), 0, pxToPt(4)],
+        margin: headingMargin("h6"),
       },
     },
     content,
   };
 }
 
-async function blocksToContent(nodes: RootContent[]): Promise<Content[]> {
+async function blocksToContent(
+  nodes: RootContent[],
+  ctx: RenderContext,
+  tight: boolean,
+): Promise<Content[]> {
   const content: Content[] = [];
   for (const node of nodes) {
-    const rendered = await blockToContent(node);
+    const rendered = await blockToContent(node, ctx, tight);
     if (rendered == null) {
       continue;
     }
@@ -143,20 +215,22 @@ async function blocksToContent(nodes: RootContent[]): Promise<Content[]> {
 
 async function blockToContent(
   node: RootContent,
+  ctx: RenderContext,
+  tight: boolean,
 ): Promise<Content | Content[] | null> {
   switch (node.type) {
     case "heading":
-      return headingToContent(node);
+      return headingToContent(node, ctx);
     case "paragraph":
-      return paragraphToContent(node);
+      return paragraphToContent(node, ctx, tight);
     case "blockquote":
-      return blockquoteToContent(node);
+      return blockquoteToContent(node, ctx);
     case "list":
-      return listToContent(node);
+      return listToContent(node, ctx, false);
     case "code":
-      return codeToContent(node);
+      return codeToContent(node, ctx);
     case "table":
-      return tableToContent(node);
+      return tableToContent(node, ctx);
     case "thematicBreak":
       return {
         canvas: [
@@ -164,86 +238,211 @@ async function blockToContent(
             type: "line",
             x1: 0,
             y1: 0,
-            x2: 515,
+            x2: ctx.contentWidthPt,
             y2: 0,
-            lineWidth: 0.5,
-            lineColor: "#cccccc",
+            lineWidth: pxToPt(RULE_THICKNESS_PX),
+            lineColor: ctx.ruleColor,
           },
         ],
-        margin: [0, 8, 0, 8],
+        margin: [0, 0, 0, pxToPt(PARAGRAPH_GAP_PX)],
       };
     case "html":
       return null;
     default:
       if ("children" in node && Array.isArray(node.children)) {
-        return blocksToContent(node.children as RootContent[]);
+        return blocksToContent(node.children as RootContent[], ctx, tight);
       }
       return null;
   }
 }
 
-async function headingToContent(node: Heading): Promise<Content> {
-  const style = `h${node.depth}` as "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
+async function headingToContent(
+  node: Heading,
+  ctx: RenderContext,
+): Promise<Content> {
+  const style = `h${node.depth}` as HeadingLevel;
   return {
-    text: await phrasingToContent(node.children, {}),
+    text: await phrasingToContent(node.children, {}, ctx),
     style,
   };
 }
 
-async function paragraphToContent(node: Paragraph): Promise<Content> {
-  const parts = await phrasingToContent(node.children, {});
-  const hasImage = parts.some(
-    (part) => typeof part === "object" && part !== null && "image" in part,
-  );
-  if (hasImage) {
-    return { stack: parts, margin: [0, 0, 0, 8] };
+async function paragraphToContent(
+  node: Paragraph,
+  ctx: RenderContext,
+  tight: boolean,
+): Promise<Content> {
+  const parts = await phrasingToContent(node.children, {}, ctx);
+  const gap = tight ? 0 : pxToPt(PARAGRAPH_GAP_PX);
+  const onlyImage = parts.length === 1 && isImageBlock(parts[0]);
+  const onlyImageRecord = onlyImage ? asRecord(parts[0]!) : null;
+  if (onlyImageRecord) {
+    return { ...onlyImageRecord, margin: [0, 0, 0, gap] } as Content;
+  }
+  if (parts.some((part) => isImageBlock(part))) {
+    return { stack: parts, margin: [0, 0, 0, gap] };
   }
   return {
     text: parts,
-    margin: [0, 0, 0, 8],
+    margin: [0, 0, 0, gap],
   };
 }
 
-async function blockquoteToContent(node: Blockquote): Promise<Content> {
-  return {
-    stack: await blocksToContent(node.children),
-    italics: true,
-    margin: [12, 0, 0, 8],
-  };
-}
-
-async function listToContent(node: List): Promise<Content> {
-  const items = await Promise.all(node.children.map((item) => listItemToContent(item)));
-  return node.ordered
-    ? { ol: items, margin: [0, 0, 0, 8] }
-    : { ul: items, margin: [0, 0, 0, 8] };
-}
-
-async function listItemToContent(node: ListItem): Promise<Content> {
-  const parts = await blocksToContent(node.children);
-  if (node.checked == null) {
-    return parts.length === 1 ? parts[0]! : { stack: parts };
+function asRecord(content: Content): Record<string, unknown> | null {
+  if (typeof content === "object" && content !== null && !Array.isArray(content)) {
+    return content as unknown as Record<string, unknown>;
   }
-
-  const mark = node.checked ? "\u2611 " : "\u2610 ";
-  return { stack: [{ text: mark }, ...parts] };
+  return null;
 }
 
-function codeToContent(node: Code): Content {
+function isImageBlock(part: Content | undefined): boolean {
+  if (!part) {
+    return false;
+  }
+  const record = asRecord(part);
+  return record !== null && typeof record.image === "string";
+}
+
+async function blockquoteToContent(
+  node: Blockquote,
+  ctx: RenderContext,
+): Promise<Content> {
+  const inner = await blocksToContent(node.children, ctx, true);
   return {
-    text: node.value,
-    font: PDF_FONT.mono,
-    preserveLeadingSpaces: true,
-    background: "#f4f4f4",
-    margin: [0, 4, 0, 8],
+    table: {
+      widths: [pxToPt(BLOCKQUOTE_BORDER_PX), "*"],
+      body: [
+        [
+          { text: "", fillColor: ctx.quoteBorderColor },
+          {
+            stack: inner,
+            italics: true,
+            margin: [pxToPt(BLOCKQUOTE_PADDING_PX), 0, 0, 0],
+          },
+        ],
+      ],
+    },
+    layout: boxLayout(null, 0, 0, null),
+    margin: [0, 0, 0, pxToPt(PARAGRAPH_GAP_PX)],
   };
 }
 
-async function tableToContent(node: Table): Promise<Content> {
+async function listToContent(
+  node: List,
+  ctx: RenderContext,
+  nested: boolean,
+): Promise<Content> {
+  const items = await Promise.all(
+    node.children.map((item, index) => listItemToContent(item, node, index, ctx)),
+  );
+  return {
+    stack: items,
+    margin: [
+      pxToPt(LIST_INDENT_PX),
+      0,
+      0,
+      nested ? 0 : pxToPt(PARAGRAPH_GAP_PX),
+    ],
+  };
+}
+
+async function listItemToContent(
+  node: ListItem,
+  list: List,
+  index: number,
+  ctx: RenderContext,
+): Promise<Content> {
+  const marker = listMarker(node, list, index);
+  const parts: Content[] = [];
+  let marked = false;
+  for (const child of node.children) {
+    const rendered =
+      child.type === "list"
+        ? await listToContent(child, ctx, true)
+        : await blockToContent(child, ctx, true);
+    if (rendered == null) {
+      continue;
+    }
+    const blocks = Array.isArray(rendered) ? rendered : [rendered];
+    for (const block of blocks) {
+      if (!marked) {
+        parts.push(prependMarker(block, marker));
+        marked = true;
+      } else {
+        parts.push(block);
+      }
+    }
+  }
+  if (!marked) {
+    parts.unshift({ text: marker });
+  }
+  if (parts.length === 1) {
+    const record = asRecord(parts[0]!);
+    if (record) {
+      return { ...record, unbreakable: true } as Content;
+    }
+  }
+  return { stack: parts, unbreakable: true };
+}
+
+function listMarker(node: ListItem, list: List, index: number): string {
+  if (node.checked === true) {
+    return "☑ ";
+  }
+  if (node.checked === false) {
+    return "☐ ";
+  }
+  if (list.ordered) {
+    return `${(list.start ?? 1) + index}. `;
+  }
+  return "• ";
+}
+
+function prependMarker(content: Content, marker: string): Content {
+  if (typeof content === "string") {
+    return marker + content;
+  }
+  const record = asRecord(content);
+  if (!record) {
+    return { text: [marker, content] };
+  }
+  if (typeof record.text === "string") {
+    return { ...record, text: marker + record.text } as Content;
+  }
+  if (Array.isArray(record.text)) {
+    return { ...record, text: [marker, ...record.text] } as Content;
+  }
+  return { text: [marker, content] };
+}
+
+function codeToContent(node: Code, ctx: RenderContext): Content {
+  return {
+    table: {
+      widths: ["*"],
+      body: [
+        [
+          {
+            text: node.value,
+            font: PDF_FONT.mono,
+            fontSize: pxToPt(ctx.paragraphSizePx * CODE_FONT_SCALE),
+            lineHeight: pdfLineHeight("mono"),
+            color: ctx.foreground,
+            preserveLeadingSpaces: true,
+          },
+        ],
+      ],
+    },
+    layout: boxLayout(ctx.codeBackground, CODE_PADDING_X_PX, CODE_PADDING_Y_PX, null),
+    margin: [0, 0, 0, pxToPt(PARAGRAPH_GAP_PX)],
+    unbreakable: true,
+  };
+}
+
+async function tableToContent(node: Table, ctx: RenderContext): Promise<Content> {
   const body = await Promise.all(
     node.children.map(async (row, rowIndex) =>
       Promise.all(
-        row.children.map((cell) => tableCellToContent(cell, rowIndex === 0)),
+        row.children.map((cell) => tableCellToContent(cell, rowIndex === 0, ctx)),
       ),
     ),
   );
@@ -255,25 +454,59 @@ async function tableToContent(node: Table): Promise<Content> {
       widths: Array.from({ length: columnCount }, () => "*"),
       body,
     },
-    margin: [0, 0, 0, 8],
+    layout: boxLayout(
+      null,
+      TABLE_CELL_PADDING_X_PX,
+      TABLE_CELL_PADDING_Y_PX,
+      ctx.tableBorderColor,
+    ),
+    margin: [0, 0, 0, pxToPt(PARAGRAPH_GAP_PX)],
   };
 }
 
 async function tableCellToContent(
   cell: TableCell,
   header: boolean,
+  ctx: RenderContext,
 ): Promise<Content> {
-  const text = await phrasingToContent(cell.children, header ? { bold: true } : {});
+  const text = await phrasingToContent(
+    cell.children,
+    header ? { bold: true } : {},
+    ctx,
+  );
   return { text };
+}
+
+function boxLayout(
+  fill: string | null,
+  padXPx: number,
+  padYPx: number,
+  lineColor: string | null,
+) {
+  const padX = pxToPt(padXPx);
+  const padY = pxToPt(padYPx);
+  const stroke = lineColor ? pxToPt(RULE_THICKNESS_PX) : 0;
+  return {
+    hLineWidth: () => stroke,
+    vLineWidth: () => stroke,
+    hLineColor: () => lineColor ?? "#000000",
+    vLineColor: () => lineColor ?? "#000000",
+    paddingLeft: () => padX,
+    paddingRight: () => padX,
+    paddingTop: () => padY,
+    paddingBottom: () => padY,
+    fillColor: () => fill,
+  };
 }
 
 async function phrasingToContent(
   nodes: PhrasingContent[],
   marks: TextMarks,
+  ctx: RenderContext,
 ): Promise<Content[]> {
   const content: Content[] = [];
   for (const node of nodes) {
-    const rendered = await phrasingNodeToContent(node, marks);
+    const rendered = await phrasingNodeToContent(node, marks, ctx);
     if (rendered == null) {
       continue;
     }
@@ -289,58 +522,71 @@ async function phrasingToContent(
 async function phrasingNodeToContent(
   node: PhrasingContent,
   marks: TextMarks,
+  ctx: RenderContext,
 ): Promise<Content | Content[] | null> {
   switch (node.type) {
     case "text":
       return markedText(node.value, marks);
     case "emphasis":
-      return phrasingToContent(node.children, { ...marks, italics: true });
+      return phrasingToContent(node.children, { ...marks, italics: true }, ctx);
     case "strong":
-      return phrasingToContent(node.children, { ...marks, bold: true });
+      return phrasingToContent(node.children, { ...marks, bold: true }, ctx);
     case "delete":
-      return phrasingToContent(node.children, {
-        ...marks,
-        decoration: "lineThrough",
-      });
+      return phrasingToContent(
+        node.children,
+        { ...marks, decoration: "lineThrough" },
+        ctx,
+      );
     case "inlineCode":
-      return markedText(node.value, { ...marks, font: PDF_FONT.mono });
+      return markedText(node.value, {
+        ...marks,
+        font: PDF_FONT.mono,
+        fontSize: pxToPt(ctx.paragraphSizePx * CODE_FONT_SCALE),
+        lineHeight: pdfLineHeight("mono"),
+      });
     case "link":
-      return linkToContent(node, marks);
+      return linkToContent(node, marks, ctx);
     case "image":
-      return imageToContent(node);
+      return imageToContent();
     case "break":
       return "\n";
     case "html":
       return null;
     default:
       if ("children" in node && Array.isArray(node.children)) {
-        return phrasingToContent(node.children as PhrasingContent[], marks);
+        return phrasingToContent(node.children as PhrasingContent[], marks, ctx);
       }
       return null;
   }
 }
 
-async function linkToContent(node: Link, marks: TextMarks): Promise<Content[]> {
+async function linkToContent(
+  node: Link,
+  marks: TextMarks,
+  ctx: RenderContext,
+): Promise<Content[]> {
   const link = safePdfUrl(node.url);
-  return phrasingToContent(node.children, link ? { ...marks, link } : marks);
+  return phrasingToContent(
+    node.children,
+    link
+      ? {
+          ...marks,
+          link,
+          color: ctx.foreground,
+          decoration: marks.decoration ?? "underline",
+          decorationThickness: pxToPt(RULE_THICKNESS_PX),
+        }
+      : marks,
+    ctx,
+  );
 }
 
-async function imageToContent(node: Image): Promise<Content> {
-  const alt = node.alt ?? "";
-  if (!isHttpUrl(node.url)) {
-    return { text: alt };
-  }
-
-  try {
-    const dataUrl = await fetchImageDataUrl(node.url);
-    return {
-      image: dataUrl,
-      fit: [320, 320],
-      margin: [0, 4, 0, 8],
-    };
-  } catch {
-    return { text: alt || node.url };
-  }
+function imageToContent(): Content {
+  return {
+    image: IMAGE_PLACEHOLDER_DATA_URL,
+    width: pxToPt(IMAGE_PLACEHOLDER_WIDTH_PX),
+    height: pxToPt(IMAGE_PLACEHOLDER_HEIGHT_PX),
+  };
 }
 
 function markedText(value: string, marks: TextMarks): Content {
@@ -349,7 +595,10 @@ function markedText(value: string, marks: TextMarks): Content {
     !marks.italics &&
     !marks.decoration &&
     !marks.font &&
-    !marks.link
+    !marks.fontSize &&
+    !marks.lineHeight &&
+    !marks.link &&
+    !marks.color
   ) {
     return value;
   }
@@ -359,8 +608,12 @@ function markedText(value: string, marks: TextMarks): Content {
     bold: marks.bold,
     italics: marks.italics,
     decoration: marks.decoration,
+    decorationThickness: marks.decorationThickness,
     font: marks.font,
+    fontSize: marks.fontSize,
+    lineHeight: marks.lineHeight,
     link: marks.link,
+    color: marks.color,
   };
 }
 
@@ -383,34 +636,4 @@ export function safePdfUrl(url: string): string | null {
   }
 
   return null;
-}
-
-function isHttpUrl(url: string): boolean {
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === "http:" || parsed.protocol === "https:";
-  } catch {
-    return false;
-  }
-}
-
-async function fetchImageDataUrl(url: string): Promise<string> {
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`Could not load image ${url}`);
-  }
-  const blob = await response.blob();
-  const buffer = await blob.arrayBuffer();
-  const type = blob.type || "image/png";
-  return `data:${type};base64,${arrayBufferToBase64(buffer)}`;
-}
-
-function arrayBufferToBase64(buffer: ArrayBuffer): string {
-  const bytes = new Uint8Array(buffer);
-  let binary = "";
-  const chunkSize = 0x8000;
-  for (let index = 0; index < bytes.length; index += chunkSize) {
-    binary += String.fromCharCode(...bytes.subarray(index, index + chunkSize));
-  }
-  return btoa(binary);
 }

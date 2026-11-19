@@ -32,7 +32,7 @@ Keep file-reading / import logic independent of React UI where practical so it s
 - Prefer established Markdown processing libraries.
 - Keep parsing and transformation logic testable independently.
 - Avoid implementing a custom Markdown parser.
-- Ensure the rendered HTML is sanitized.
+- Build the document from the parsed Markdown tree. The preview is that PDF, not rendered HTML.
 - Keep editor state and rendered document state synchronized.
 - Avoid unnecessary reparsing and rendering.
 

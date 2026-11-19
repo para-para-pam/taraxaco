@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,15 +10,37 @@ import {
   useDocumentStore,
 } from "@/lib/document-store";
 
-const downloadDocumentPdf = vi.fn(async (_input: unknown): Promise<void> => undefined);
-
 vi.mock("@/lib/pdf/download-document-pdf", () => ({
-  downloadDocumentPdf: (input: unknown) => downloadDocumentPdf(input),
+  downloadPdfBlob: vi.fn(),
 }));
 
-vi.mock("@/features/preview/paged-document-preview", () => ({
-  PagedDocumentPreview: function MockPagedDocumentPreview() {
-    return <div data-testid="paged-preview" />;
+vi.mock("@/features/preview/pdf-document-preview", () => ({
+  PdfDocumentPreview: function MockPdfDocumentPreview({
+    markdown,
+    onPdfBlob,
+    onUpdatingChange,
+  }: {
+    markdown: string;
+    onPdfBlob: (blob: Blob | null) => void;
+    onUpdatingChange?: (updating: boolean) => void;
+  }) {
+    useEffect(() => {
+      const blob =
+        markdown.trim() && !markdown.includes("NOTREADY")
+          ? new Blob(["%PDF-1.4"], { type: "application/pdf" })
+          : null;
+      onPdfBlob(blob);
+      onUpdatingChange?.(markdown.includes("UPDATING"));
+    }, [markdown, onPdfBlob, onUpdatingChange]);
+
+    return (
+      <div
+        data-preview-status={markdown.trim() ? "ready" : "idle"}
+        data-testid="pdf-preview"
+      >
+        <canvas className="pdf-page" />
+      </div>
+    );
   },
 }));
 
@@ -41,13 +64,13 @@ class ResizeObserverStub {
 
 vi.stubGlobal("ResizeObserver", ResizeObserverStub);
 
+import { downloadPdfBlob } from "@/lib/pdf/download-document-pdf";
 import { PreviewPane } from "./preview-pane";
 
 describe("PreviewPane Download PDF", () => {
   beforeEach(() => {
     localStorage.clear();
-    downloadDocumentPdf.mockReset();
-    downloadDocumentPdf.mockResolvedValue(undefined);
+    vi.mocked(downloadPdfBlob).mockClear();
     useDocumentStore.setState({
       hasDocument: false,
       fileName: null,
@@ -63,10 +86,10 @@ describe("PreviewPane Download PDF", () => {
     render(<PreviewPane />);
 
     expect(screen.getByRole("button", { name: "Download PDF" })).toBeDisabled();
-    expect(downloadDocumentPdf).not.toHaveBeenCalled();
+    expect(downloadPdfBlob).not.toHaveBeenCalled();
   });
 
-  it("exports the open document when Download PDF is clicked", async () => {
+  it("downloads the same PDF blob the preview rendered", async () => {
     const user = userEvent.setup();
     useDocumentStore.setState({
       hasDocument: true,
@@ -79,30 +102,42 @@ describe("PreviewPane Download PDF", () => {
     await user.click(screen.getByRole("button", { name: "Download PDF" }));
 
     await waitFor(() => {
-      expect(downloadDocumentPdf).toHaveBeenCalledTimes(1);
+      expect(downloadPdfBlob).toHaveBeenCalledTimes(1);
     });
-    expect(downloadDocumentPdf).toHaveBeenCalledWith(
-      expect.objectContaining({
-        markdown: "# Hello\n\nWorld",
-        fileName: "notes.md",
-        paperSize: DEFAULT_PAPER_SIZE,
-        orientation: DEFAULT_ORIENTATION,
-      }),
-    );
+    const [blob, fileName] = vi.mocked(downloadPdfBlob).mock.calls[0];
+    expect(blob).toBeInstanceOf(Blob);
+    expect(fileName).toBe("notes.md");
   });
 
-  it("shows an error when export fails", async () => {
-    const user = userEvent.setup();
-    downloadDocumentPdf.mockRejectedValueOnce(new Error("Export failed."));
+  it("shows an updating chip while the current preview stays on screen", async () => {
     useDocumentStore.setState({
       hasDocument: true,
       fileName: "notes.md",
-      markdown: "# Hello",
+      markdown: "UPDATING # Hello",
+    });
+
+    render(<PreviewPane />);
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Updating preview",
+    );
+    expect(screen.getByTestId("pdf-preview")).toBeInTheDocument();
+  });
+
+  it("shows an error when the preview PDF is not ready", async () => {
+    const user = userEvent.setup();
+    useDocumentStore.setState({
+      hasDocument: true,
+      fileName: "notes.md",
+      markdown: "NOTREADY",
     });
 
     render(<PreviewPane />);
     await user.click(screen.getByRole("button", { name: "Download PDF" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Export failed.");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The preview is not ready to save yet.",
+    );
+    expect(downloadPdfBlob).not.toHaveBeenCalled();
   });
 });
