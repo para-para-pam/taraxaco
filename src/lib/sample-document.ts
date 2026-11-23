@@ -45,8 +45,7 @@ export const sampleDocument = {
       paragraphs: [
         "Import a .md file from your computer. Preview a professional page layout. Export a PDF that matches the preview.",
       ],
-      quote:
-        "Taraxaco is free and open source. Donations are optional and never unlock features.",
+      quote: "Taraxaco is free and open source. Donations are optional and never unlock features.",
     },
     {
       paragraphs: ["Happy writing."],

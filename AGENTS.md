@@ -40,31 +40,31 @@ Vite · React · TypeScript (strict) · pnpm · Tailwind CSS · shadcn/ui with B
 
 ## Specialized docs (read when relevant)
 
-| Topic | Doc |
-| ----- | --- |
-| Architecture, state, TypeScript, React, performance | [docs/architecture.md](./docs/architecture.md) |
-| UI, Base UI, accessibility, visual design | [docs/ui.md](./docs/ui.md) |
-| Markdown processing | [docs/markdown.md](./docs/markdown.md) |
-| Document rendering and PDF export | [docs/pdf-export.md](./docs/pdf-export.md) |
-| Privacy and security details | [docs/privacy-security.md](./docs/privacy-security.md) |
-| Testing priorities and E2E workflow | [docs/testing.md](./docs/testing.md) |
-| Implementation workflow and agent collaboration | [docs/workflow.md](./docs/workflow.md) |
+| Topic                                               | Doc                                                    |
+| --------------------------------------------------- | ------------------------------------------------------ |
+| Architecture, state, TypeScript, React, performance | [docs/architecture.md](./docs/architecture.md)         |
+| UI, Base UI, accessibility, visual design           | [docs/ui.md](./docs/ui.md)                             |
+| Markdown processing                                 | [docs/markdown.md](./docs/markdown.md)                 |
+| Document rendering and PDF export                   | [docs/pdf-export.md](./docs/pdf-export.md)             |
+| Privacy and security details                        | [docs/privacy-security.md](./docs/privacy-security.md) |
+| Testing priorities and E2E workflow                 | [docs/testing.md](./docs/testing.md)                   |
+| Implementation workflow and agent collaboration     | [docs/workflow.md](./docs/workflow.md)                 |
 
 ## AI skills
 
 Skills live under `.agents/skills/`. Use the most relevant skill for the task; do not invoke every skill every time. Skills support project constraints — they do not override them.
 
-| Skill | Use for |
-| ----- | ------- |
-| `shadcn` | Component install/customization |
-| `web-ui-base-ui` | Custom Base UI primitives |
-| `frontend-design` | Visual design / UI implementation |
-| `vercel-react-best-practices` | React performance |
-| `vercel-composition-patterns` | Component composition |
-| `web-design-guidelines` | UI / a11y review |
-| `systematic-debugging` | Root-cause debugging |
-| `test-driven-development` | Behavior-driven changes |
-| `verification-before-completion` | Final validation |
+| Skill                            | Use for                           |
+| -------------------------------- | --------------------------------- |
+| `shadcn`                         | Component install/customization   |
+| `web-ui-base-ui`                 | Custom Base UI primitives         |
+| `frontend-design`                | Visual design / UI implementation |
+| `vercel-react-best-practices`    | React performance                 |
+| `vercel-composition-patterns`    | Component composition             |
+| `web-design-guidelines`          | UI / a11y review                  |
+| `systematic-debugging`           | Root-cause debugging              |
+| `test-driven-development`        | Behavior-driven changes           |
+| `verification-before-completion` | Final validation                  |
 
 ## Conflict resolution
 

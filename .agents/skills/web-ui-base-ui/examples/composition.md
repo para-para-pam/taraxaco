@@ -80,9 +80,7 @@ import { Menu } from "@base-ui/react/menu";
 import { Tooltip } from "@base-ui/react/tooltip";
 
 <Tooltip.Root>
-  <Tooltip.Trigger render={<Menu.Trigger render={<Button />} />}>
-    Filters
-  </Tooltip.Trigger>
+  <Tooltip.Trigger render={<Menu.Trigger render={<Button />} />}>Filters</Tooltip.Trigger>
   <Tooltip.Portal>
     <Tooltip.Positioner>
       <Tooltip.Popup>Filter the results</Tooltip.Popup>
@@ -132,11 +130,7 @@ type ItemProps = { href?: string; label: string };
 
 export function MaybeLinkItem({ href, label }: ItemProps) {
   return (
-    <Menu.Item
-      render={(props) =>
-        href ? <a href={href} {...props} /> : <div {...props} />
-      }
-    >
+    <Menu.Item render={(props) => (href ? <a href={href} {...props} /> : <div {...props} />)}>
       {label}
     </Menu.Item>
   );
@@ -213,9 +207,7 @@ export function Counter({ count, limit, render, ...otherProps }: CounterProps) {
 <Counter
   count={9}
   limit={10}
-  render={(props, state) => (
-    <strong {...props}>{state.atLimit ? "Full" : "OK"}</strong>
-  )}
+  render={(props, state) => <strong {...props}>{state.atLimit ? "Full" : "OK"}</strong>}
 />;
 ```
 
@@ -227,11 +219,7 @@ export function Counter({ count, limit, render, ...otherProps }: CounterProps) {
 import { useRef } from "react";
 import { useRender } from "@base-ui/react/use-render";
 
-export function MeasuredBox({
-  render,
-  ref,
-  ...otherProps
-}: useRender.ComponentProps<"div">) {
+export function MeasuredBox({ render, ref, ...otherProps }: useRender.ComponentProps<"div">) {
   const localRef = useRef<HTMLDivElement>(null);
 
   return useRender({

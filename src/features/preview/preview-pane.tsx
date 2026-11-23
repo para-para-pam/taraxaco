@@ -39,10 +39,7 @@ export function PreviewPane({ inert = false }: { inert?: boolean }) {
     () => ({ markdown, paperSize, orientation, margins, styles }),
     [markdown, paperSize, orientation, margins, styles],
   );
-  const throttledPreview = useThrottledValue(
-    previewInput,
-    PREVIEW_UPDATE_INTERVAL_MS,
-  );
+  const throttledPreview = useThrottledValue(previewInput, PREVIEW_UPDATE_INTERVAL_MS);
   const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
   const [contentHeightPx, setContentHeightPx] = useState(0);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -60,10 +57,7 @@ export function PreviewPane({ inert = false }: { inert?: boolean }) {
     orientation,
     scrollEl,
   );
-  const { heightPx: paperHeightPx } = getPaperDimensionsPx(
-    paperSize,
-    orientation,
-  );
+  const { heightPx: paperHeightPx } = getPaperDimensionsPx(paperSize, orientation);
 
   const emptyMessage = hasDocument
     ? "Start writing Markdown to see the preview."
@@ -142,10 +136,7 @@ export function PreviewPane({ inert = false }: { inert?: boolean }) {
             <SelectContent>
               <SelectGroup>
                 {PREVIEW_ZOOM_OPTIONS.map((option) => (
-                  <SelectItem
-                    key={String(option.value)}
-                    value={String(option.value)}
-                  >
+                  <SelectItem key={String(option.value)} value={String(option.value)}>
                     {option.label}
                   </SelectItem>
                 ))}
@@ -167,19 +158,13 @@ export function PreviewPane({ inert = false }: { inert?: boolean }) {
       </div>
 
       {exportError ? (
-        <p
-          role="alert"
-          className="text-destructive border-border border-b px-4 py-2 text-xs"
-        >
+        <p role="alert" className="text-destructive border-border border-b px-4 py-2 text-xs">
           {exportError}
         </p>
       ) : null}
 
       <div className="relative flex min-h-0 flex-1 flex-col">
-        <div
-          ref={setScrollEl}
-          className="flex min-h-0 flex-1 flex-col overflow-auto p-4"
-        >
+        <div ref={setScrollEl} className="flex min-h-0 flex-1 flex-col overflow-auto p-4">
           <div
             className="mx-auto shrink-0"
             style={{

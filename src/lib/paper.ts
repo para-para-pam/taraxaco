@@ -5,10 +5,7 @@ export interface PaperDimensionsMm {
   heightMm: number;
 }
 
-const PAPER_SIZE_MM: Record<
-  PaperSize,
-  { widthMm: number; heightMm: number }
-> = {
+const PAPER_SIZE_MM: Record<PaperSize, { widthMm: number; heightMm: number }> = {
   // Match pdfmake's built-in page sizes (pt → mm) so content width agrees.
   a4: { widthMm: 210, heightMm: 297 },
   letter: { widthMm: 215.9, heightMm: 279.4 },

@@ -32,5 +32,4 @@ export async function readMarkdownFile(file: File): Promise<ReadMarkdownResult> 
   }
 }
 
-export const MARKDOWN_ACCEPT =
-  ".md,.markdown,.txt,text/markdown,text/plain";
+export const MARKDOWN_ACCEPT = ".md,.markdown,.txt,text/markdown,text/plain";

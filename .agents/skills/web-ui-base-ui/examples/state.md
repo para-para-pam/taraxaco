@@ -163,8 +163,7 @@ export function EditorDialog({ isDirty }: { isDirty: boolean }) {
       onOpenChange={(open, eventDetails) => {
         const isDismissal =
           !open &&
-          (eventDetails.reason === "outside-press" ||
-            eventDetails.reason === "escape-key");
+          (eventDetails.reason === "outside-press" || eventDetails.reason === "escape-key");
 
         if (isDismissal && isDirty) {
           eventDetails.cancel();

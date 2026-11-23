@@ -16,18 +16,11 @@ export function HelpPopover({ children }: { children: React.ReactNode }) {
     <Popover.Root>
       <Popover.Trigger className="trigger">Help</Popover.Trigger>
       <Popover.Portal>
-        <Popover.Positioner
-          side="bottom"
-          align="start"
-          sideOffset={8}
-          collisionPadding={16}
-        >
+        <Popover.Positioner side="bottom" align="start" sideOffset={8} collisionPadding={16}>
           <Popover.Popup className="popup">
             <Popover.Arrow className="arrow" />
             <Popover.Viewport>
-              <Popover.Title className="title">
-                Keyboard shortcuts
-              </Popover.Title>
+              <Popover.Title className="title">Keyboard shortcuts</Popover.Title>
               <Popover.Description className="description">
                 Press <kbd>?</kbd> anywhere to reopen this panel.
               </Popover.Description>

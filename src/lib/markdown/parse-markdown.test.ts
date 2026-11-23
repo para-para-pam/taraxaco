@@ -13,11 +13,7 @@ describe("parseMarkdown", () => {
 `);
 
     expect(tree.type).toBe("root");
-    expect(tree.children.map((node) => node.type)).toEqual([
-      "heading",
-      "list",
-      "table",
-    ]);
+    expect(tree.children.map((node) => node.type)).toEqual(["heading", "list", "table"]);
     const heading = tree.children[0];
     expect(heading?.type).toBe("heading");
     if (heading?.type === "heading") {

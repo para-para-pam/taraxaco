@@ -63,9 +63,7 @@ function BadPopover() {
 
   return (
     <Popover.Root onOpenChange={setOpen}>
-      <Popover.Trigger className={open ? "trigger trigger--open" : "trigger"}>
-        Menu
-      </Popover.Trigger>
+      <Popover.Trigger className={open ? "trigger trigger--open" : "trigger"}>Menu</Popover.Trigger>
       {/* … */}
     </Popover.Root>
   );
@@ -266,11 +264,7 @@ export function ManuallyUnmounted() {
       <Popover.Portal keepMounted>
         <Popover.Positioner>
           <Popover.Popup
-            render={
-              <AnimatedBox
-                onAnimationComplete={() => actionsRef.current?.unmount()}
-              />
-            }
+            render={<AnimatedBox onAnimationComplete={() => actionsRef.current?.unmount()} />}
           />
         </Popover.Positioner>
       </Popover.Portal>

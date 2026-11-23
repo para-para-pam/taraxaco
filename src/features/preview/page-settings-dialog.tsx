@@ -55,14 +55,7 @@ export function PageSettingsDialog() {
     <Dialog>
       <DialogTrigger
         className="max-lg:min-w-0 max-lg:flex-1"
-        render={
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="max-lg:w-full"
-          />
-        }
+        render={<Button type="button" variant="outline" size="sm" className="max-lg:w-full" />}
       >
         <Settings2Icon data-icon="inline-start" />
         Page
@@ -87,9 +80,7 @@ export function PageSettingsDialog() {
             >
               <SelectTrigger className="w-full">
                 <SelectValue>
-                  {(value: PaperSize | null) =>
-                    value === "letter" ? "Letter" : "A4"
-                  }
+                  {(value: PaperSize | null) => (value === "letter" ? "Letter" : "A4")}
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>

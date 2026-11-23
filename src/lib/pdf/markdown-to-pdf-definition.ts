@@ -12,12 +12,7 @@ import type {
   Table,
   TableCell,
 } from "mdast";
-import type {
-  DocumentStyles,
-  PageMargins,
-  PageOrientation,
-  PaperSize,
-} from "@/lib/document-store";
+import type { DocumentStyles, PageMargins, PageOrientation, PaperSize } from "@/lib/document-store";
 import {
   BLOCKQUOTE_BORDER_PX,
   BLOCKQUOTE_PADDING_PX,
@@ -98,37 +93,23 @@ export async function markdownToPdfDefinition(
   const ctx: RenderContext = {
     foreground: input.styles.foreground,
     paragraphSizePx: input.styles.paragraphSize,
-    contentWidthPt: mmToPt(
-      widthMm - input.margins.left - input.margins.right,
-    ),
+    contentWidthPt: mmToPt(widthMm - input.margins.left - input.margins.right),
     ruleColor: mixHex(input.styles.background, input.styles.foreground, 0.28),
-    quoteBorderColor: mixHex(
-      input.styles.background,
-      input.styles.foreground,
-      0.4,
-    ),
-    codeBackground: mixHex(
-      input.styles.background,
-      input.styles.foreground,
-      0.06,
-    ),
-    tableBorderColor: mixHex(
-      input.styles.background,
-      input.styles.foreground,
-      0.22,
-    ),
+    quoteBorderColor: mixHex(input.styles.background, input.styles.foreground, 0.4),
+    codeBackground: mixHex(input.styles.background, input.styles.foreground, 0.06),
+    tableBorderColor: mixHex(input.styles.background, input.styles.foreground, 0.22),
     lineHeight: pdfLineHeight(input.styles.font),
   };
   const content = await blocksToContent(tree.children, ctx, false);
   const paragraphSize = pxToPt(input.styles.paragraphSize);
   const heading3Size = pxToPt(input.styles.heading3Size);
   const headingMargin = (level: HeadingLevel) =>
-    [
-      0,
-      pxToPt(HEADING_MARGIN_TOP_PX[level]),
-      0,
-      pxToPt(HEADING_MARGIN_BOTTOM_PX[level]),
-    ] as [number, number, number, number];
+    [0, pxToPt(HEADING_MARGIN_TOP_PX[level]), 0, pxToPt(HEADING_MARGIN_BOTTOM_PX[level])] as [
+      number,
+      number,
+      number,
+      number,
+    ];
 
   return {
     pageSize: input.paperSize === "letter" ? "LETTER" : "A4",
@@ -256,10 +237,7 @@ async function blockToContent(
   }
 }
 
-async function headingToContent(
-  node: Heading,
-  ctx: RenderContext,
-): Promise<Content> {
+async function headingToContent(node: Heading, ctx: RenderContext): Promise<Content> {
   const style = `h${node.depth}` as HeadingLevel;
   return {
     text: await phrasingToContent(node.children, {}, ctx),
@@ -303,10 +281,7 @@ function isImageBlock(part: Content | undefined): boolean {
   return record !== null && typeof record.image === "string";
 }
 
-async function blockquoteToContent(
-  node: Blockquote,
-  ctx: RenderContext,
-): Promise<Content> {
+async function blockquoteToContent(node: Blockquote, ctx: RenderContext): Promise<Content> {
   const inner = await blocksToContent(node.children, ctx, true);
   return {
     table: {
@@ -327,22 +302,13 @@ async function blockquoteToContent(
   };
 }
 
-async function listToContent(
-  node: List,
-  ctx: RenderContext,
-  nested: boolean,
-): Promise<Content> {
+async function listToContent(node: List, ctx: RenderContext, nested: boolean): Promise<Content> {
   const items = await Promise.all(
     node.children.map((item, index) => listItemToContent(item, node, index, ctx)),
   );
   return {
     stack: items,
-    margin: [
-      pxToPt(LIST_INDENT_PX),
-      0,
-      0,
-      nested ? 0 : pxToPt(PARAGRAPH_GAP_PX),
-    ],
+    margin: [pxToPt(LIST_INDENT_PX), 0, 0, nested ? 0 : pxToPt(PARAGRAPH_GAP_PX)],
   };
 }
 
@@ -441,9 +407,7 @@ function codeToContent(node: Code, ctx: RenderContext): Content {
 async function tableToContent(node: Table, ctx: RenderContext): Promise<Content> {
   const body = await Promise.all(
     node.children.map(async (row, rowIndex) =>
-      Promise.all(
-        row.children.map((cell) => tableCellToContent(cell, rowIndex === 0, ctx)),
-      ),
+      Promise.all(row.children.map((cell) => tableCellToContent(cell, rowIndex === 0, ctx))),
     ),
   );
   const columnCount = node.children[0]?.children.length ?? 1;
@@ -454,12 +418,7 @@ async function tableToContent(node: Table, ctx: RenderContext): Promise<Content>
       widths: Array.from({ length: columnCount }, () => "*"),
       body,
     },
-    layout: boxLayout(
-      null,
-      TABLE_CELL_PADDING_X_PX,
-      TABLE_CELL_PADDING_Y_PX,
-      ctx.tableBorderColor,
-    ),
+    layout: boxLayout(null, TABLE_CELL_PADDING_X_PX, TABLE_CELL_PADDING_Y_PX, ctx.tableBorderColor),
     margin: [0, 0, 0, pxToPt(PARAGRAPH_GAP_PX)],
   };
 }
@@ -469,20 +428,11 @@ async function tableCellToContent(
   header: boolean,
   ctx: RenderContext,
 ): Promise<Content> {
-  const text = await phrasingToContent(
-    cell.children,
-    header ? { bold: true } : {},
-    ctx,
-  );
+  const text = await phrasingToContent(cell.children, header ? { bold: true } : {}, ctx);
   return { text };
 }
 
-function boxLayout(
-  fill: string | null,
-  padXPx: number,
-  padYPx: number,
-  lineColor: string | null,
-) {
+function boxLayout(fill: string | null, padXPx: number, padYPx: number, lineColor: string | null) {
   const padX = pxToPt(padXPx);
   const padY = pxToPt(padYPx);
   const stroke = lineColor ? pxToPt(RULE_THICKNESS_PX) : 0;
@@ -532,11 +482,7 @@ async function phrasingNodeToContent(
     case "strong":
       return phrasingToContent(node.children, { ...marks, bold: true }, ctx);
     case "delete":
-      return phrasingToContent(
-        node.children,
-        { ...marks, decoration: "lineThrough" },
-        ctx,
-      );
+      return phrasingToContent(node.children, { ...marks, decoration: "lineThrough" }, ctx);
     case "inlineCode":
       return markedText(node.value, {
         ...marks,
@@ -560,11 +506,7 @@ async function phrasingNodeToContent(
   }
 }
 
-async function linkToContent(
-  node: Link,
-  marks: TextMarks,
-  ctx: RenderContext,
-): Promise<Content[]> {
+async function linkToContent(node: Link, marks: TextMarks, ctx: RenderContext): Promise<Content[]> {
   const link = safePdfUrl(node.url);
   return phrasingToContent(
     node.children,

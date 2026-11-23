@@ -25,8 +25,7 @@ function createEditorTheme(isDark: boolean) {
         outline: "none",
       },
       ".cm-scroller": {
-        fontFamily:
-          "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+        fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
         lineHeight: "1.625",
         overflow: "auto",
       },
@@ -49,12 +48,10 @@ function createEditorTheme(isDark: boolean) {
         backgroundColor: "color-mix(in oklab, var(--foreground) 4%, transparent)",
       },
       ".cm-selectionBackground": {
-        backgroundColor:
-          "color-mix(in oklab, var(--brand-500) 28%, transparent) !important",
+        backgroundColor: "color-mix(in oklab, var(--brand-500) 28%, transparent) !important",
       },
       "&.cm-focused .cm-selectionBackground": {
-        backgroundColor:
-          "color-mix(in oklab, var(--brand-500) 35%, transparent) !important",
+        backgroundColor: "color-mix(in oklab, var(--brand-500) 35%, transparent) !important",
       },
     },
     { dark: isDark },

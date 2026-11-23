@@ -1,7 +1,7 @@
 {
   "name": "taraxaco",
-  "private": true,
   "version": "0.0.0",
+  "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,7 +9,8 @@
     "typecheck": "tsc -b",
     "lint": "oxlint",
     "preview": "vite preview",
-    "format": "prettier --write .",
+    "fmt": "oxfmt",
+    "fmt:check": "oxfmt --check",
     "test": "vitest",
     "test:run": "vitest run",
     "check": "pnpm typecheck && pnpm lint && pnpm test:run && pnpm build"
@@ -52,9 +53,8 @@
     "@vitejs/plugin-react": "^6.1.2",
     "babel-plugin-react-compiler": "^1.0.0",
     "jsdom": "^31.0.0",
+    "oxfmt": "^0.79.0",
     "oxlint": "^1.90.0",
-    "prettier": "^3.10.0",
-    "prettier-plugin-tailwindcss": "^0.8.1",
     "typescript": "~7.0.2",
     "vite": "^8.3.6",
     "vitest": "^5.1.0"

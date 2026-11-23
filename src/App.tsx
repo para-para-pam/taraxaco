@@ -22,12 +22,7 @@ const PANE_TABS = [
 
 function GitHubMarkIcon() {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      aria-hidden="true"
-      className="size-4 sm:size-3.5"
-    >
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="size-4 sm:size-3.5">
       <path d="M12 2C6.477 2 2 6.586 2 12.253c0 4.537 2.865 8.383 6.839 9.746.5.094.683-.222.683-.492 0-.242-.009-.883-.014-1.733-2.782.62-3.369-1.376-3.369-1.376-.454-1.183-1.11-1.498-1.11-1.498-.908-.638.069-.625.069-.625 1.003.072 1.531 1.057 1.531 1.057.892 1.569 2.341 1.116 2.91.853.091-.664.35-1.116.636-1.372-2.22-.259-4.555-1.141-4.555-5.077 0-1.122.39-2.04 1.029-2.759-.103-.26-.446-1.302.098-2.714 0 0 .84-.276 2.75 1.054A9.3 9.3 0 0 1 12 6.912a9.3 9.3 0 0 1 2.504.346c1.909-1.33 2.747-1.054 2.747-1.054.546 1.412.203 2.454.1 2.714.64.719 1.028 1.637 1.028 2.759 0 3.947-2.338 4.815-4.566 5.069.359.317.679.943.679 1.901 0 1.372-.012 2.478-.012 2.815 0 .273.18.592.688.491C19.138 20.633 22 16.788 22 12.253 22 6.586 17.523 2 12 2Z" />
     </svg>
   );
@@ -40,18 +35,12 @@ export default function App() {
   const [theme, setThemeState] = useState<Theme>(() => resolveTheme());
   const [pane, setPane] = useState<WorkspacePane>("editor");
   const [isWide, setIsWide] = useState(() =>
-    typeof window !== "undefined"
-      ? window.matchMedia(WIDE_LAYOUT_QUERY).matches
-      : false,
+    typeof window !== "undefined" ? window.matchMedia(WIDE_LAYOUT_QUERY).matches : false,
   );
   const touchStart = useRef<{ x: number; y: number } | null>(null);
-  const tabRefs = useRef<
-    Partial<Record<WorkspacePane, HTMLButtonElement | null>>
-  >({});
+  const tabRefs = useRef<Partial<Record<WorkspacePane, HTMLButtonElement | null>>>({});
   const contactEmail = import.meta.env.VITE_CONTACT_EMAIL ?? "";
-  const githubUrl =
-    import.meta.env.VITE_GITHUB_URL ??
-    "https://github.com/para-para-pam/taraxaco";
+  const githubUrl = import.meta.env.VITE_GITHUB_URL ?? "https://github.com/para-para-pam/taraxaco";
 
   useEffect(() => {
     const media = window.matchMedia(WIDE_LAYOUT_QUERY);
@@ -94,10 +83,7 @@ export default function App() {
     }
     const deltaX = touch.clientX - start.x;
     const deltaY = touch.clientY - start.y;
-    if (
-      Math.abs(deltaX) < SWIPE_DISTANCE ||
-      Math.abs(deltaX) <= Math.abs(deltaY)
-    ) {
+    if (Math.abs(deltaX) < SWIPE_DISTANCE || Math.abs(deltaX) <= Math.abs(deltaY)) {
       return;
     }
     setPane(deltaX < 0 ? "preview" : "editor");
@@ -151,12 +137,7 @@ export default function App() {
               <MailIcon aria-hidden="true" className="size-4 sm:size-3.5" />
               <span className="max-sm:sr-only">Contact</span>
             </a>
-            <a
-              href={githubUrl}
-              target="_blank"
-              rel="noreferrer"
-              className={headerLinkClassName}
-            >
+            <a href={githubUrl} target="_blank" rel="noreferrer" className={headerLinkClassName}>
               <GitHubMarkIcon />
               <span className="max-sm:sr-only">GitHub</span>
               <span className="sr-only"> (opens in a new tab)</span>
@@ -166,11 +147,7 @@ export default function App() {
               variant="ghost"
               size="icon"
               onClick={handleThemeToggle}
-              aria-label={
-                theme === "dark"
-                  ? "Switch to light theme"
-                  : "Switch to dark theme"
-              }
+              aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
             >
               {theme === "dark" ? <SunIcon /> : <MoonIcon />}
             </Button>
@@ -200,9 +177,7 @@ export default function App() {
                   tabIndex={selected ? 0 : -1}
                   className={cn(
                     "focus-visible:ring-ring/50 inline-flex min-h-11 flex-1 items-center justify-center rounded-lg text-sm outline-none focus-visible:ring-3",
-                    selected
-                      ? "text-foreground font-medium"
-                      : "text-muted-foreground",
+                    selected ? "text-foreground font-medium" : "text-muted-foreground",
                   )}
                   onClick={() => setPane(tab.pane)}
                 >
@@ -248,12 +223,7 @@ export default function App() {
         <p className="text-muted-foreground text-xs leading-5 lg:min-w-0 lg:flex-1 lg:text-[0.8rem] lg:leading-none">
           Your data stays on this computer. Nothing is sent to a server.
         </p>
-        <Button
-          type="button"
-          variant="outline"
-          size="lg"
-          className="w-full lg:w-auto"
-        >
+        <Button type="button" variant="outline" size="lg" className="w-full lg:w-auto">
           <HeartIcon data-icon="inline-start" />
           Donate
         </Button>

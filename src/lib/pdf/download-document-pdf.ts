@@ -1,9 +1,4 @@
-import type {
-  DocumentStyles,
-  PageMargins,
-  PageOrientation,
-  PaperSize,
-} from "@/lib/document-store";
+import type { DocumentStyles, PageMargins, PageOrientation, PaperSize } from "@/lib/document-store";
 import { createPdfBlob } from "@/lib/pdf/create-pdf-blob";
 import { markdownToPdfDefinition } from "@/lib/pdf/markdown-to-pdf-definition";
 import { getPdfFileBaseName } from "@/lib/pdf/pdf-file-name";
@@ -31,10 +26,7 @@ export async function createDocumentPdfBlob(
 /**
  * Save a PDF blob that was already built for the preview.
  */
-export function downloadPdfBlob(
-  blob: Blob,
-  fileName: string | null | undefined,
-): void {
+export function downloadPdfBlob(blob: Blob, fileName: string | null | undefined): void {
   const filename = `${getPdfFileBaseName(fileName)}.pdf`;
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
@@ -49,9 +41,7 @@ export function downloadPdfBlob(
 /**
  * Build a selectable-text PDF from Markdown and download it as a file.
  */
-export async function downloadDocumentPdf(
-  input: DownloadDocumentPdfInput,
-): Promise<void> {
+export async function downloadDocumentPdf(input: DownloadDocumentPdfInput): Promise<void> {
   const blob = await createDocumentPdfBlob(input);
   downloadPdfBlob(blob, input.fileName);
 }

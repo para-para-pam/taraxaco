@@ -1,6 +1,4 @@
-export function getPdfFileBaseName(
-  fileName: string | null | undefined,
-): string {
+export function getPdfFileBaseName(fileName: string | null | undefined): string {
   const trimmed = fileName?.trim() ?? "";
   if (!trimmed) {
     return "document";

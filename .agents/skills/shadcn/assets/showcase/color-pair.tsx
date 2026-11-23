@@ -26,9 +26,7 @@ function toHex(rgb: number[]) {
 function luminance([r, g, b]: number[]) {
   const [R, G, B] = [r, g, b].map((value) => {
     const channel = value / 255;
-    return channel <= 0.03928
-      ? channel / 12.92
-      : ((channel + 0.055) / 1.055) ** 2.4;
+    return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
   });
   return 0.2126 * R + 0.7152 * G + 0.0722 * B;
 }
@@ -50,9 +48,7 @@ export function ColorPair({
   className?: string;
 }) {
   const ref = React.useRef<HTMLDivElement>(null);
-  const [info, setInfo] = React.useState<{ ratio: number; bg: string } | null>(
-    null,
-  );
+  const [info, setInfo] = React.useState<{ ratio: number; bg: string } | null>(null);
 
   React.useEffect(() => {
     const element = ref.current;
@@ -89,12 +85,7 @@ export function ColorPair({
           : "Fail";
 
   return (
-    <div
-      className={cn(
-        "flex flex-col overflow-hidden rounded-xl border",
-        className,
-      )}
-    >
+    <div className={cn("flex flex-col overflow-hidden rounded-xl border", className)}>
       <div
         ref={ref}
         style={{
@@ -115,11 +106,7 @@ export function ColorPair({
         <span className="text-muted-foreground font-mono text-xs">
           --{background} / --{foreground}
         </span>
-        {info && (
-          <span className="text-muted-foreground font-mono text-xs">
-            {info.bg}
-          </span>
-        )}
+        {info && <span className="text-muted-foreground font-mono text-xs">{info.bg}</span>}
       </div>
     </div>
   );

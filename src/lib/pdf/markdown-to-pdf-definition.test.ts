@@ -1,13 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  DEFAULT_MARGINS,
-  DEFAULT_STYLES,
-} from "@/lib/document-store";
-import {
-  markdownToPdfDefinition,
-  mmToPt,
-  pxToPt,
-} from "./markdown-to-pdf-definition";
+import { DEFAULT_MARGINS, DEFAULT_STYLES } from "@/lib/document-store";
+import { markdownToPdfDefinition, mmToPt, pxToPt } from "./markdown-to-pdf-definition";
 
 const settings = {
   paperSize: "a4" as const,
@@ -37,12 +30,7 @@ A **bold** word and a [good](https://example.com) link.
 
     expect(definition.pageSize).toBe("A4");
     expect(definition.pageOrientation).toBe("portrait");
-    expect(definition.pageMargins).toEqual([
-      mmToPt(20),
-      mmToPt(20),
-      mmToPt(20),
-      mmToPt(20),
-    ]);
+    expect(definition.pageMargins).toEqual([mmToPt(20), mmToPt(20), mmToPt(20), mmToPt(20)]);
     expect(definition.defaultStyle).toMatchObject({
       font: "LiberationSerif",
       fontSize: pxToPt(16),
@@ -88,12 +76,7 @@ A **bold** word and a [good](https://example.com) link.
 
     expect(definition.pageSize).toBe("LETTER");
     expect(definition.pageOrientation).toBe("landscape");
-    expect(definition.pageMargins).toEqual([
-      mmToPt(16),
-      mmToPt(10),
-      mmToPt(12),
-      mmToPt(14),
-    ]);
+    expect(definition.pageMargins).toEqual([mmToPt(16), mmToPt(10), mmToPt(12), mmToPt(14)]);
     expect(definition.defaultStyle).toMatchObject({ font: "Roboto" });
   });
 

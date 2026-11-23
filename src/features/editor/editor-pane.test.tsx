@@ -39,9 +39,7 @@ describe("EditorPane", () => {
   it("shows the empty state when no document is open", () => {
     render(<EditorPane />);
 
-    expect(
-      screen.getByText("Open a Markdown file to get started"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Open a Markdown file to get started")).toBeInTheDocument();
     expect(screen.queryByLabelText("Markdown source")).not.toBeInTheDocument();
   });
 
@@ -71,9 +69,7 @@ describe("EditorPane", () => {
     const user = userEvent.setup();
     render(<EditorPane />);
 
-    await user.click(
-      screen.getByRole("button", { name: "New Markdown", hidden: false }),
-    );
+    await user.click(screen.getByRole("button", { name: "New Markdown", hidden: false }));
 
     expect(useDocumentStore.getState().hasDocument).toBe(true);
     expect(await screen.findByLabelText("Markdown source")).toBeInTheDocument();

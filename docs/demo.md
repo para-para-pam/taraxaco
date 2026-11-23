@@ -30,7 +30,7 @@ Setext heading two
 
 ## Emphasis and inline code
 
-You can mark a word with *asterisks* or _underscores_ for emphasis. Use **double asterisks** or __double underscores__ for strong text. Combine them when you need ***both at once***.
+You can mark a word with _asterisks_ or _underscores_ for emphasis. Use **double asterisks** or **double underscores** for strong text. Combine them when you need _**both at once**_.
 
 Strikethrough is a GitHub extension: ~~this clause was revised~~ and the replacement stays.
 
@@ -85,8 +85,8 @@ An ordered list can start at an arbitrary number:
 
 4. This ordered list starts later.
 
-57. Item fifty-seven
-58. Item fifty-eight
+5. Item fifty-seven
+6. Item fifty-eight
 
 Task lists are a GitHub extension:
 
@@ -132,19 +132,19 @@ An indented code block uses four spaces:
 
 GitHub tables support a header row and column alignment. The colons in the separator row set the alignment.
 
-| Syntax | Shown | Notes |
-| --- | :---: | ---: |
-| Heading | Yes | Levels 1–6 |
-| Link | Yes | Inline and reference |
-| Task | Yes | Checked and open |
-| Code | Yes | Inline and fenced |
+| Syntax  | Shown |                Notes |
+| ------- | :---: | -------------------: |
+| Heading |  Yes  |           Levels 1–6 |
+| Link    |  Yes  | Inline and reference |
+| Task    |  Yes  |     Checked and open |
+| Code    |  Yes  |    Inline and fenced |
 
 A short table with one column:
 
-| Field note |
-| --- |
+| Field note         |
+| ------------------ |
 | Wind from the west |
-| Pages stay local |
+| Pages stay local   |
 
 ## Rules and footnotes
 
@@ -152,13 +152,14 @@ A thematic break can be hyphens, asterisks, or underscores.
 
 ---
 
-***
+---
 
-___
+---
 
 Footnotes are a GitHub extension. The meadow note sits at the end of the file.[^meadow] A second marker can share a longer definition.[^export]
 
 [^meadow]: Dandelions are the namesake. The note stays attached to the sentence above.
+
 [^export]: The preview and the download are the same PDF.
 
 ## Raw HTML

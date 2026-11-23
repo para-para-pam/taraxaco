@@ -18,11 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  DEFAULT_STYLES,
-  useDocumentStore,
-  type DocumentFont,
-} from "@/lib/document-store";
+import { DEFAULT_STYLES, useDocumentStore, type DocumentFont } from "@/lib/document-store";
 
 function parseSize(value: string): number | null {
   const parsed = Number(value);
@@ -57,14 +53,7 @@ export function StyleSettingsDialog() {
     <Dialog>
       <DialogTrigger
         className="max-lg:min-w-0 max-lg:flex-1"
-        render={
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="max-lg:w-full"
-          />
-        }
+        render={<Button type="button" variant="outline" size="sm" className="max-lg:w-full" />}
       >
         <PaletteIcon data-icon="inline-start" />
         Styles
@@ -73,8 +62,8 @@ export function StyleSettingsDialog() {
         <DialogHeader>
           <DialogTitle>Styles</DialogTitle>
           <DialogDescription>
-            Colors, font, and type sizes for the document sheet. These stay
-            independent of the app theme.
+            Colors, font, and type sizes for the document sheet. These stay independent of the app
+            theme.
           </DialogDescription>
         </DialogHeader>
         <FieldGroup>
@@ -87,9 +76,7 @@ export function StyleSettingsDialog() {
                 value={styles.background}
                 aria-label="Background color"
                 className="border-input size-8 max-lg:size-11 shrink-0 cursor-pointer rounded-lg border bg-transparent p-0.5"
-                onChange={(event) =>
-                  setStyles({ background: event.target.value })
-                }
+                onChange={(event) => setStyles({ background: event.target.value })}
               />
               <Input
                 id="style-background"
@@ -123,9 +110,7 @@ export function StyleSettingsDialog() {
                 value={styles.foreground}
                 aria-label="Foreground color"
                 className="border-input size-8 max-lg:size-11 shrink-0 cursor-pointer rounded-lg border bg-transparent p-0.5"
-                onChange={(event) =>
-                  setStyles({ foreground: event.target.value })
-                }
+                onChange={(event) => setStyles({ foreground: event.target.value })}
               />
               <Input
                 id="style-foreground"

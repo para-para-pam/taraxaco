@@ -34,10 +34,7 @@ vi.mock("@/features/preview/pdf-document-preview", () => ({
     }, [markdown, onPdfBlob, onUpdatingChange]);
 
     return (
-      <div
-        data-preview-status={markdown.trim() ? "ready" : "idle"}
-        data-testid="pdf-preview"
-      >
+      <div data-preview-status={markdown.trim() ? "ready" : "idle"} data-testid="pdf-preview">
         <canvas className="pdf-page" />
       </div>
     );
@@ -118,9 +115,7 @@ describe("PreviewPane Download PDF", () => {
 
     render(<PreviewPane />);
 
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "Updating preview",
-    );
+    expect(await screen.findByRole("status")).toHaveTextContent("Updating preview");
     expect(screen.getByTestId("pdf-preview")).toBeInTheDocument();
   });
 

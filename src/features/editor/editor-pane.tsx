@@ -3,10 +3,7 @@ import { FilePlusIcon, FolderOpenIcon, UploadIcon } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { useDocumentStore } from "@/lib/document-store";
-import {
-  MARKDOWN_ACCEPT,
-  readMarkdownFile,
-} from "@/lib/read-markdown-file";
+import { MARKDOWN_ACCEPT, readMarkdownFile } from "@/lib/read-markdown-file";
 
 const MarkdownSourceEditor = lazy(async () => {
   const module = await import("./markdown-source-editor");
@@ -165,17 +162,14 @@ export function EditorPane({ inert = false }: { inert?: boolean }) {
           </>
         ) : (
           <div className="border-border bg-card flex w-full flex-col items-center justify-center gap-2.5 rounded-lg border border-dashed p-4 text-center lg:min-h-48 lg:flex-1 lg:gap-4 lg:p-6">
-            <UploadIcon
-              aria-hidden="true"
-              className="size-8 text-muted-foreground lg:size-10"
-            />
+            <UploadIcon aria-hidden="true" className="size-8 text-muted-foreground lg:size-10" />
             <div className="flex max-w-sm flex-col gap-1.5 lg:gap-2">
               <p className="text-sm font-medium text-foreground">
                 Open a Markdown file to get started
               </p>
               <p className="text-muted-foreground text-xs lg:text-sm">
-                Drag and drop a <code className="text-xs">.md</code> file here,
-                choose one from your computer, or start a new document.
+                Drag and drop a <code className="text-xs">.md</code> file here, choose one from your
+                computer, or start a new document.
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2">

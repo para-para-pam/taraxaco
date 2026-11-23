@@ -55,12 +55,7 @@ describe("MarkdownSourceEditor", () => {
     const user = userEvent.setup();
     const handleChange = vi.fn();
 
-    render(
-      <ControlledEditor
-        id="markdown-source"
-        onChange={handleChange}
-      />,
-    );
+    render(<ControlledEditor id="markdown-source" onChange={handleChange} />);
 
     const editor = screen.getByLabelText("Markdown source");
     expect(editor).toHaveAttribute("id", "markdown-source");
@@ -83,8 +78,6 @@ describe("MarkdownSourceEditor", () => {
 
     render(<MarkdownSourceEditor {...props} />);
 
-    expect(screen.getByLabelText("Markdown source")).toHaveClass(
-      "editor-surface",
-    );
+    expect(screen.getByLabelText("Markdown source")).toHaveClass("editor-surface");
   });
 });

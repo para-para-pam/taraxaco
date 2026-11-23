@@ -51,21 +51,13 @@ export function pdfLineHeight(font: DocumentFont): number {
   return DOCUMENT_LINE_HEIGHT / FONT_LINE_BOX_RATIO[font];
 }
 
-export function mixHex(
-  background: string,
-  foreground: string,
-  foregroundWeight: number,
-): string {
+export function mixHex(background: string, foreground: string, foregroundWeight: number): string {
   const bg = parseHex(background);
   const fg = parseHex(foreground);
   const weight = clamp01(foregroundWeight);
-  const channel = (from: number, to: number) =>
-    Math.round(from * (1 - weight) + to * weight);
+  const channel = (from: number, to: number) => Math.round(from * (1 - weight) + to * weight);
   return (
-    "#" +
-    toByte(channel(bg.r, fg.r)) +
-    toByte(channel(bg.g, fg.g)) +
-    toByte(channel(bg.b, fg.b))
+    "#" + toByte(channel(bg.r, fg.r)) + toByte(channel(bg.g, fg.g)) + toByte(channel(bg.b, fg.b))
   );
 }
 

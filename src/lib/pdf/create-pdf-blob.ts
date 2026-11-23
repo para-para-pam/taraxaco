@@ -51,9 +51,7 @@ const SANS_FILES = {
 
 let loading: Promise<PdfMakeApi> | null = null;
 
-export async function createPdfBlob(
-  definition: TDocumentDefinitions,
-): Promise<Blob> {
+export async function createPdfBlob(definition: TDocumentDefinitions): Promise<Blob> {
   const pdfMake = await loadPdfMake();
   return pdfMake.createPdf(definition).getBlob();
 }
@@ -105,9 +103,7 @@ async function loadPdfMakeClient(): Promise<PdfMakeApi> {
   return pdfMake;
 }
 
-async function loadFontVfs(
-  files: Record<string, string>,
-): Promise<Record<string, string>> {
+async function loadFontVfs(files: Record<string, string>): Promise<Record<string, string>> {
   const entries = await Promise.all(
     Object.entries(files).map(async ([name, url]) => {
       const response = await fetch(url);
@@ -141,24 +137,14 @@ function unwrapVfs(module: unknown): Record<string, string> {
   if (isVfs(candidate)) {
     return candidate;
   }
-  if (
-    candidate &&
-    typeof candidate === "object" &&
-    "vfs" in candidate &&
-    isVfs(candidate.vfs)
-  ) {
+  if (candidate && typeof candidate === "object" && "vfs" in candidate && isVfs(candidate.vfs)) {
     return candidate.vfs;
   }
   throw new Error("Could not load PDF fonts.");
 }
 
 function unwrapDefault(module: unknown): unknown {
-  if (
-    module &&
-    typeof module === "object" &&
-    "default" in module &&
-    module.default
-  ) {
+  if (module && typeof module === "object" && "default" in module && module.default) {
     return module.default;
   }
   return module;

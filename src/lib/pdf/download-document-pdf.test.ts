@@ -28,18 +28,14 @@ describe("downloadDocumentPdf", () => {
   });
 
   it("downloads a PDF blob named from the source file", async () => {
-    const createObjectURL = vi
-      .spyOn(URL, "createObjectURL")
-      .mockReturnValue("blob:pdf");
-    const revokeObjectURL = vi
-      .spyOn(URL, "revokeObjectURL")
-      .mockImplementation(() => {});
-    const click = vi
-      .spyOn(HTMLAnchorElement.prototype, "click")
-      .mockImplementation(function (this: HTMLAnchorElement) {
-        expect(this.download).toBe("notes.pdf");
-        expect(this.href).toContain("blob:pdf");
-      });
+    const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:pdf");
+    const revokeObjectURL = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      expect(this.download).toBe("notes.pdf");
+      expect(this.href).toContain("blob:pdf");
+    });
 
     await downloadDocumentPdf({
       markdown: "# Hello",

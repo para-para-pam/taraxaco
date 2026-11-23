@@ -117,9 +117,7 @@ const VALIDATION_DEBOUNCE_MS = 400;
     {(state) => (
       <ul className="requirements">
         <li data-met={!state.validity.valueMissing || undefined}>Not empty</li>
-        <li data-met={!state.validity.tooShort || undefined}>
-          At least 8 characters
-        </li>
+        <li data-met={!state.validity.tooShort || undefined}>At least 8 characters</li>
       </ul>
     )}
   </Field.Validity>
@@ -247,12 +245,7 @@ export function ControlledField({
   return (
     <Field.Root name={name} invalid={invalid} className="field">
       <Field.Label className="label">{label}</Field.Label>
-      <Field.Control
-        ref={ref}
-        value={value}
-        onValueChange={onValueChange}
-        onBlur={onBlur}
-      />
+      <Field.Control ref={ref} value={value} onValueChange={onValueChange} onBlur={onBlur} />
       <Field.Error match={invalid} className="error">
         {errorMessage}
       </Field.Error>

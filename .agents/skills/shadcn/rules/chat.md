@@ -116,9 +116,7 @@ with absolutely-positioned `Badge`s.
 **Incorrect:**
 
 ```tsx
-<div className="bg-primary text-primary-foreground w-fit rounded-2xl px-3 py-2">
-  {text}
-</div>
+<div className="bg-primary text-primary-foreground w-fit rounded-2xl px-3 py-2">{text}</div>
 ```
 
 **Correct:**
@@ -427,9 +425,7 @@ a `CodeBlock`, never a hand-rolled `<pre>`.
 **Incorrect:**
 
 ```tsx
-<pre className="bg-muted rounded-md p-3 font-mono text-xs whitespace-pre-wrap">
-  {output}
-</pre>
+<pre className="bg-muted rounded-md p-3 font-mono text-xs whitespace-pre-wrap">{output}</pre>
 ```
 
 **Correct:**

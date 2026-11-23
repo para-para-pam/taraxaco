@@ -1,16 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  getDocument,
-  GlobalWorkerOptions,
-  type PDFDocumentLoadingTask,
-} from "pdfjs-dist";
+import { getDocument, GlobalWorkerOptions, type PDFDocumentLoadingTask } from "pdfjs-dist";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import type {
-  DocumentStyles,
-  PageMargins,
-  PageOrientation,
-  PaperSize,
-} from "@/lib/document-store";
+import type { DocumentStyles, PageMargins, PageOrientation, PaperSize } from "@/lib/document-store";
 import { createDocumentPdfBlob } from "@/lib/pdf/download-document-pdf";
 import { getPaperDimensionsPx } from "@/lib/paper";
 
@@ -58,9 +49,7 @@ export function PdfDocumentPreview({
     let loadingTask: PDFDocumentLoadingTask | null = null;
 
     function publishHeight() {
-      onContentHeightChange(
-        frameRef.current?.scrollHeight ?? pageHost.scrollHeight,
-      );
+      onContentHeightChange(frameRef.current?.scrollHeight ?? pageHost.scrollHeight);
     }
 
     async function renderPreview() {
@@ -156,10 +145,7 @@ export function PdfDocumentPreview({
         if (cancelled) {
           return;
         }
-        const text =
-          error instanceof Error
-            ? error.message
-            : "Could not render the preview.";
+        const text = error instanceof Error ? error.message : "Could not render the preview.";
         onUpdatingChange(false);
         setIsError(true);
         setMessage(text);
@@ -193,11 +179,7 @@ export function PdfDocumentPreview({
   ]);
 
   return (
-    <div
-      ref={frameRef}
-      data-preview-status={status}
-      className="flex flex-col items-center"
-    >
+    <div ref={frameRef} data-preview-status={status} className="flex flex-col items-center">
       {message ? (
         <p
           role={isError ? "alert" : undefined}

@@ -66,9 +66,7 @@ If you need a success/positive color that doesn't exist as a semantic token, use
 **Incorrect:**
 
 ```tsx
-<Button className="border-input hover:bg-accent border bg-transparent">
-  Click me
-</Button>
+<Button className="border-input hover:bg-accent border bg-transparent">Click me</Button>
 ```
 
 **Correct:**

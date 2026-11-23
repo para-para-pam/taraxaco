@@ -18,10 +18,9 @@ describe("useThrottledValue", () => {
   });
 
   it("holds a change until the interval elapses", () => {
-    const { result, rerender } = renderHook(
-      ({ value }) => useThrottledValue(value, 400),
-      { initialProps: { value: "hello" } },
-    );
+    const { result, rerender } = renderHook(({ value }) => useThrottledValue(value, 400), {
+      initialProps: { value: "hello" },
+    });
 
     rerender({ value: "hello!" });
 
@@ -37,10 +36,9 @@ describe("useThrottledValue", () => {
   });
 
   it("keeps the deadline when a newer value arrives", () => {
-    const { result, rerender } = renderHook(
-      ({ value }) => useThrottledValue(value, 400),
-      { initialProps: { value: "a" } },
-    );
+    const { result, rerender } = renderHook(({ value }) => useThrottledValue(value, 400), {
+      initialProps: { value: "a" },
+    });
 
     rerender({ value: "b" });
     act(() => {
@@ -58,10 +56,9 @@ describe("useThrottledValue", () => {
   });
 
   it("publishes again on the next interval while edits continue", () => {
-    const { result, rerender } = renderHook(
-      ({ value }) => useThrottledValue(value, 400),
-      { initialProps: { value: "a" } },
-    );
+    const { result, rerender } = renderHook(({ value }) => useThrottledValue(value, 400), {
+      initialProps: { value: "a" },
+    });
 
     rerender({ value: "b" });
     act(() => {

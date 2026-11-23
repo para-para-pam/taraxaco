@@ -7,9 +7,7 @@ export function getSystemTheme(): Theme {
     return "light";
   }
 
-  return window.matchMedia("(prefers-color-scheme: dark)").matches
-    ? "dark"
-    : "light";
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
 export function readStoredTheme(): Theme | null {
@@ -48,8 +46,7 @@ export function setTheme(theme: Theme): void {
 }
 
 export function toggleTheme(): Theme {
-  const next: Theme =
-    document.documentElement.classList.contains("dark") ? "light" : "dark";
+  const next: Theme = document.documentElement.classList.contains("dark") ? "light" : "dark";
   setTheme(next);
   return next;
 }

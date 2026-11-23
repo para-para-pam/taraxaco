@@ -295,13 +295,7 @@ Full code: [examples/forms.md](examples/forms.md)
 `Positioner` is the whole positioning API. Defaults: `side="bottom"`, `align="center"`, `sideOffset={0}`, `collisionPadding={5}`, `sticky={false}`, `positionMethod="absolute"`, `collisionBoundary="clipping-ancestors"`.
 
 ```tsx
-<Popover.Positioner
-  side="top"
-  align="start"
-  sideOffset={8}
-  collisionPadding={16}
-  sticky
->
+<Popover.Positioner side="top" align="start" sideOffset={8} collisionPadding={16} sticky>
   <Popover.Popup>
     <Popover.Arrow />
   </Popover.Popup>
