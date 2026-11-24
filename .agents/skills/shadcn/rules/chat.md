@@ -116,7 +116,7 @@ with absolutely-positioned `Badge`s.
 **Incorrect:**
 
 ```tsx
-<div className="bg-primary text-primary-foreground w-fit rounded-2xl px-3 py-2">{text}</div>
+<div className="w-fit rounded-2xl bg-primary px-3 py-2 text-primary-foreground">{text}</div>
 ```
 
 **Correct:**
@@ -178,7 +178,7 @@ labeled separators are `Marker`, not a `Separator` plus a centered span.
 ```tsx
 <div className="flex items-center gap-3 py-2">
   <Separator className="flex-1" />
-  <span className="text-muted-foreground text-xs">Today</span>
+  <span className="text-xs text-muted-foreground">Today</span>
   <Separator className="flex-1" />
 </div>
 ```
@@ -425,7 +425,7 @@ a `CodeBlock`, never a hand-rolled `<pre>`.
 **Incorrect:**
 
 ```tsx
-<pre className="bg-muted rounded-md p-3 font-mono text-xs whitespace-pre-wrap">{output}</pre>
+<pre className="rounded-md bg-muted p-3 font-mono text-xs whitespace-pre-wrap">{output}</pre>
 ```
 
 **Correct:**

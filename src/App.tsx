@@ -118,14 +118,14 @@ export default function App() {
   const previewHidden = !isWide && pane !== "preview";
 
   return (
-    <div className="bg-background text-foreground flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
-      <div className="bg-background sticky top-0 z-20 shrink-0 lg:static">
-        <header className="border-border h-header flex shrink-0 flex-nowrap items-center justify-between gap-2 border-b px-3 sm:px-4">
+    <div className="flex min-h-dvh flex-col bg-background text-foreground lg:h-dvh lg:overflow-hidden">
+      <div className="sticky top-0 z-20 shrink-0 bg-background lg:static">
+        <header className="flex h-header shrink-0 flex-nowrap items-center justify-between gap-2 border-b border-border px-3 sm:px-4">
           <a
             href="/"
             aria-label="Taraxaco Markdown to PDF converter"
             title="Taraxaco Markdown to PDF converter"
-            className="focus-visible:ring-ring/50 inline-flex h-11 shrink-0 items-center rounded-lg outline-none focus-visible:ring-3"
+            className="inline-flex h-11 shrink-0 items-center rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             <LogoMark />
           </a>
@@ -176,8 +176,8 @@ export default function App() {
                   aria-controls={tab.controls}
                   tabIndex={selected ? 0 : -1}
                   className={cn(
-                    "focus-visible:ring-ring/50 inline-flex min-h-11 flex-1 items-center justify-center rounded-lg text-sm outline-none focus-visible:ring-3",
-                    selected ? "text-foreground font-medium" : "text-muted-foreground",
+                    "inline-flex min-h-11 flex-1 items-center justify-center rounded-lg text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                    selected ? "font-medium text-foreground" : "text-muted-foreground",
                   )}
                   onClick={() => setPane(tab.pane)}
                 >
@@ -216,11 +216,11 @@ export default function App() {
         </div>
       </main>
 
-      <footer className="border-border flex shrink-0 flex-col gap-3 border-t px-4 py-3 lg:flex-row lg:items-center lg:gap-x-4 lg:py-2">
-        <p className="text-muted-foreground text-xs leading-5 lg:shrink-0 lg:pr-6 lg:text-[0.8rem] lg:leading-none">
+      <footer className="flex shrink-0 flex-col gap-3 border-t border-border px-4 py-3 lg:flex-row lg:items-center lg:gap-x-4 lg:py-2">
+        <p className="text-xs leading-5 text-muted-foreground lg:shrink-0 lg:pr-6 lg:text-[0.8rem] lg:leading-none">
           © {year} Para Para Pam
         </p>
-        <p className="text-muted-foreground text-xs leading-5 lg:min-w-0 lg:flex-1 lg:text-[0.8rem] lg:leading-none">
+        <p className="text-xs leading-5 text-muted-foreground lg:min-w-0 lg:flex-1 lg:text-[0.8rem] lg:leading-none">
           Your data stays on this computer. Nothing is sent to a server.
         </p>
         <Button type="button" variant="outline" size="lg" className="w-full lg:w-auto">

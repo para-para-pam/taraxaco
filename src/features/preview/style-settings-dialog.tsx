@@ -75,7 +75,7 @@ export function StyleSettingsDialog() {
                 type="color"
                 value={styles.background}
                 aria-label="Background color"
-                className="border-input size-8 max-lg:size-11 shrink-0 cursor-pointer rounded-lg border bg-transparent p-0.5"
+                className="size-8 shrink-0 cursor-pointer rounded-lg border border-input bg-transparent p-0.5 max-lg:size-11"
                 onChange={(event) => setStyles({ background: event.target.value })}
               />
               <Input
@@ -109,7 +109,7 @@ export function StyleSettingsDialog() {
                 type="color"
                 value={styles.foreground}
                 aria-label="Foreground color"
-                className="border-input size-8 max-lg:size-11 shrink-0 cursor-pointer rounded-lg border bg-transparent p-0.5"
+                className="size-8 shrink-0 cursor-pointer rounded-lg border border-input bg-transparent p-0.5 max-lg:size-11"
                 onChange={(event) => setStyles({ foreground: event.target.value })}
               />
               <Input

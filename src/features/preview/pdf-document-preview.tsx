@@ -185,8 +185,8 @@ export function PdfDocumentPreview({
           role={isError ? "alert" : undefined}
           className={
             isError
-              ? "text-destructive max-w-sm px-6 py-4 text-center text-sm"
-              : "text-muted-foreground max-w-sm px-6 py-16 text-center text-sm"
+              ? "max-w-sm px-6 py-4 text-center text-sm text-destructive"
+              : "max-w-sm px-6 py-16 text-center text-sm text-muted-foreground"
           }
         >
           {message}

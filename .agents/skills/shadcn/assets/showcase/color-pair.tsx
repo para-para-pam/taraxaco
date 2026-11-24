@@ -101,12 +101,12 @@ export function ColorPair({
           </span>
         )}
       </div>
-      <div className="bg-background flex flex-col gap-0.5 p-3">
+      <div className="flex flex-col gap-0.5 bg-background p-3">
         <span className="text-sm font-medium">{name}</span>
-        <span className="text-muted-foreground font-mono text-xs">
+        <span className="font-mono text-xs text-muted-foreground">
           --{background} / --{foreground}
         </span>
-        {info && <span className="text-muted-foreground font-mono text-xs">{info.bg}</span>}
+        {info && <span className="font-mono text-xs text-muted-foreground">{info.bg}</span>}
       </div>
     </div>
   );

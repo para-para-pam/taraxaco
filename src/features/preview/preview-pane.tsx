@@ -89,14 +89,14 @@ export function PreviewPane({ inert = false }: { inert?: boolean }) {
       inert={inert || undefined}
       aria-hidden={inert || undefined}
       className={cn(
-        "bg-muted/40 flex w-1/2 shrink-0 flex-col lg:h-full lg:min-h-0 lg:w-auto",
+        "flex w-1/2 shrink-0 flex-col bg-muted/40 lg:h-full lg:min-h-0 lg:w-auto",
         inert && "max-lg:h-0 max-lg:overflow-hidden",
       )}
     >
-      <div className="border-border bg-background flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-b px-4 py-1">
+      <div className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-background px-4 py-1">
         <h2
           id="preview-heading"
-          className="text-muted-foreground truncate text-xs font-medium max-lg:sr-only"
+          className="truncate text-xs font-medium text-muted-foreground max-lg:sr-only"
         >
           Document
         </h2>
@@ -158,7 +158,7 @@ export function PreviewPane({ inert = false }: { inert?: boolean }) {
       </div>
 
       {exportError ? (
-        <p role="alert" className="text-destructive border-border border-b px-4 py-2 text-xs">
+        <p role="alert" className="border-b border-border px-4 py-2 text-xs text-destructive">
           {exportError}
         </p>
       ) : null}
@@ -199,7 +199,7 @@ export function PreviewPane({ inert = false }: { inert?: boolean }) {
           <div
             role="status"
             aria-live="polite"
-            className="border-border bg-background pointer-events-none absolute top-3 right-3 z-10 flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium shadow-md"
+            className="pointer-events-none absolute top-3 right-3 z-10 flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium shadow-md"
           >
             <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
             Updating preview

@@ -82,14 +82,14 @@ export function EditorPane({ inert = false }: { inert?: boolean }) {
       inert={inert || undefined}
       aria-hidden={inert || undefined}
       className={cn(
-        "bg-background flex w-1/2 shrink-0 flex-col border-border lg:h-full lg:min-h-0 lg:w-auto lg:border-r",
+        "flex w-1/2 shrink-0 flex-col border-border bg-background lg:h-full lg:min-h-0 lg:w-auto lg:border-r",
         inert && "max-lg:h-0 max-lg:overflow-hidden",
-        isDragging && "bg-accent/40 ring-2 ring-inset ring-brand-500",
+        isDragging && "bg-accent/40 ring-2 ring-brand-500 ring-inset",
       )}
     >
       <div
         className={cn(
-          "border-border bg-background flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-b px-4 py-1",
+          "flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-background px-4 py-1",
           !hasDocument && "max-lg:min-h-0 max-lg:border-0 max-lg:bg-transparent max-lg:p-0",
         )}
       >
@@ -148,7 +148,7 @@ export function EditorPane({ inert = false }: { inert?: boolean }) {
               fallback={
                 <div
                   aria-hidden="true"
-                  className="bg-card ring-foreground/10 min-h-48 flex-1 rounded-lg ring-1"
+                  className="min-h-48 flex-1 rounded-lg bg-card ring-1 ring-foreground/10"
                 />
               }
             >
@@ -156,18 +156,18 @@ export function EditorPane({ inert = false }: { inert?: boolean }) {
                 id="markdown-source"
                 value={markdown}
                 onChange={setMarkdown}
-                className="bg-card ring-foreground/10 w-full overflow-hidden rounded-lg ring-1 focus-within:ring-3 focus-within:ring-ring/50"
+                className="w-full overflow-hidden rounded-lg bg-card ring-1 ring-foreground/10 focus-within:ring-3 focus-within:ring-ring/50"
               />
             </Suspense>
           </>
         ) : (
-          <div className="border-border bg-card flex w-full flex-col items-center justify-center gap-2.5 rounded-lg border border-dashed p-4 text-center lg:min-h-48 lg:flex-1 lg:gap-4 lg:p-6">
+          <div className="flex w-full flex-col items-center justify-center gap-2.5 rounded-lg border border-dashed border-border bg-card p-4 text-center lg:min-h-48 lg:flex-1 lg:gap-4 lg:p-6">
             <UploadIcon aria-hidden="true" className="size-8 text-muted-foreground lg:size-10" />
             <div className="flex max-w-sm flex-col gap-1.5 lg:gap-2">
               <p className="text-sm font-medium text-foreground">
                 Open a Markdown file to get started
               </p>
-              <p className="text-muted-foreground text-xs lg:text-sm">
+              <p className="text-xs text-muted-foreground lg:text-sm">
                 Drag and drop a <code className="text-xs">.md</code> file here, choose one from your
                 computer, or start a new document.
               </p>
