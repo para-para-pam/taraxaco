@@ -3,7 +3,8 @@ import CodeMirror from "@uiw/react-codemirror";
 import { markdown } from "@codemirror/lang-markdown";
 import { EditorView } from "@codemirror/view";
 import { cn } from "cn";
-import { useAppDarkMode } from "./use-app-dark-mode";
+import { useAppTheme } from "@/hooks/use-app-theme";
+import "./editor-styles.css";
 
 export interface MarkdownSourceEditorProps {
   id: string;
@@ -25,7 +26,8 @@ function createEditorTheme(isDark: boolean) {
         outline: "none",
       },
       ".cm-scroller": {
-        fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+        fontFamily:
+          "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
         lineHeight: "1.625",
         overflow: "auto",
       },
@@ -45,13 +47,16 @@ function createEditorTheme(isDark: boolean) {
         backgroundColor: "transparent",
       },
       ".cm-activeLine": {
-        backgroundColor: "color-mix(in oklab, var(--foreground) 4%, transparent)",
+        backgroundColor:
+          "color-mix(in oklab, var(--foreground) 4%, transparent)",
       },
       ".cm-selectionBackground": {
-        backgroundColor: "color-mix(in oklab, var(--brand-500) 28%, transparent) !important",
+        backgroundColor:
+          "color-mix(in oklab, var(--brand-500) 28%, transparent) !important",
       },
       "&.cm-focused .cm-selectionBackground": {
-        backgroundColor: "color-mix(in oklab, var(--brand-500) 35%, transparent) !important",
+        backgroundColor:
+          "color-mix(in oklab, var(--brand-500) 35%, transparent) !important",
       },
     },
     { dark: isDark },
@@ -64,18 +69,18 @@ export function MarkdownSourceEditor({
   onChange,
   className,
 }: MarkdownSourceEditorProps) {
-  const isDark = useAppDarkMode();
+  const [theme] = useAppTheme();
 
   const extensions = useMemo(
     () => [
       markdown(),
       EditorView.lineWrapping,
-      createEditorTheme(isDark),
+      createEditorTheme(theme === "dark"),
       EditorView.contentAttributes.of({
         "aria-label": "Markdown source",
       }),
     ],
-    [isDark],
+    [theme],
   );
 
   return (
@@ -86,7 +91,7 @@ export function MarkdownSourceEditor({
       extensions={extensions}
       basicSetup={{ foldGutter: false }}
       height="100%"
-      className={cn("taraxaco-markdown-editor min-h-48 flex-1", className)}
+      className={cn("taraxaco-markdown-editor", "min-h-48 flex-1", className)}
       theme="none"
     />
   );

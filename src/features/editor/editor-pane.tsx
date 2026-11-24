@@ -140,26 +140,21 @@ export function EditorPane({ inert = false }: { inert?: boolean }) {
         )}
       >
         {hasDocument ? (
-          <>
-            <label htmlFor="markdown-source" className="sr-only">
-              Markdown source
-            </label>
-            <Suspense
-              fallback={
-                <div
-                  aria-hidden="true"
-                  className="min-h-48 flex-1 rounded-lg bg-card ring-1 ring-foreground/10"
-                />
-              }
-            >
-              <MarkdownSourceEditor
-                id="markdown-source"
-                value={markdown}
-                onChange={setMarkdown}
-                className="w-full overflow-hidden rounded-lg bg-card ring-1 ring-foreground/10 focus-within:ring-3 focus-within:ring-ring/50"
+          <Suspense
+            fallback={
+              <div
+                aria-hidden="true"
+                className="min-h-48 flex-1 rounded-lg bg-card ring-1 ring-foreground/10"
               />
-            </Suspense>
-          </>
+            }
+          >
+            <MarkdownSourceEditor
+              id="markdown-source"
+              value={markdown}
+              onChange={setMarkdown}
+              className="w-full overflow-hidden rounded-lg bg-card ring-1 ring-foreground/10 focus-within:ring-3 focus-within:ring-ring/50"
+            />
+          </Suspense>
         ) : (
           <div className="flex w-full flex-col items-center justify-center gap-2.5 rounded-lg border border-dashed border-border bg-card p-4 text-center lg:min-h-48 lg:flex-1 lg:gap-4 lg:p-6">
             <UploadIcon aria-hidden="true" className="size-8 text-muted-foreground lg:size-10" />

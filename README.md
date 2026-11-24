@@ -13,26 +13,25 @@ Built with React and TypeScript, Taraxaco focuses on simplicity, privacy, and hi
 - Markdown editor with syntax highlighting.
 - Real-time document preview.
 - GitHub Flavored Markdown (GFM) support.
-- Headings, lists, tables, links, images, blockquotes, and code blocks.
+- Headings, lists, tables, links, ~~images~~, blockquotes, and code blocks.
 - Import Markdown files (`.md`) via file picker or drag and drop.
-- Download Markdown source files.
 
 ### Document customization
 
-- Professional document themes.
 - Typography and layout customization.
 - A4 and Letter page sizes.
 - Configurable page margins.
-- Automatically generated table of contents.
-- Document title and metadata.
+- ~~Document title and metadata.~~
+- ~~Professional document themes.~~
+- ~~Automatically generated table of contents.~~
 
 ### PDF export
 
 - Client-side PDF export.
 - Consistent document formatting.
-- Syntax-highlighted code blocks.
-- Page numbering and headers/footers.
 - Print-friendly layouts.
+- ~~Page numbering and headers/footers.~~
+- ~~Syntax-highlighted code blocks.~~
 
 ### Privacy
 
@@ -54,8 +53,6 @@ Built with React and TypeScript, Taraxaco focuses on simplicity, privacy, and hi
 | UI components     | shadcn/ui with Base UI                    |
 | Custom primitives | @base-ui/react                            |
 | Testing           | Vitest, React Testing Library, Playwright |
-
-Additional libraries for Markdown processing, syntax highlighting, and PDF rendering will be selected based on implementation requirements.
 
 ## Getting Started
 
@@ -96,18 +93,15 @@ pnpm test
 pnpm check
 ```
 
-Available commands depend on the scripts configured in `package.json`.
-
 ## Project Principles
 
 1. **Privacy first:** Documents must never leave the user's device.
 2. **No unnecessary infrastructure:** The application remains a static SPA.
 3. **Simple user experience:** Writing and exporting should require minimal effort.
 4. **High-quality output:** PDF rendering is a core product feature.
-5. **Performance:** Large documents should remain responsive.
-6. **Accessibility:** Follow WCAG accessibility principles.
-7. **Maintainability:** Keep business logic independent of UI components where practical.
-8. **Minimal dependencies:** Prefer existing libraries and browser APIs over unnecessary dependencies.
+5. **Accessibility:** Follow WCAG accessibility principles.
+6. **Maintainability:** Keep business logic independent of UI components where practical.
+7. **Minimal dependencies:** Prefer existing libraries and browser APIs over unnecessary dependencies.
 
 ## Project Structure
 
@@ -129,20 +123,18 @@ The actual structure may evolve as the application develops.
 
 ### MVP
 
-- [ ] Markdown editor.
-- [ ] Real-time Markdown preview.
-- [ ] GitHub Flavored Markdown support.
-- [ ] Syntax-highlighted code blocks.
-- [ ] Markdown file import (file picker and drag and drop).
-- [ ] Markdown file download.
-- [ ] A4 and Letter page formats.
-- [ ] Configurable page margins.
-- [ ] Three professional document themes.
-- [ ] PDF export.
-- [ ] Local document autosave.
-- [ ] Responsive application layout.
-- [ ] Automated tests.
+- ✅ Markdown editor.
+- ✅ Real-time Markdown preview.
+- ✅ GitHub Flavored Markdown support.
+- ✅ Markdown file import (file picker and drag and drop).
+- ✅ A4 and Letter page formats.
+- ✅ Configurable page margins.
+- ✅ PDF export.
+- ✅ Local document autosave.
+- ✅ Responsive application layout.
+- ✅ Automated tests.
 - [ ] Public deployment.
+- ~~[ ] Syntax-highlighted code blocks.~~
 
 ### Future possibilities
 
@@ -150,11 +142,9 @@ The actual structure may evolve as the application develops.
 - [ ] Mathematical formulas using LaTeX.
 - [ ] Advanced table of contents.
 - [ ] Custom CSS.
-- [ ] Additional document themes.
+- [ ] Document themes.
 - [ ] Batch Markdown-to-PDF conversion.
-- [ ] Additional document templates.
-
-Future features should be introduced based on actual user feedback rather than expanding the scope prematurely.
+- [ ] Document templates.
 
 ## Support the Project
 
