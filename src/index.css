@@ -207,9 +207,31 @@
     @apply border-border outline-ring/50;
   }
   body {
+    position: relative;
     @apply bg-background text-foreground;
   }
   html {
     @apply font-sans;
+  }
+}
+
+/* Keep mobile controls reachable above the home indicator. */
+.mobile-workspace-bar {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* A snapped drawer must reserve its offscreen portion so fields remain scrollable. */
+.mobile-settings-drawer[data-swipe-axis="y"] {
+  --drawer-content-max-height: 92dvh;
+  padding-bottom: max(
+    0px,
+    calc(var(--drawer-snap-point-offset, 0px) + var(--drawer-swipe-movement-y, 0px))
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="drawer-popup"],
+  [data-slot="drawer-overlay"] {
+    transition: none;
   }
 }

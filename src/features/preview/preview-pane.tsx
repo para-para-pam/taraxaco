@@ -1,32 +1,30 @@
-import { useCallback, useMemo, useState } from "react";
-import { DownloadIcon, Loader2 } from "lucide-react";
-import { cn } from "cn";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { DownloadIcon, Loader2, Settings2Icon } from "lucide-react";
+import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { MobileSettingsDrawer } from "./mobile-settings-drawer";
+import { PreviewZoomSelect } from "./preview-zoom-select";
 import { useDocumentStore } from "@/lib/document-store";
 import { downloadPdfBlob } from "@/lib/pdf/download-document-pdf";
 import { getPaperDimensionsPx } from "@/lib/paper";
-import { PageSettingsDialog } from "@/features/preview/page-settings-dialog";
 import { PdfDocumentPreview } from "@/features/preview/pdf-document-preview";
-import { StyleSettingsDialog } from "@/features/preview/style-settings-dialog";
 import {
   PREVIEW_UPDATE_INTERVAL_MS,
   useThrottledValue,
 } from "@/features/preview/use-throttled-value";
-import {
-  PREVIEW_ZOOM_OPTIONS,
-  usePreviewZoom,
-  type PreviewZoomMode,
-} from "@/features/preview/use-preview-zoom";
+import { usePreviewZoom } from "@/features/preview/use-preview-zoom";
 
-export function PreviewPane({ inert = false }: { inert?: boolean }) {
+export function PreviewPane({
+  inert = false,
+  mobileActionsContainer,
+  settingsPanel,
+  onSettingsToggle,
+}: {
+  inert?: boolean;
+  mobileActionsContainer?: HTMLElement | null;
+  settingsPanel?: ReactNode;
+  onSettingsToggle?: (trigger: HTMLElement, fromKeyboard: boolean) => void;
+}) {
   const markdown = useDocumentStore((state) => state.markdown);
   const fileName = useDocumentStore((state) => state.fileName);
   const hasDocument = useDocumentStore((state) => state.hasDocument);
@@ -88,12 +86,9 @@ export function PreviewPane({ inert = false }: { inert?: boolean }) {
       aria-labelledby="preview-heading"
       inert={inert || undefined}
       aria-hidden={inert || undefined}
-      className={cn(
-        "flex w-1/2 shrink-0 flex-col bg-muted/40 lg:h-full lg:min-h-0 lg:w-auto",
-        inert && "max-lg:h-0 max-lg:overflow-hidden",
-      )}
+      className="flex h-full min-h-0 w-full min-w-0 shrink-0 flex-col bg-muted/40"
     >
-      <div className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-background px-4 py-1">
+      <div className="hidden min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-background px-4 py-1 lg:flex">
         <h2
           id="preview-heading"
           className="truncate text-xs font-medium text-muted-foreground max-lg:sr-only"
@@ -101,53 +96,21 @@ export function PreviewPane({ inert = false }: { inert?: boolean }) {
           Document
         </h2>
         <div className="flex shrink-0 flex-wrap items-center gap-2 max-lg:contents">
-          <div className="flex items-center gap-2 max-lg:w-[calc(50%-0.25rem)]">
-            <PageSettingsDialog />
-            <StyleSettingsDialog />
-          </div>
-          <Select
-            value={String(zoomMode)}
-            onValueChange={(value) => {
-              if (value == null) {
-                return;
-              }
-              if (value === "fit") {
-                setZoomMode("fit");
-                return;
-              }
-              const parsed = Number(value) as PreviewZoomMode;
-              setZoomMode(parsed);
-            }}
+          <Button
+            variant={settingsPanel ? "secondary" : "outline"}
+            size="sm"
+            aria-expanded={Boolean(settingsPanel)}
+            aria-controls={settingsPanel ? "desktop-document-settings" : undefined}
+            onClick={(event) => onSettingsToggle?.(event.currentTarget, event.detail === 0)}
           >
-            <SelectTrigger
-              size="sm"
-              aria-label="Preview zoom"
-              className="max-lg:w-[calc(50%-0.25rem)]"
-            >
-              <SelectValue>
-                {(value: string | null) => {
-                  const option = PREVIEW_ZOOM_OPTIONS.find(
-                    (entry) => String(entry.value) === value,
-                  );
-                  return option?.label ?? "Fit width";
-                }}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {PREVIEW_ZOOM_OPTIONS.map((option) => (
-                  <SelectItem key={String(option.value)} value={String(option.value)}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
+            <Settings2Icon data-icon="inline-start" />
+            Settings
+          </Button>
+          <PreviewZoomSelect value={zoomMode} onChange={setZoomMode} />
           <Button
             type="button"
             variant="default"
             size="sm"
-            className="max-lg:w-[calc(50%-0.25rem)]"
             disabled={!canExport}
             onClick={handleDownloadPdf}
           >
@@ -157,54 +120,74 @@ export function PreviewPane({ inert = false }: { inert?: boolean }) {
         </div>
       </div>
 
+      {mobileActionsContainer &&
+        createPortal(
+          <>
+            <MobileSettingsDrawer zoomMode={zoomMode} onZoomChange={setZoomMode} />
+            <Button
+              variant="default"
+              size="icon"
+              aria-label="Download PDF"
+              disabled={!canExport || !pdfBlob || isUpdating}
+              onClick={handleDownloadPdf}
+            >
+              <DownloadIcon />
+            </Button>
+          </>,
+          mobileActionsContainer,
+        )}
+
       {exportError ? (
         <p role="alert" className="border-b border-border px-4 py-2 text-xs text-destructive">
           {exportError}
         </p>
       ) : null}
 
-      <div className="relative flex min-h-0 flex-1 flex-col">
-        <div ref={setScrollEl} className="flex min-h-0 flex-1 flex-col overflow-auto p-4">
-          <div
-            className="mx-auto shrink-0"
-            style={{
-              width: scaledWidth,
-              height: scaledHeight,
-              position: "relative",
-            }}
-          >
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+          <div ref={setScrollEl} className="flex min-h-0 flex-1 flex-col overflow-auto p-4">
             <div
-              className="origin-top-left"
+              className="mx-auto shrink-0"
               style={{
-                width: paperWidthPx,
-                transform: `scale(${scale})`,
-                transformOrigin: "top left",
+                width: scaledWidth,
+                height: scaledHeight,
+                position: "relative",
               }}
             >
-              <PdfDocumentPreview
-                markdown={throttledPreview.markdown}
-                paperSize={throttledPreview.paperSize}
-                orientation={throttledPreview.orientation}
-                margins={throttledPreview.margins}
-                styles={throttledPreview.styles}
-                emptyMessage={emptyMessage}
-                onPdfBlob={handlePdfBlob}
-                onUpdatingChange={handleUpdatingChange}
-                onContentHeightChange={setContentHeightPx}
-              />
+              <div
+                className="origin-top-left"
+                style={{
+                  width: paperWidthPx,
+                  transform: `scale(${scale})`,
+                  transformOrigin: "top left",
+                }}
+              >
+                <PdfDocumentPreview
+                  markdown={throttledPreview.markdown}
+                  paperSize={throttledPreview.paperSize}
+                  orientation={throttledPreview.orientation}
+                  margins={throttledPreview.margins}
+                  styles={throttledPreview.styles}
+                  emptyMessage={emptyMessage}
+                  onPdfBlob={handlePdfBlob}
+                  onUpdatingChange={handleUpdatingChange}
+                  onContentHeightChange={setContentHeightPx}
+                />
+              </div>
             </div>
           </div>
+          {isUpdating ? (
+            <div
+              role="status"
+              aria-live="polite"
+              className="pointer-events-none absolute top-3 right-3 z-10 flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium shadow-md"
+            >
+              <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+              Updating preview
+            </div>
+          ) : null}
         </div>
-        {isUpdating ? (
-          <div
-            role="status"
-            aria-live="polite"
-            className="pointer-events-none absolute top-3 right-3 z-10 flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium shadow-md"
-          >
-            <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-            Updating preview
-          </div>
-        ) : null}
+        {settingsPanel}
       </div>
     </section>
   );

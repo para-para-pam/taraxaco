@@ -91,7 +91,7 @@ export function MarkdownSourceEditor({
       extensions={extensions}
       basicSetup={{ foldGutter: false }}
       height="100%"
-      className={cn("taraxaco-markdown-editor", "min-h-48 flex-1", className)}
+      className={cn("taraxaco-markdown-editor", "min-h-0 flex-1", className)}
       theme="none"
     />
   );

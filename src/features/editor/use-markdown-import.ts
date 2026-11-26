@@ -1,0 +1,46 @@
+import { useRef, useState, type ChangeEvent } from "react";
+import { useDocumentStore } from "@/lib/document-store";
+import { readMarkdownFile } from "@/lib/read-markdown-file";
+
+export function useMarkdownImport(onDocumentOpened?: () => void) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [statusMessage, setStatusMessage] = useState("");
+  const openDocument = useDocumentStore((state) => state.openDocument);
+  const newDocument = useDocumentStore((state) => state.newDocument);
+
+  async function importFile(file: File | undefined) {
+    if (!file) return;
+    const result = await readMarkdownFile(file);
+    if (!result.ok) {
+      setStatusMessage(result.error);
+      return;
+    }
+    openDocument(result.text, result.fileName);
+    setStatusMessage(`Opened ${result.fileName}.`);
+    onDocumentOpened?.();
+  }
+
+  function handleNewDocument() {
+    newDocument();
+    setStatusMessage("Started a new Markdown document.");
+    onDocumentOpened?.();
+  }
+
+  function handleChooseFile() {
+    fileInputRef.current?.click();
+  }
+
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    void importFile(event.target.files?.[0]);
+    event.target.value = "";
+  }
+
+  return {
+    fileInputRef,
+    statusMessage,
+    importFile,
+    handleNewDocument,
+    handleChooseFile,
+    handleFileChange,
+  };
+}

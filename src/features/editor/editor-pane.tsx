@@ -1,9 +1,11 @@
-import { lazy, Suspense, useRef, useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { FilePlusIcon, FolderOpenIcon, UploadIcon } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { useDocumentStore } from "@/lib/document-store";
-import { MARKDOWN_ACCEPT, readMarkdownFile } from "@/lib/read-markdown-file";
+import { MARKDOWN_ACCEPT } from "@/lib/read-markdown-file";
+
+import { useMarkdownImport } from "./use-markdown-import";
 
 const MarkdownSourceEditor = lazy(async () => {
   const module = await import("./markdown-source-editor");
@@ -14,43 +16,17 @@ export function EditorPane({ inert = false }: { inert?: boolean }) {
   const hasDocument = useDocumentStore((state) => state.hasDocument);
   const fileName = useDocumentStore((state) => state.fileName);
   const markdown = useDocumentStore((state) => state.markdown);
-  const openDocument = useDocumentStore((state) => state.openDocument);
   const setMarkdown = useDocumentStore((state) => state.setMarkdown);
-  const newDocument = useDocumentStore((state) => state.newDocument);
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const [statusMessage, setStatusMessage] = useState("");
-
-  async function importFile(file: File | undefined) {
-    if (!file) {
-      return;
-    }
-
-    const result = await readMarkdownFile(file);
-    if (!result.ok) {
-      setStatusMessage(result.error);
-      return;
-    }
-
-    openDocument(result.text, result.fileName);
-    setStatusMessage(`Opened ${result.fileName}.`);
-  }
-
-  function handleNewDocument() {
-    newDocument();
-    setStatusMessage("Started a new Markdown document.");
-  }
-
-  function handleChooseFile() {
-    fileInputRef.current?.click();
-  }
-
-  function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    void importFile(file);
-    event.target.value = "";
-  }
+  const {
+    fileInputRef,
+    statusMessage,
+    importFile,
+    handleNewDocument,
+    handleChooseFile,
+    handleFileChange,
+  } = useMarkdownImport();
 
   function handleDragOver(event: React.DragEvent<HTMLElement>) {
     event.preventDefault();
@@ -82,14 +58,13 @@ export function EditorPane({ inert = false }: { inert?: boolean }) {
       inert={inert || undefined}
       aria-hidden={inert || undefined}
       className={cn(
-        "flex w-1/2 shrink-0 flex-col border-border bg-background lg:h-full lg:min-h-0 lg:w-auto lg:border-r",
-        inert && "max-lg:h-0 max-lg:overflow-hidden",
+        "flex h-full min-h-0 w-full min-w-0 shrink-0 flex-col border-border bg-background",
         isDragging && "bg-accent/40 ring-2 ring-brand-500 ring-inset",
       )}
     >
       <div
         className={cn(
-          "flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-background px-4 py-1",
+          "hidden min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-background px-4 py-1 lg:flex",
           !hasDocument && "max-lg:min-h-0 max-lg:border-0 max-lg:bg-transparent max-lg:p-0",
         )}
       >
@@ -129,22 +104,17 @@ export function EditorPane({ inert = false }: { inert?: boolean }) {
         ref={fileInputRef}
         type="file"
         accept={MARKDOWN_ACCEPT}
-        className="sr-only"
+        className="hidden"
         onChange={handleFileChange}
       />
 
-      <div
-        className={cn(
-          "flex min-h-0 flex-1 flex-col p-4",
-          hasDocument && "max-lg:min-h-[calc(100dvh-11rem)]",
-        )}
-      >
+      <div className="flex min-h-0 flex-1 flex-col p-2 lg:p-4">
         {hasDocument ? (
           <Suspense
             fallback={
               <div
                 aria-hidden="true"
-                className="min-h-48 flex-1 rounded-lg bg-card ring-1 ring-foreground/10"
+                className="min-h-0 flex-1 rounded-lg bg-card ring-1 ring-foreground/10"
               />
             }
           >
@@ -156,7 +126,7 @@ export function EditorPane({ inert = false }: { inert?: boolean }) {
             />
           </Suspense>
         ) : (
-          <div className="flex w-full flex-col items-center justify-center gap-2.5 rounded-lg border border-dashed border-border bg-card p-4 text-center lg:min-h-48 lg:flex-1 lg:gap-4 lg:p-6">
+          <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-2.5 rounded-lg border border-dashed border-border bg-card p-4 text-center lg:gap-4 lg:p-6">
             <UploadIcon aria-hidden="true" className="size-8 text-muted-foreground lg:size-10" />
             <div className="flex max-w-sm flex-col gap-1.5 lg:gap-2">
               <p className="text-sm font-medium text-foreground">

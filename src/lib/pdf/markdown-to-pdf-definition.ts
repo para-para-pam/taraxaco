@@ -19,6 +19,7 @@ import {
   CODE_FONT_SCALE,
   CODE_PADDING_X_PX,
   CODE_PADDING_Y_PX,
+  DOCUMENT_LINE_HEIGHT,
   HEADING_MARGIN_BOTTOM_PX,
   HEADING_MARGIN_TOP_PX,
   IMAGE_PLACEHOLDER_HEIGHT_PX,
@@ -180,16 +181,19 @@ async function blocksToContent(
   tight: boolean,
 ): Promise<Content[]> {
   const content: Content[] = [];
+  let previous: RootContent | undefined;
   for (const node of nodes) {
     const rendered = await blockToContent(node, ctx, tight);
+    const previousNode = previous;
+    previous = node;
     if (rendered == null) {
       continue;
     }
-    if (Array.isArray(rendered)) {
-      content.push(...rendered);
-    } else {
-      content.push(rendered);
+    const blocks = Array.isArray(rendered) ? rendered : [rendered];
+    if (blocks.length > 0) {
+      blocks[0] = withBlankLineSpacing(blocks[0]!, previousNode, node, ctx);
     }
+    content.push(...blocks);
   }
   return content;
 }
@@ -273,6 +277,48 @@ function asRecord(content: Content): Record<string, unknown> | null {
   return null;
 }
 
+/** The first blank line separates Markdown blocks; each additional one adds a line. */
+function withBlankLineSpacing(
+  content: Content,
+  previous: RootContent | ListItem | undefined,
+  node: RootContent | ListItem,
+  ctx: RenderContext,
+): Content {
+  const previousEnd = previous?.position?.end.line;
+  const nextStart = node.position?.start.line;
+  if (previousEnd == null || nextStart == null) return content;
+  const extraLines = Math.max(0, nextStart - previousEnd - 2);
+  if (extraLines === 0) return content;
+  const record = asRecord(content);
+  if (!record) return content;
+
+  let margin: [number, number, number, number] = [0, 0, 0, 0];
+  const headingLevel =
+    node.type === "heading"
+      ? (`h${node.depth}` as HeadingLevel)
+      : typeof record.style === "string" && Object.hasOwn(HEADING_MARGIN_TOP_PX, record.style)
+        ? (record.style as HeadingLevel)
+        : null;
+  if (headingLevel) {
+    // An explicit margin replaces the entire named style margin in pdfmake.
+    margin = [
+      0,
+      pxToPt(HEADING_MARGIN_TOP_PX[headingLevel]),
+      0,
+      pxToPt(HEADING_MARGIN_BOTTOM_PX[headingLevel]),
+    ];
+  } else if (typeof record.margin === "number") {
+    margin = [record.margin, record.margin, record.margin, record.margin];
+  } else if (Array.isArray(record.margin)) {
+    const existing = record.margin;
+    const at = (index: number): number =>
+      typeof existing[index] === "number" ? existing[index] : 0;
+    margin = existing.length === 2 ? [at(0), at(1), at(0), at(1)] : [at(0), at(1), at(2), at(3)];
+  }
+  margin[1] += extraLines * pxToPt(ctx.paragraphSizePx * DOCUMENT_LINE_HEIGHT);
+  return { ...record, margin } as Content;
+}
+
 function isImageBlock(part: Content | undefined): boolean {
   if (!part) {
     return false;
@@ -304,7 +350,14 @@ async function blockquoteToContent(node: Blockquote, ctx: RenderContext): Promis
 
 async function listToContent(node: List, ctx: RenderContext, nested: boolean): Promise<Content> {
   const items = await Promise.all(
-    node.children.map((item, index) => listItemToContent(item, node, index, ctx)),
+    node.children.map(async (item, index) =>
+      withBlankLineSpacing(
+        await listItemToContent(item, node, index, ctx),
+        node.children[index - 1],
+        item,
+        ctx,
+      ),
+    ),
   );
   return {
     stack: items,
@@ -321,15 +374,21 @@ async function listItemToContent(
   const marker = listMarker(node, list, index);
   const parts: Content[] = [];
   let marked = false;
+  let previous: RootContent | undefined;
   for (const child of node.children) {
     const rendered =
       child.type === "list"
         ? await listToContent(child, ctx, true)
         : await blockToContent(child, ctx, true);
+    const previousNode = previous;
+    previous = child;
     if (rendered == null) {
       continue;
     }
     const blocks = Array.isArray(rendered) ? rendered : [rendered];
+    if (blocks.length > 0) {
+      blocks[0] = withBlankLineSpacing(blocks[0]!, previousNode, child, ctx);
+    }
     for (const block of blocks) {
       if (!marked) {
         parts.push(prependMarker(block, marker));

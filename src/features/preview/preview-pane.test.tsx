@@ -41,18 +41,6 @@ vi.mock("@/features/preview/pdf-document-preview", () => ({
   },
 }));
 
-vi.mock("@/features/preview/page-settings-dialog", () => ({
-  PageSettingsDialog: function MockPageSettingsDialog() {
-    return <button type="button">Page</button>;
-  },
-}));
-
-vi.mock("@/features/preview/style-settings-dialog", () => ({
-  StyleSettingsDialog: function MockStyleSettingsDialog() {
-    return <button type="button">Style</button>;
-  },
-}));
-
 class ResizeObserverStub {
   observe(): void {}
   unobserve(): void {}
@@ -104,6 +92,25 @@ describe("PreviewPane Download PDF", () => {
     const [blob, fileName] = vi.mocked(downloadPdfBlob).mock.calls[0];
     expect(blob).toBeInstanceOf(Blob);
     expect(fileName).toBe("notes.md");
+  });
+
+  it("keeps mobile export available while the preview pane is inactive", async () => {
+    const user = userEvent.setup();
+    useDocumentStore.setState({ hasDocument: true, fileName: "mobile.md", markdown: "# Mobile" });
+    const actions = document.createElement("div");
+    document.body.append(actions);
+    const { unmount } = render(<PreviewPane inert mobileActionsContainer={actions} />);
+    try {
+      const download = await screen.findByRole("button", { name: "Download PDF" });
+      await waitFor(() => expect(download).toBeEnabled());
+      await user.click(download);
+      expect(downloadPdfBlob).toHaveBeenCalledWith(expect.any(Blob), "mobile.md");
+      await user.click(screen.getByRole("button", { name: "Document settings" }));
+      expect(await screen.findByRole("dialog", { name: "Document settings" })).toBeInTheDocument();
+    } finally {
+      unmount();
+      actions.remove();
+    }
   });
 
   it("shows an updating chip while the current preview stays on screen", async () => {

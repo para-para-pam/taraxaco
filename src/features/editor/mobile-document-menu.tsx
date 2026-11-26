@@ -1,0 +1,132 @@
+import { useState } from "react";
+import {
+  MenuIcon,
+  FilePlusIcon,
+  FolderOpenIcon,
+  HeartIcon,
+  MailIcon,
+  MoonIcon,
+  SunIcon,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { AppVersion } from "@/components/app-version";
+import { GitHubMarkIcon } from "@/components/icons/GitHubMarkIcon";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLinkItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useAppTheme } from "@/hooks/use-app-theme";
+import { MARKDOWN_ACCEPT } from "@/lib/read-markdown-file";
+import { useMarkdownImport } from "./use-markdown-import";
+
+export function MobileDocumentMenu({
+  onDocumentOpened,
+  currentYear,
+  contactEmail,
+  githubUrl,
+}: {
+  onDocumentOpened: () => void;
+  currentYear: string;
+  contactEmail: string;
+  githubUrl: string;
+}) {
+  const [theme, setAppTheme] = useAppTheme();
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const { fileInputRef, statusMessage, handleChooseFile, handleFileChange, handleNewDocument } =
+    useMarkdownImport(onDocumentOpened);
+  return (
+    <>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept={MARKDOWN_ACCEPT}
+        onChange={handleFileChange}
+        className="hidden"
+        tabIndex={-1}
+        aria-label="Open Markdown file"
+      />
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button variant="secondary" size="icon" aria-label="Menu" />}>
+          <MenuIcon strokeWidth={2.25} aria-hidden="true" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-60">
+          <DropdownMenuGroup>
+            <DropdownMenuItem onClick={handleChooseFile}>
+              <FolderOpenIcon />
+              Open Markdown
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={handleNewDocument}>
+              <FilePlusIcon />
+              New document
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuGroup>
+            <DropdownMenuItem onClick={() => setAppTheme()}>
+              {theme === "dark" ? <SunIcon /> : <MoonIcon />}
+              {theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+            </DropdownMenuItem>
+            <DropdownMenuLinkItem href={githubUrl} target="_blank" rel="noreferrer" closeOnClick>
+              <GitHubMarkIcon />
+              GitHub<span className="sr-only"> (opens in a new tab)</span>
+            </DropdownMenuLinkItem>
+            {contactEmail && (
+              <DropdownMenuLinkItem href={`mailto:${contactEmail}`} closeOnClick>
+                <MailIcon />
+                Contact
+              </DropdownMenuLinkItem>
+            )}
+            <DropdownMenuItem onClick={() => setAboutOpen(true)}>
+              <HeartIcon />
+              About &amp; support
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <Dialog open={aboutOpen} onOpenChange={setAboutOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>About Taraxaco</DialogTitle>
+            <DialogDescription>A free Markdown editor and PDF converter.</DialogDescription>
+          </DialogHeader>
+          <p className="text-sm">Your data stays on this computer. Nothing is sent to a server.</p>
+          <p className="text-sm text-muted-foreground">
+            Support the project by sharing it, reporting issues, or contributing on GitHub.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              render={<a href={githubUrl} target="_blank" rel="noreferrer" />}
+            >
+              GitHub<span className="sr-only"> (opens in a new tab)</span>
+            </Button>
+            {contactEmail && (
+              <Button variant="outline" render={<a href={`mailto:${contactEmail}`} />}>
+                <MailIcon data-icon="inline-start" />
+                Contact
+              </Button>
+            )}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            © {currentYear} Para Para Pam <span aria-hidden="true">·</span> <AppVersion />
+          </p>
+        </DialogContent>
+      </Dialog>
+      <div className="sr-only" role="status">
+        {statusMessage}
+      </div>
+    </>
+  );
+}

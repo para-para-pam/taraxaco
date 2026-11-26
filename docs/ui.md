@@ -33,6 +33,24 @@ Use shadcn/ui components by default. Do not introduce a new design system or cha
 
 ## Visual design
 
+On mobile, use a compact header for the filename and file menu, and one bottom bar
+for Markdown/Preview tabs, document settings, and PDF export. Keep touch targets at
+least 44px and account for the bottom safe area. Page, Styles, and Zoom controls
+live in a scrollable settings drawer; reuse the same fields as the desktop inspector.
+Keep the privacy notice and project links accessible through About & support.
+The editor and preview scroll independently between the header and bottom bar.
+Desktop starts with equal-width editor and preview panes. A shadcn Resizable divider
+supports dragging and keyboard resizing, with minimum widths of 256px for Markdown
+and 384px for the preview pane. The split is remembered for the session and restored
+after visiting the mobile layout. Mobile uses equal-width swipe panes without an
+active divider. Keep the pane contents mounted across breakpoint changes.
+A single Settings button in the preview toolbar toggles an inspector inside the
+preview body, beneath the toolbar. Opening or closing it never resizes either pane
+or moves the toolbar controls. The inspector is 288px wide, capped at half the preview
+body width, with the PDF using the remaining space. Its header and tabs stay visible
+while fields scroll. There is no overlay or focus trap. Settings start closed on
+reload and remain selected across breakpoint changes.
+
 Taraxaco should feel like a focused, professional document editor.
 
 Prioritize:
