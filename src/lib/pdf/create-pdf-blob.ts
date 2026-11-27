@@ -1,4 +1,8 @@
 import type { TDocumentDefinitions } from "pdfmake/interfaces";
+import robotoRegularUrl from "@/assets/fonts/Roboto-Regular.ttf?url";
+import robotoMediumUrl from "@/assets/fonts/Roboto-Medium.ttf?url";
+import robotoItalicUrl from "@/assets/fonts/Roboto-Italic.ttf?url";
+import robotoMediumItalicUrl from "@/assets/fonts/Roboto-MediumItalic.ttf?url";
 import serifRegularUrl from "@/assets/fonts/LiberationSerif-Regular.ttf?url";
 import serifBoldUrl from "@/assets/fonts/LiberationSerif-Bold.ttf?url";
 import serifItalicUrl from "@/assets/fonts/LiberationSerif-Italic.ttf?url";
@@ -7,10 +11,6 @@ import monoRegularUrl from "@/assets/fonts/LiberationMono-Regular.ttf?url";
 import monoBoldUrl from "@/assets/fonts/LiberationMono-Bold.ttf?url";
 import monoItalicUrl from "@/assets/fonts/LiberationMono-Italic.ttf?url";
 import monoBoldItalicUrl from "@/assets/fonts/LiberationMono-BoldItalic.ttf?url";
-import robotoRegularUrl from "@/assets/fonts/Roboto-Regular.ttf?url";
-import robotoMediumUrl from "@/assets/fonts/Roboto-Medium.ttf?url";
-import robotoItalicUrl from "@/assets/fonts/Roboto-Italic.ttf?url";
-import robotoMediumItalicUrl from "@/assets/fonts/Roboto-MediumItalic.ttf?url";
 import { PDF_FONT } from "@/lib/pdf/markdown-to-pdf-definition";
 
 interface PdfMakeApi {
@@ -65,19 +65,11 @@ function loadPdfMake(): Promise<PdfMakeApi> {
 }
 
 async function loadPdfMakeClient(): Promise<PdfMakeApi> {
-  const [pdfMakeModule, vfsModule] = await Promise.all([
-    import("pdfmake/build/pdfmake"),
-    import("pdfmake/build/vfs_fonts"),
-  ]);
+  const pdfMakeModule = await import("pdfmake/build/pdfmake");
 
   const pdfMake = unwrapPdfMake(pdfMakeModule);
-  pdfMake.addVirtualFileSystem(unwrapVfs(vfsModule));
 
-  const extraVfs = await loadFontVfs({
-    ...SERIF_FILES,
-    ...MONO_FILES,
-    ...SANS_FILES,
-  });
+  const extraVfs = await loadFontVfs({ ...SERIF_FILES, ...MONO_FILES, ...SANS_FILES });
   pdfMake.addVirtualFileSystem(extraVfs);
   pdfMake.addFonts({
     [PDF_FONT.serif]: {
@@ -132,31 +124,11 @@ function unwrapPdfMake(module: unknown): PdfMakeApi {
   throw new Error("Could not load the PDF library.");
 }
 
-function unwrapVfs(module: unknown): Record<string, string> {
-  const candidate = unwrapDefault(module);
-  if (isVfs(candidate)) {
-    return candidate;
-  }
-  if (candidate && typeof candidate === "object" && "vfs" in candidate && isVfs(candidate.vfs)) {
-    return candidate.vfs;
-  }
-  throw new Error("Could not load PDF fonts.");
-}
-
 function unwrapDefault(module: unknown): unknown {
   if (module && typeof module === "object" && "default" in module && module.default) {
     return module.default;
   }
   return module;
-}
-
-function isVfs(value: unknown): value is Record<string, string> {
-  return (
-    !!value &&
-    typeof value === "object" &&
-    "Roboto-Regular.ttf" in value &&
-    typeof value["Roboto-Regular.ttf"] === "string"
-  );
 }
 
 function arrayBufferToBase64(buffer: ArrayBuffer): string {

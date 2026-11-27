@@ -1,11 +1,15 @@
 import { appConfig } from "@/config/app-config";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { HeartIcon, MailIcon, MoonIcon, SunIcon } from "lucide-react";
 import { TaraxacoLogo } from "@/components/taraxaco-logo";
 import { AppVersion } from "@/components/app-version";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useDocumentPersistenceError, useDocumentStore } from "@/lib/document-store";
+import {
+  hydrateDocumentStore,
+  useDocumentPersistenceError,
+  useDocumentStore,
+} from "@/lib/document-store";
 import { MobileDocumentMenu } from "@/features/editor/mobile-document-menu";
 import { EditorPane } from "@/features/editor/editor-pane";
 import { PreviewPane } from "@/features/preview/preview-pane";
@@ -33,6 +37,9 @@ const headerLinkClassName =
   "text-muted-foreground hover:text-foreground inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:h-8 sm:px-2";
 
 export default function App() {
+  useEffect(() => {
+    void hydrateDocumentStore();
+  }, []);
   const isWide = useWideLayout();
   const fileName = useDocumentStore((state) => state.fileName);
   const hasDocument = useDocumentStore((state) => state.hasDocument);
@@ -143,7 +150,10 @@ export default function App() {
       </main>
 
       {persistenceError ? (
-        <p role="alert" className="border-t border-destructive/30 bg-destructive/5 px-4 py-2 text-sm text-destructive">
+        <p
+          role="alert"
+          className="border-t border-destructive/30 bg-destructive/5 px-4 py-2 text-sm text-destructive"
+        >
           {persistenceError}
         </p>
       ) : null}

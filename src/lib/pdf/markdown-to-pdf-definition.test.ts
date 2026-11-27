@@ -2,6 +2,7 @@ import { appConfig } from "@/config/app-config";
 import { describe, expect, it } from "vitest";
 import pdfMake from "pdfmake/build/pdfmake";
 import vfs from "pdfmake/build/vfs_fonts";
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import type { TDocumentDefinitions } from "pdfmake/interfaces";
 
 import { markdownToPdfDefinition, mmToPt, pxToPt } from "./markdown-to-pdf-definition";
@@ -55,19 +56,122 @@ async function renderPdfText(markdown: string): Promise<string[]> {
   return lines;
 }
 
+async function renderPdfPages(markdown: string) {
+  pdfMake.addVirtualFileSystem(vfs);
+  const definition = await markdownToPdfDefinition({ ...settings, markdown });
+  const pdfDefinition = remapFontsToRoboto({
+    ...definition,
+    defaultStyle: { ...definition.defaultStyle, font: "Roboto" },
+  }) as TDocumentDefinitions;
+  const blob = await pdfMake.createPdf(pdfDefinition).getBlob();
+  const task = getDocument({ data: new Uint8Array(await blob.arrayBuffer()) });
+  const pdf = await task.promise;
+  const pages = await Promise.all(
+    Array.from({ length: pdf.numPages }, async (_, index) => {
+      const page = await pdf.getPage(index + 1);
+      const content = await page.getTextContent();
+      return content.items.flatMap((item) => ("str" in item ? [item.str] : []));
+    }),
+  );
+  return { pages, pdf, destroy: () => task.destroy() };
+}
+
 function expectLinesInOrder(renderedLines: string[], sourceLines: string[]) {
   const renderedText = renderedLines.join("");
   let nextIndex = 0;
   for (const line of sourceLines) {
     const lineIndex = renderedText.indexOf(line, nextIndex);
-    expect(lineIndex, `Expected PDF text to contain ${line} in source order`).toBeGreaterThanOrEqual(
-      0,
-    );
+    expect(
+      lineIndex,
+      `Expected PDF text to contain ${line} in source order`,
+    ).toBeGreaterThanOrEqual(0);
     nextIndex = lineIndex + line.length;
   }
 }
 
 describe("markdownToPdfDefinition", () => {
+  it.each([
+    ["[Example][ref]", "ref"],
+    ["[Example][]", "example"],
+    ["[Example]", "example"],
+  ])("resolves %s using its reference definition", async (link, identifier) => {
+    const definition = await markdownToPdfDefinition({
+      ...settings,
+      markdown: `${link}\n\n[${identifier}]: https://example.com/reference`,
+    });
+
+    expect(definition.content).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          text: expect.arrayContaining([
+            expect.objectContaining({ text: "Example", link: "https://example.com/reference" }),
+          ]),
+        }),
+      ]),
+    );
+  });
+
+  it("creates PDF destinations for headings and resolves internal fragments", async () => {
+    const definition = await markdownToPdfDefinition({
+      ...settings,
+      markdown: "[Jump](#Getting%20Started)\n\n# Getting Started\n\n# Getting Started",
+    });
+
+    expect(definition.content).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: "heading-getting-started" }),
+        expect.objectContaining({ id: "heading-getting-started-1" }),
+        expect.objectContaining({
+          text: expect.arrayContaining([
+            expect.objectContaining({
+              text: "Jump",
+              linkToDestination: "heading-getting-started",
+            }),
+          ]),
+        }),
+      ]),
+    );
+  });
+
+  it("keeps every line in the generated PDF when a code block spans pages", async () => {
+    const sourceLines = Array.from(
+      { length: 150 },
+      (_, index) => `generated-pdf-line-${String(index).padStart(3, "0")}`,
+    );
+    const markdown = "```text\n" + sourceLines.join("\n") + "\n```";
+    const { pages, destroy } = await renderPdfPages(markdown);
+    const text = pages.flat().join(" ");
+
+    expect(pages.length).toBeGreaterThan(1);
+    let previousIndex = -1;
+    for (const line of sourceLines) {
+      const index = text.indexOf(line);
+      expect(index, `Expected generated PDF to contain ${line}`).toBeGreaterThan(previousIndex);
+      previousIndex = index;
+    }
+    await destroy();
+  });
+
+  it("writes external and internal reference links into PDF annotations", async () => {
+    const { pdf, destroy } = await renderPdfPages(
+      "[external][ref] and [section][]\n\n# Section\n\n[ref]: https://example.com/reference\n[section]: #section",
+    );
+    const annotations = await Promise.all(
+      Array.from({ length: pdf.numPages }, async (_, index) =>
+        (await (await pdf.getPage(index + 1)).getAnnotations()).filter(
+          (annotation) => annotation.subtype === "Link",
+        ),
+      ),
+    );
+    const links = annotations.flat();
+
+    expect(links.some((annotation) => annotation.url === "https://example.com/reference")).toBe(
+      true,
+    );
+    expect(links.some((annotation) => annotation.dest === "heading-section")).toBe(true);
+    await destroy();
+  });
+
   it("keeps every line from a code block that spans pages", async () => {
     const sourceLines = Array.from(
       { length: 150 },

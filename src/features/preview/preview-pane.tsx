@@ -11,6 +11,9 @@ import { getPaperDimensionsPx } from "@/lib/paper";
 import { PdfDocumentPreview } from "@/features/preview/pdf-document-preview";
 import { useThrottledValue } from "@/features/preview/use-throttled-value";
 import { usePreviewZoom } from "@/features/preview/use-preview-zoom";
+import { useDebouncedValue } from "@/features/preview/use-debounced-value";
+
+const RASTER_SCALE_SETTLE_MS = 160;
 
 export function PreviewPane({
   inert = false,
@@ -55,6 +58,7 @@ export function PreviewPane({
     orientation,
     scrollEl,
   );
+  const rasterScale = useDebouncedValue(scale, RASTER_SCALE_SETTLE_MS, 1);
   const { heightPx: paperHeightPx } = getPaperDimensionsPx(paperSize, orientation);
 
   const emptyMessage = hasDocument
@@ -176,6 +180,7 @@ export function PreviewPane({
                   renderKey={throttledPreview}
                   scrollElement={scrollEl}
                   displayScale={scale}
+                  rasterScale={rasterScale}
                   emptyMessage={emptyMessage}
                   onPdfBlob={handlePdfBlob}
                   onUpdatingChange={handleUpdatingChange}

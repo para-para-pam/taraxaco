@@ -1,23 +1,45 @@
 import { appConfig } from "@/config/app-config";
 import { useEffect } from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDocumentStore } from "@/lib/document-store";
+
+const mocks = vi.hoisted(() => ({
+  scale: 0.9,
+  setZoomMode: vi.fn(),
+}));
 
 vi.mock("@/lib/pdf/download-document-pdf", () => ({
   downloadPdfBlob: vi.fn(),
 }));
 
+vi.mock("@/features/preview/use-preview-zoom", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/preview/use-preview-zoom")>();
+  return {
+    ...actual,
+    usePreviewZoom: () => ({
+      zoomMode: "fit",
+      setZoomMode: mocks.setZoomMode,
+      scale: mocks.scale,
+      paperWidthPx: 794,
+    }),
+  };
+});
+
 vi.mock("@/features/preview/pdf-document-preview", () => ({
   PdfDocumentPreview: function MockPdfDocumentPreview({
     markdown,
     renderKey,
+    displayScale,
+    rasterScale,
     onPdfBlob,
     onUpdatingChange,
   }: {
     markdown: string;
     renderKey: object;
+    displayScale: number;
+    rasterScale: number;
     onPdfBlob: (blob: Blob | null, renderKey: object) => void;
     onUpdatingChange?: (updating: boolean) => void;
   }) {
@@ -31,7 +53,12 @@ vi.mock("@/features/preview/pdf-document-preview", () => ({
     }, [markdown, onPdfBlob, onUpdatingChange, renderKey]);
 
     return (
-      <div data-preview-status={markdown.trim() ? "ready" : "idle"} data-testid="pdf-preview">
+      <div
+        data-preview-status={markdown.trim() ? "ready" : "idle"}
+        data-testid="pdf-preview"
+        data-layout-scale={displayScale}
+        data-raster-scale={rasterScale}
+      >
         <canvas className="pdf-page" />
       </div>
     );
@@ -50,7 +77,12 @@ import { downloadPdfBlob } from "@/lib/pdf/download-document-pdf";
 import { PreviewPane } from "./preview-pane";
 
 describe("PreviewPane Download PDF", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   beforeEach(() => {
+    mocks.scale = 0.9;
     localStorage.clear();
     vi.mocked(downloadPdfBlob).mockClear();
     useDocumentStore.setState({
@@ -123,8 +155,42 @@ describe("PreviewPane Download PDF", () => {
     expect(screen.getByTestId("pdf-preview")).toBeInTheDocument();
   });
 
-  it("shows an error when the preview PDF is not ready", async () => {
-    const user = userEvent.setup();
+  it("prevents exporting the previous PDF as soon as the Markdown changes", async () => {
+    useDocumentStore.setState({
+      hasDocument: true,
+      fileName: "notes.md",
+      markdown: "# Previous",
+    });
+    render(<PreviewPane />);
+    const download = screen.getByRole("button", { name: "Download PDF" });
+    await waitFor(() => expect(download).toBeEnabled());
+
+    act(() => useDocumentStore.getState().setMarkdown("# New content"));
+
+    expect(download).toBeDisabled();
+    expect(downloadPdfBlob).not.toHaveBeenCalled();
+  });
+
+  it("waits for pane resizing to settle before changing canvas raster scale", async () => {
+    vi.useFakeTimers();
+    useDocumentStore.setState({ hasDocument: true, fileName: "notes.md", markdown: "# Notes" });
+    const { rerender } = render(<PreviewPane />);
+    const preview = screen.getByTestId("pdf-preview");
+    expect(preview).toHaveAttribute("data-raster-scale", "1");
+
+    mocks.scale = 0.6;
+    rerender(<PreviewPane />);
+    mocks.scale = 0.45;
+    rerender(<PreviewPane />);
+
+    expect(preview).toHaveAttribute("data-raster-scale", "1");
+    await act(async () => vi.advanceTimersByTimeAsync(159));
+    expect(preview).toHaveAttribute("data-raster-scale", "1");
+    await act(async () => vi.advanceTimersByTimeAsync(1));
+    expect(preview).toHaveAttribute("data-raster-scale", "0.45");
+  });
+
+  it("keeps export disabled when the current preview is not ready", async () => {
     useDocumentStore.setState({
       hasDocument: true,
       fileName: "notes.md",
@@ -132,11 +198,9 @@ describe("PreviewPane Download PDF", () => {
     });
 
     render(<PreviewPane />);
-    await user.click(screen.getByRole("button", { name: "Download PDF" }));
+    const download = screen.getByRole("button", { name: "Download PDF" });
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "The preview is not ready to save yet.",
-    );
+    await waitFor(() => expect(download).toBeDisabled());
     expect(downloadPdfBlob).not.toHaveBeenCalled();
   });
 });

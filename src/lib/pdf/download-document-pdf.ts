@@ -3,18 +3,15 @@ import { createPdfBlob } from "@/lib/pdf/create-pdf-blob";
 import { markdownToPdfDefinition } from "@/lib/pdf/markdown-to-pdf-definition";
 import { getPdfFileBaseName } from "@/lib/pdf/pdf-file-name";
 
-export interface DownloadDocumentPdfInput {
+export interface CreateDocumentPdfBlobInput {
   markdown: string;
   paperSize: PaperSize;
   orientation: PageOrientation;
   margins: PageMargins;
   styles: DocumentStyles;
-  fileName: string | null;
 }
 
-export async function createDocumentPdfBlob(
-  input: Omit<DownloadDocumentPdfInput, "fileName">,
-): Promise<Blob> {
+export async function createDocumentPdfBlob(input: CreateDocumentPdfBlobInput): Promise<Blob> {
   if (!input.markdown.trim()) {
     throw new Error("Cannot export an empty document.");
   }
@@ -36,12 +33,4 @@ export function downloadPdfBlob(blob: Blob, fileName: string | null | undefined)
   anchor.click();
   anchor.remove();
   URL.revokeObjectURL(url);
-}
-
-/**
- * Build a selectable-text PDF from Markdown and download it as a file.
- */
-export async function downloadDocumentPdf(input: DownloadDocumentPdfInput): Promise<void> {
-  const blob = await createDocumentPdfBlob(input);
-  downloadPdfBlob(blob, input.fileName);
 }

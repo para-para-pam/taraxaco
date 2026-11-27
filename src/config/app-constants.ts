@@ -32,5 +32,9 @@ export const appConstants = Object.freeze({
     mobileDrawerSnapPoints: Object.freeze([0.65, 0.92]),
     mobileDrawerDefaultSnapPoint: 0.65,
   }),
-  storage: Object.freeze({ document: "taraxaco-document", theme: "taraxaco-theme" }),
+  storage: Object.freeze({
+    document: "taraxaco-document",
+    preferences: "taraxaco-preferences",
+    theme: "taraxaco-theme",
+  }),
 });

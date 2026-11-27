@@ -1,7 +1,12 @@
 import { create } from "zustand";
-import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
 
 import { appConfig } from "@/config/app-config";
+import {
+  createDebouncedWriter,
+  loadSavedDocument,
+  saveDocument,
+  type SavedDocument,
+} from "./document-persistence";
 import type { PaperSize, PageOrientation, PageMargins, DocumentStyles } from "./document-types";
 
 export interface DocumentState {
@@ -24,109 +29,205 @@ export interface DocumentState {
   resetStyles: () => void;
 }
 
+type Preferences = Pick<DocumentState, "paperSize" | "orientation" | "margins" | "styles">;
 const EMPTY_MARKDOWN = "";
-
 const persistenceStatus = create<{ error: string | null }>(() => ({ error: null }));
 
 export function useDocumentPersistenceError(): string | null {
   return persistenceStatus((state) => state.error);
 }
 
-function setPersistenceError(error: string | null) {
-  if (persistenceStatus.getState().error !== error) {
-    persistenceStatus.setState({ error });
+function setPersistenceError(error: unknown) {
+  const message = error
+    ? "Your changes could not be saved on this device. Download the Markdown source to keep a copy."
+    : null;
+  if (persistenceStatus.getState().error !== message)
+    persistenceStatus.setState({ error: message });
+}
+
+function parseLegacyDocument(): Partial<DocumentState> {
+  try {
+    const raw = localStorage.getItem(appConfig.storage.document);
+    if (!raw) return {};
+    const value = JSON.parse(raw) as { state?: Record<string, unknown> };
+    const state = value.state;
+    if (!state) return {};
+    return {
+      hasDocument: typeof state.hasDocument === "boolean" ? state.hasDocument : false,
+      fileName: typeof state.fileName === "string" ? state.fileName : null,
+      markdown: typeof state.markdown === "string" ? state.markdown : EMPTY_MARKDOWN,
+      paperSize: state.paperSize as PaperSize,
+      orientation: state.orientation as PageOrientation,
+      margins: state.margins as PageMargins,
+      styles: state.styles as DocumentStyles,
+    };
+  } catch {
+    return {};
   }
 }
 
-const guardedStorage: StateStorage = {
-  getItem(name) {
-    try {
-      return localStorage.getItem(name);
-    } catch {
-      setPersistenceError("Local storage is unavailable. Your changes may not survive a reload.");
-      return null;
-    }
-  },
-  setItem(name, value) {
-    try {
-      localStorage.setItem(name, value);
-      setPersistenceError(null);
-    } catch {
-      setPersistenceError(
-        "Your changes could not be saved on this device. Download the Markdown source to keep a copy.",
-      );
-    }
-  },
-  removeItem(name) {
-    try {
-      localStorage.removeItem(name);
-      setPersistenceError(null);
-    } catch {
-      setPersistenceError("Saved data could not be removed from this device.");
-    }
-  },
-};
+const legacy = parseLegacyDocument();
 
-export const useDocumentStore = create<DocumentState>()(
-  persist(
-    (set) => ({
-      documentRevision: 0,
-      hasDocument: false,
-      fileName: null,
-      markdown: EMPTY_MARKDOWN,
-      paperSize: appConfig.document.defaults.paperSize,
-      orientation: appConfig.document.defaults.orientation,
-      margins: { ...appConfig.document.defaults.margins },
-      styles: { ...appConfig.document.defaults.styles },
-      openDocument: (markdown, fileName) =>
-        set((state) => ({
-          hasDocument: true,
-          markdown,
-          fileName,
-          documentRevision: state.documentRevision + 1,
-        })),
-      setMarkdown: (markdown) =>
-        set((state) => ({ markdown, documentRevision: state.documentRevision + 1 })),
-      newDocument: () =>
-        set((state) => ({
-          hasDocument: true,
-          markdown: EMPTY_MARKDOWN,
-          fileName: null,
-          documentRevision: state.documentRevision + 1,
-        })),
-      setPaperSize: (paperSize) => set({ paperSize }),
-      setOrientation: (orientation) => set({ orientation }),
-      setMargins: (margins) =>
-        set((state) => ({
-          margins: { ...state.margins, ...margins },
-        })),
-      setStyles: (styles) =>
-        set((state) => ({
-          styles: { ...state.styles, ...styles },
-        })),
-      resetPageSettings: () =>
-        set({
-          paperSize: appConfig.document.defaults.paperSize,
-          orientation: appConfig.document.defaults.orientation,
-          margins: { ...appConfig.document.defaults.margins },
-        }),
-      resetStyles: () =>
-        set({
-          styles: { ...appConfig.document.defaults.styles },
-        }),
+function parsePreferences(): Partial<Preferences> {
+  try {
+    const raw = localStorage.getItem(appConfig.storage.preferences);
+    if (!raw) return {};
+    const value = JSON.parse(raw) as Partial<Preferences>;
+    return {
+      ...(value.paperSize ? { paperSize: value.paperSize } : {}),
+      ...(value.orientation ? { orientation: value.orientation } : {}),
+      ...(value.margins ? { margins: value.margins } : {}),
+      ...(value.styles ? { styles: value.styles } : {}),
+    };
+  } catch {
+    return {};
+  }
+}
+
+const storedPreferences = parsePreferences();
+let hasStoredPreferences = false;
+try {
+  hasStoredPreferences = localStorage.getItem(appConfig.storage.preferences) !== null;
+} catch {
+  // Preference writes will report the storage error when needed.
+}
+
+function savePreferences(preferences: Preferences) {
+  try {
+    const stored: Preferences = {
+      paperSize: preferences.paperSize,
+      orientation: preferences.orientation,
+      margins: preferences.margins,
+      styles: preferences.styles,
+    };
+    localStorage.setItem(appConfig.storage.preferences, JSON.stringify(stored));
+  } catch {
+    setPersistenceError(new Error("Preferences could not be saved."));
+  }
+}
+
+function documentSnapshot(state: DocumentState): SavedDocument {
+  return { hasDocument: state.hasDocument, fileName: state.fileName, markdown: state.markdown };
+}
+
+const documentWriter = createDebouncedWriter(saveDocument, 500, setPersistenceError);
+
+export const useDocumentStore = create<DocumentState>((set, get) => ({
+  documentRevision: 0,
+  hasDocument: legacy.hasDocument ?? false,
+  fileName: legacy.fileName ?? null,
+  markdown: legacy.markdown ?? EMPTY_MARKDOWN,
+  paperSize:
+    storedPreferences.paperSize ?? legacy.paperSize ?? appConfig.document.defaults.paperSize,
+  orientation:
+    storedPreferences.orientation ?? legacy.orientation ?? appConfig.document.defaults.orientation,
+  margins: storedPreferences.margins ??
+    legacy.margins ?? { ...appConfig.document.defaults.margins },
+  styles: storedPreferences.styles ?? legacy.styles ?? { ...appConfig.document.defaults.styles },
+  openDocument: (markdown, fileName) =>
+    set((state) => {
+      const next = {
+        hasDocument: true,
+        markdown,
+        fileName,
+        documentRevision: state.documentRevision + 1,
+      };
+      queueMicrotask(() => documentWriter.schedule({ ...next }));
+      return next;
     }),
-    {
-      name: appConfig.storage.document,
-      storage: createJSONStorage(() => guardedStorage),
-      partialize: (state) => ({
-        hasDocument: state.hasDocument,
-        fileName: state.fileName,
-        markdown: state.markdown,
-        paperSize: state.paperSize,
-        orientation: state.orientation,
-        margins: state.margins,
-        styles: state.styles,
-      }),
-    },
-  ),
-);
+  setMarkdown: (markdown) =>
+    set((state) => {
+      const next = { markdown, documentRevision: state.documentRevision + 1 };
+      queueMicrotask(() => documentWriter.schedule({ ...documentSnapshot({ ...state, ...next }) }));
+      return next;
+    }),
+  newDocument: () =>
+    set((state) => {
+      const next = {
+        hasDocument: true,
+        markdown: EMPTY_MARKDOWN,
+        fileName: null,
+        documentRevision: state.documentRevision + 1,
+      };
+      queueMicrotask(() => documentWriter.schedule({ ...next }));
+      return next;
+    }),
+  setPaperSize: (paperSize) =>
+    set((state) => {
+      const next = { paperSize };
+      queueMicrotask(() => savePreferences({ ...state, ...next }));
+      return next;
+    }),
+  setOrientation: (orientation) =>
+    set((state) => {
+      const next = { orientation };
+      queueMicrotask(() => savePreferences({ ...state, ...next }));
+      return next;
+    }),
+  setMargins: (margins) =>
+    set((state) => {
+      const next = { margins: { ...state.margins, ...margins } };
+      queueMicrotask(() => savePreferences({ ...state, ...next }));
+      return next;
+    }),
+  setStyles: (styles) =>
+    set((state) => {
+      const next = { styles: { ...state.styles, ...styles } };
+      queueMicrotask(() => savePreferences({ ...state, ...next }));
+      return next;
+    }),
+  resetPageSettings: () =>
+    set(() => {
+      const next = {
+        paperSize: appConfig.document.defaults.paperSize,
+        orientation: appConfig.document.defaults.orientation,
+        margins: { ...appConfig.document.defaults.margins },
+      };
+      queueMicrotask(() => savePreferences({ ...get(), ...next }));
+      return next;
+    }),
+  resetStyles: () =>
+    set(() => {
+      const next = { styles: { ...appConfig.document.defaults.styles } };
+      queueMicrotask(() => savePreferences({ ...get(), ...next }));
+      return next;
+    }),
+}));
+
+let hydration: Promise<void> | undefined;
+export function hydrateDocumentStore(): Promise<void> {
+  if (hydration) return hydration;
+  const revision = useDocumentStore.getState().documentRevision;
+  hydration = (async () => {
+    try {
+      const saved = await loadSavedDocument();
+      const current = useDocumentStore.getState();
+      if (current.documentRevision !== revision) {
+        documentWriter.schedule(documentSnapshot(current));
+        return;
+      }
+      if (saved) {
+        useDocumentStore.setState(saved);
+      } else if (legacy.markdown !== undefined) {
+        await saveDocument(documentSnapshot(current));
+      }
+      if (!hasStoredPreferences) {
+        savePreferences(useDocumentStore.getState());
+        hasStoredPreferences = true;
+      }
+      try {
+        localStorage.removeItem(appConfig.storage.document);
+        setPersistenceError(null);
+      } catch (error) {
+        setPersistenceError(error);
+      }
+    } catch (error) {
+      setPersistenceError(error);
+    }
+  })();
+  return hydration;
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("pagehide", () => void documentWriter.flush());
+}
