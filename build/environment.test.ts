@@ -91,6 +91,17 @@ describe("public environment validation", () => {
     }
   });
 
+  it.each([
+    ["abc", "provide a numeric interval in milliseconds"],
+    ["1.5", "use a whole number of milliseconds"],
+    ["0", "use at least 1 millisecond"],
+    ["2147483648", "use at most 2147483647 milliseconds"],
+  ])("explains the failed interval constraint for %j", (value, message) => {
+    expect(() =>
+      parsePublicEnvironment({ ...valid, VITE_PREVIEW_UPDATE_INTERVAL_MS: value }),
+    ).toThrow(`VITE_PREVIEW_UPDATE_INTERVAL_MS: ${message}`);
+  });
+
   it("loads the selected mode and gives shell values priority", () => {
     const directory = mkdtempSync(path.join(tmpdir(), "taraxaco-env-"));
     vi.stubEnv("VITE_CONTACT_EMAIL", undefined);

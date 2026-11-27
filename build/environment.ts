@@ -2,33 +2,35 @@ import { loadEnv } from "vite";
 import { z } from "zod";
 import type { PublicEnvironment } from "../src/config/build-config.ts";
 
-const publicEnvironmentSchema = z.object({
-  VITE_CONTACT_EMAIL: z.string().trim().pipe(z.email()),
-  VITE_GITHUB_URL: z.string().trim().pipe(z.httpUrl()),
-  VITE_APP_DISPLAY_NAME: z.string().trim().min(1),
-  VITE_COPYRIGHT_OWNER: z.string().trim().min(1),
-  VITE_PREVIEW_UPDATE_INTERVAL_MS: z
-    .string()
-    .trim()
-    .min(1)
-    .pipe(z.coerce.number<string>().int().min(1).max(2_147_483_647)),
-});
+function requiredString(description: string) {
+  const error = `provide ${description}`;
+  return z.string({ error }).trim().min(1, { error });
+}
 
-const requirements: Record<keyof typeof publicEnvironmentSchema.shape, string> = {
-  VITE_CONTACT_EMAIL: "provide a nonempty valid email address",
-  VITE_GITHUB_URL: "provide an absolute HTTP(S) URL",
-  VITE_APP_DISPLAY_NAME: "provide a nonempty app display name",
-  VITE_COPYRIGHT_OWNER: "provide a nonempty copyright owner",
-  VITE_PREVIEW_UPDATE_INTERVAL_MS: "provide an integer from 1 to 2147483647 milliseconds",
-};
+const publicEnvironmentSchema = z.object({
+  VITE_CONTACT_EMAIL: requiredString("an email address").pipe(
+    z.email({ error: "provide a valid email address" }),
+  ),
+  VITE_GITHUB_URL: requiredString("a repository URL").pipe(
+    z.httpUrl({ error: "provide an absolute HTTP(S) URL" }),
+  ),
+  VITE_APP_DISPLAY_NAME: requiredString("a nonempty app display name"),
+  VITE_COPYRIGHT_OWNER: requiredString("a nonempty copyright owner"),
+  VITE_PREVIEW_UPDATE_INTERVAL_MS: requiredString("a preview update interval in milliseconds").pipe(
+    z.coerce
+      .number<string>({ error: "provide a numeric interval in milliseconds" })
+      .int({ error: "use a whole number of milliseconds" })
+      .min(1, { error: "use at least 1 millisecond" })
+      .max(2_147_483_647, { error: "use at most 2147483647 milliseconds" }),
+  ),
+});
 
 export function parsePublicEnvironment(input: Record<string, unknown>): PublicEnvironment {
   const result = publicEnvironmentSchema.safeParse(input);
   if (!result.success) {
-    const problems = result.error.issues.map(({ path }) => {
-      const name = path[0] as keyof typeof requirements;
-      return `- ${name}: ${requirements[name]}`;
-    });
+    const problems = result.error.issues.map(
+      ({ path, message }) => `- ${path.join(".")}: ${message}`,
+    );
     throw new Error(
       `Invalid application environment:\n${problems.join("\n")}\nSet these values in your environment or .env file.`,
     );
