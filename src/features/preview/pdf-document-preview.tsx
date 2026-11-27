@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getDocument, GlobalWorkerOptions, type PDFDocumentLoadingTask } from "pdfjs-dist";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import type { DocumentStyles, PageMargins, PageOrientation, PaperSize } from "@/lib/document-store";
+import type { DocumentStyles, PageMargins, PageOrientation, PaperSize } from "@/lib/document-types";
 import { createDocumentPdfBlob } from "@/lib/pdf/download-document-pdf";
 import { getPaperDimensionsPx } from "@/lib/paper";
 

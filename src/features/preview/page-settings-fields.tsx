@@ -1,3 +1,4 @@
+import { appConfig } from "@/config/app-config";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -9,14 +10,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  DEFAULT_MARGINS,
-  DEFAULT_ORIENTATION,
-  DEFAULT_PAPER_SIZE,
-  useDocumentStore,
-  type PageOrientation,
-  type PaperSize,
-} from "@/lib/document-store";
+import { useDocumentStore } from "@/lib/document-store";
+import type { PageOrientation, PaperSize } from "@/lib/document-types";
 
 function parseMargin(value: string): number | null {
   const parsed = Number(value);
@@ -35,12 +30,12 @@ export function PageSettingsFields() {
   const setMargins = useDocumentStore((state) => state.setMargins);
   const resetPageSettings = useDocumentStore((state) => state.resetPageSettings);
   const pageIsDefault =
-    paperSize === DEFAULT_PAPER_SIZE &&
-    orientation === DEFAULT_ORIENTATION &&
-    margins.top === DEFAULT_MARGINS.top &&
-    margins.right === DEFAULT_MARGINS.right &&
-    margins.bottom === DEFAULT_MARGINS.bottom &&
-    margins.left === DEFAULT_MARGINS.left;
+    paperSize === appConfig.document.defaults.paperSize &&
+    orientation === appConfig.document.defaults.orientation &&
+    margins.top === appConfig.document.defaults.margins.top &&
+    margins.right === appConfig.document.defaults.margins.right &&
+    margins.bottom === appConfig.document.defaults.margins.bottom &&
+    margins.left === appConfig.document.defaults.margins.left;
 
   return (
     <>

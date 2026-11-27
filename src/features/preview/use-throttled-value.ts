@@ -1,16 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 
-export const PREVIEW_UPDATE_INTERVAL_MS = 400;
-
 export function useThrottledValue<T>(value: T, intervalMs: number): T {
   const [throttled, setThrottled] = useState(value);
   const latestRef = useRef(value);
   const timeoutRef = useRef<number | null>(null);
-  const lastEmitRef = useRef(Date.now());
-
-  latestRef.current = value;
+  const lastEmitRef = useRef(0);
 
   useEffect(() => {
+    lastEmitRef.current = Date.now();
     return () => {
       if (timeoutRef.current != null) {
         window.clearTimeout(timeoutRef.current);
@@ -20,6 +17,7 @@ export function useThrottledValue<T>(value: T, intervalMs: number): T {
   }, []);
 
   useEffect(() => {
+    latestRef.current = value;
     if (Object.is(value, throttled) || timeoutRef.current != null) {
       return;
     }

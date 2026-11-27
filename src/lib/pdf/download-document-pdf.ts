@@ -1,4 +1,4 @@
-import type { DocumentStyles, PageMargins, PageOrientation, PaperSize } from "@/lib/document-store";
+import type { DocumentStyles, PageMargins, PageOrientation, PaperSize } from "@/lib/document-types";
 import { createPdfBlob } from "@/lib/pdf/create-pdf-blob";
 import { markdownToPdfDefinition } from "@/lib/pdf/markdown-to-pdf-definition";
 import { getPdfFileBaseName } from "@/lib/pdf/pdf-file-name";

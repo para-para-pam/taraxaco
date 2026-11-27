@@ -1,4 +1,4 @@
-import type { DocumentFont } from "@/lib/document-store";
+import type { DocumentFont } from "@/lib/document-types";
 
 /** CSS line box as a multiple of font size. pdfmake scales its font box to match. */
 export const DOCUMENT_LINE_HEIGHT = 1.45;

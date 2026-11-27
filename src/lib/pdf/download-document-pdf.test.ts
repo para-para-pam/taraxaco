@@ -1,5 +1,5 @@
+import { appConfig } from "@/config/app-config";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_MARGINS, DEFAULT_STYLES } from "@/lib/document-store";
 
 vi.mock("@/lib/pdf/create-pdf-blob", () => ({
   createPdfBlob: vi.fn(async () => new Blob(["%PDF-1.4"], { type: "application/pdf" })),
@@ -19,8 +19,8 @@ describe("downloadDocumentPdf", () => {
         markdown: "   ",
         paperSize: "a4",
         orientation: "portrait",
-        margins: DEFAULT_MARGINS,
-        styles: DEFAULT_STYLES,
+        margins: appConfig.document.defaults.margins,
+        styles: appConfig.document.defaults.styles,
         fileName: "notes.md",
       }),
     ).rejects.toThrow(/empty/i);
@@ -41,8 +41,8 @@ describe("downloadDocumentPdf", () => {
       markdown: "# Hello",
       paperSize: "a4",
       orientation: "portrait",
-      margins: DEFAULT_MARGINS,
-      styles: DEFAULT_STYLES,
+      margins: appConfig.document.defaults.margins,
+      styles: appConfig.document.defaults.styles,
       fileName: "notes.md",
     });
 

@@ -1,12 +1,13 @@
+import { appConfig } from "@/config/app-config";
 import { describe, expect, it } from "vitest";
-import { DEFAULT_MARGINS, DEFAULT_STYLES } from "@/lib/document-store";
+
 import { markdownToPdfDefinition, mmToPt, pxToPt } from "./markdown-to-pdf-definition";
 
 const settings = {
   paperSize: "a4" as const,
   orientation: "portrait" as const,
-  margins: DEFAULT_MARGINS,
-  styles: DEFAULT_STYLES,
+  margins: appConfig.document.defaults.margins,
+  styles: appConfig.document.defaults.styles,
 };
 
 describe("markdownToPdfDefinition", () => {
@@ -26,7 +27,7 @@ describe("markdownToPdfDefinition", () => {
   it("scales extra blank lines with the paragraph font size", async () => {
     const definition = await markdownToPdfDefinition({
       ...settings,
-      styles: { ...DEFAULT_STYLES, paragraphSize: 20 },
+      styles: { ...appConfig.document.defaults.styles, paragraphSize: 20 },
       markdown: "First\n\n\nSecond",
     });
     expect(definition.content).toMatchObject([{}, { margin: [0, 21.75, 0, 9] }]);
@@ -196,7 +197,7 @@ A **bold** word and a [good](https://example.com) link.
       paperSize: "letter",
       orientation: "landscape",
       margins: { top: 10, right: 12, bottom: 14, left: 16 },
-      styles: { ...DEFAULT_STYLES, font: "sans" },
+      styles: { ...appConfig.document.defaults.styles, font: "sans" },
     });
 
     expect(definition.pageSize).toBe("LETTER");

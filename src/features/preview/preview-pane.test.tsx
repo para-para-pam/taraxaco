@@ -1,14 +1,9 @@
+import { appConfig } from "@/config/app-config";
 import { useEffect } from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  DEFAULT_MARGINS,
-  DEFAULT_ORIENTATION,
-  DEFAULT_PAPER_SIZE,
-  DEFAULT_STYLES,
-  useDocumentStore,
-} from "@/lib/document-store";
+import { useDocumentStore } from "@/lib/document-store";
 
 vi.mock("@/lib/pdf/download-document-pdf", () => ({
   downloadPdfBlob: vi.fn(),
@@ -60,10 +55,10 @@ describe("PreviewPane Download PDF", () => {
       hasDocument: false,
       fileName: null,
       markdown: "",
-      paperSize: DEFAULT_PAPER_SIZE,
-      orientation: DEFAULT_ORIENTATION,
-      margins: { ...DEFAULT_MARGINS },
-      styles: { ...DEFAULT_STYLES },
+      paperSize: appConfig.document.defaults.paperSize,
+      orientation: appConfig.document.defaults.orientation,
+      margins: { ...appConfig.document.defaults.margins },
+      styles: { ...appConfig.document.defaults.styles },
     });
   });
 

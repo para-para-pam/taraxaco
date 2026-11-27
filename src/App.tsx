@@ -1,3 +1,4 @@
+import { appConfig } from "@/config/app-config";
 import { useRef, useState } from "react";
 import { HeartIcon, MailIcon, MoonIcon, SunIcon } from "lucide-react";
 import { TaraxacoLogo } from "@/components/taraxaco-logo";
@@ -18,10 +19,7 @@ import { useHorizontalSwipe } from "@/lib/use-horizontal-swipe";
 import { GitHubMarkIcon } from "@/components/icons/GitHubMarkIcon";
 import { WorkspacePanes, type WorkspacePane } from "@/features/workspace/workspace-panes";
 
-const githubUrl = import.meta.env.VITE_GITHUB_URL ?? "https://github.com";
-const contactEmail = import.meta.env.VITE_CONTACT_EMAIL ?? "";
-
-const useWideLayout = createMediaQueryHook("(min-width: 64rem)");
+const useWideLayout = createMediaQueryHook(appConfig.workspace.desktopMediaQuery);
 const PANE_TABS = [
   { pane: "editor", label: "Markdown", controls: "editor-pane" },
   { pane: "preview", label: "Document", controls: "preview-pane" },
@@ -34,11 +32,7 @@ const PANE_TABS = [
 const headerLinkClassName =
   "text-muted-foreground hover:text-foreground inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:h-8 sm:px-2";
 
-type AppProps = {
-  currentYear: string;
-};
-
-export default function App({ currentYear }: AppProps) {
+export default function App() {
   const isWide = useWideLayout();
   const fileName = useDocumentStore((state) => state.fileName);
   const hasDocument = useDocumentStore((state) => state.hasDocument);
@@ -89,23 +83,20 @@ export default function App({ currentYear }: AppProps) {
               >
                 {hasDocument ? (fileName ?? "Untitled") : ""}
               </span>
-              <MobileDocumentMenu
-                onDocumentOpened={() => setPane("editor")}
-                currentYear={currentYear}
-                contactEmail={contactEmail}
-                githubUrl={githubUrl}
-              />
+              <MobileDocumentMenu onDocumentOpened={() => setPane("editor")} />
             </>
           )}
           <div className="hidden shrink-0 flex-nowrap items-center gap-0.5 sm:gap-2 lg:flex">
-            <a
-              href={contactEmail ? `mailto:${contactEmail}` : "mailto:"}
-              className={headerLinkClassName}
-            >
+            <a href={`mailto:${appConfig.env.contactEmail}`} className={headerLinkClassName}>
               <MailIcon aria-hidden="true" className="size-4 sm:size-3.5" />
               <span className="max-sm:sr-only">Contact</span>
             </a>
-            <a href={githubUrl} target="_blank" rel="noreferrer" className={headerLinkClassName}>
+            <a
+              href={appConfig.env.githubUrl}
+              target="_blank"
+              rel="noreferrer"
+              className={headerLinkClassName}
+            >
               <GitHubMarkIcon />
               <span className="max-sm:sr-only">GitHub</span>
               <span className="sr-only"> (opens in a new tab)</span>
@@ -191,7 +182,8 @@ export default function App({ currentYear }: AppProps) {
 
       <footer className="hidden shrink-0 flex-col gap-3 border-t border-border px-4 py-3 lg:flex lg:flex-row lg:items-center lg:gap-x-4 lg:py-2">
         <p className="text-xs leading-5 text-muted-foreground lg:shrink-0 lg:pr-6 lg:text-[0.8rem] lg:leading-none">
-          © {currentYear} Para Para Pam <span aria-hidden="true">·</span> <AppVersion />
+          © {appConfig.runtime.currentYear} {appConfig.app.copyrightOwner}{" "}
+          <span aria-hidden="true">·</span> <AppVersion />
         </p>
         <p className="text-xs leading-5 text-muted-foreground lg:min-w-0 lg:flex-1 lg:text-[0.8rem] lg:leading-none">
           Your data stays on this computer. Nothing is sent to a server.

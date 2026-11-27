@@ -22,7 +22,7 @@ describe("workspace tabs", () => {
     }));
     useDocumentStore.setState({ hasDocument: true, markdown: "# Existing", fileName: "notes.md" });
     const user = userEvent.setup();
-    render(<App currentYear="2026" />);
+    render(<App />);
     await user.click(screen.getByRole("tab", { name: "Preview" }));
     await user.click(screen.getByRole("button", { name: /^Menu$/ }));
     await user.click(await screen.findByRole("menuitem", { name: "New document" }));
@@ -37,7 +37,7 @@ describe("workspace tabs", () => {
       addEventListener() {},
       removeEventListener() {},
     }));
-    const { container } = render(<App currentYear="2026" />);
+    const { container } = render(<App />);
     const page = container.firstElementChild!;
     const previewTab = screen.getByRole("tab", { name: "Preview" });
     const editorTab = screen.getByRole("tab", { name: "Markdown" });
@@ -73,7 +73,7 @@ describe("workspace tabs", () => {
       removeEventListener() {},
     }));
     const user = userEvent.setup();
-    render(<App currentYear="2026" />);
+    render(<App />);
     const markdown = screen.getByRole("tab", { name: "Markdown" });
     const document = screen.getByRole("tab", { name: "Preview" });
     expect(markdown).toHaveAttribute("aria-selected", "true");

@@ -1,11 +1,10 @@
+import { appConfig } from "@/config/app-config";
 import { useEffect, useRef, type ReactNode } from "react";
 import type { GroupImperativeHandle, Layout } from "react-resizable-panels";
 import { cn } from "cn";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 
 export type WorkspacePane = "editor" | "preview";
-
-const DEFAULT_LAYOUT = { "markdown-panel": 50, "preview-panel": 50 };
 
 export function WorkspacePanes({
   isWide,
@@ -19,7 +18,7 @@ export function WorkspacePanes({
   preview: ReactNode;
 }) {
   const group = useRef<GroupImperativeHandle>(null);
-  const desktopLayout = useRef<Layout>(DEFAULT_LAYOUT);
+  const desktopLayout = useRef<Layout>({ ...appConfig.workspace.initialLayout });
 
   useEffect(() => {
     if (isWide) group.current?.setLayout(desktopLayout.current);
@@ -37,7 +36,7 @@ export function WorkspacePanes({
         orientation="horizontal"
         groupRef={group}
         disabled={!isWide}
-        defaultLayout={DEFAULT_LAYOUT}
+        defaultLayout={appConfig.workspace.initialLayout}
         resizeTargetMinimumSize={{ coarse: 44, fine: 12 }}
         onLayoutChanged={(layout, { isUserInteraction }) => {
           if (isWide && isUserInteraction) desktopLayout.current = layout;
@@ -45,8 +44,8 @@ export function WorkspacePanes({
       >
         <ResizablePanel
           id="markdown-panel"
-          defaultSize="50%"
-          minSize={isWide ? "256px" : "50%"}
+          defaultSize={`${appConfig.workspace.initialLayout["markdown-panel"]}%`}
+          minSize={isWide ? `${appConfig.workspace.markdownMinWidthPx}px` : "50%"}
           maxSize={isWide ? "100%" : "50%"}
           className="h-full min-h-0 min-w-0"
           style={{ overflow: "hidden" }}
@@ -61,8 +60,8 @@ export function WorkspacePanes({
         />
         <ResizablePanel
           id="preview-panel"
-          defaultSize="50%"
-          minSize={isWide ? "384px" : "50%"}
+          defaultSize={`${appConfig.workspace.initialLayout["preview-panel"]}%`}
+          minSize={isWide ? `${appConfig.workspace.previewMinWidthPx}px` : "50%"}
           maxSize={isWide ? "100%" : "50%"}
           className="h-full min-h-0 min-w-0"
           style={{ overflow: "hidden" }}

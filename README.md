@@ -71,6 +71,25 @@ pnpm install
 
 ### Development
 
+Copy `.env.example` to `.env` and set the required public values:
+
+```bash
+cp .env.example .env
+```
+
+- `VITE_CONTACT_EMAIL`: a valid contact email address.
+- `VITE_GITHUB_URL`: an absolute HTTP(S) repository URL.
+- `VITE_APP_DISPLAY_NAME`: a nonempty display name (for example, `Taraxaco`).
+- `VITE_COPYRIGHT_OWNER`: a nonempty copyright owner.
+- `VITE_PREVIEW_UPDATE_INTERVAL_MS`: an integer from 1 to 2147483647 milliseconds (example: `400`).
+
+Vite validates these values with Zod before starting development or bundling a build.
+Missing, blank, or invalid values stop the command with a list of fields to fix.
+Mode-specific files such as `.env.production` follow Vite's normal precedence;
+values supplied by the shell take priority. Restart Vite after changing environment values.
+All values are public and included in the application bundle. Never put secrets in them.
+Tests use the committed `.env.test` fixtures and do not require a personal `.env` file.
+
 ```bash
 pnpm dev
 ```

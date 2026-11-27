@@ -1,3 +1,4 @@
+import { appConfig } from "@/config/app-config";
 import { useSyncExternalStore } from "react";
 
 export type Theme = "dark" | "light";
@@ -24,7 +25,7 @@ function setAppTheme(theme?: Theme): void {
   const next = theme ?? (getSnapshot() === "dark" ? "light" : "dark");
   document.documentElement.classList.toggle("dark", next === "dark");
   try {
-    localStorage.setItem("taraxaco-theme", next);
+    localStorage.setItem(appConfig.storage.theme, next);
   } catch {
     // Keep theme switching available when storage is blocked or full.
   }

@@ -13,14 +13,7 @@ describe("mobile Markdown import", () => {
   it("opens a local file and announces success", async () => {
     const user = userEvent.setup();
     const onDocumentOpened = vi.fn();
-    render(
-      <MobileDocumentMenu
-        onDocumentOpened={onDocumentOpened}
-        currentYear="2026"
-        contactEmail=""
-        githubUrl="https://github.com"
-      />,
-    );
+    render(<MobileDocumentMenu onDocumentOpened={onDocumentOpened} />);
     const file = new File(["# Notes"], "notes.md", { type: "text/markdown" });
     Object.defineProperty(file, "text", { value: async () => "# Notes" });
     await user.upload(screen.getByLabelText("Open Markdown file"), file);
@@ -34,14 +27,7 @@ describe("mobile Markdown import", () => {
     const user = userEvent.setup({ applyAccept: false });
     const onDocumentOpened = vi.fn();
     useDocumentStore.setState({ hasDocument: true, markdown: "# Keep", fileName: "keep.md" });
-    render(
-      <MobileDocumentMenu
-        onDocumentOpened={onDocumentOpened}
-        currentYear="2026"
-        contactEmail=""
-        githubUrl="https://github.com"
-      />,
-    );
+    render(<MobileDocumentMenu onDocumentOpened={onDocumentOpened} />);
     await user.upload(screen.getByLabelText("Open Markdown file"), new File(["bad"], "bad.exe"));
     expect(await screen.findByRole("status")).toHaveTextContent("Choose a Markdown file");
     expect(useDocumentStore.getState().markdown).toBe("# Keep");

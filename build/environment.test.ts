@@ -1,0 +1,125 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { loadPublicEnvironment, parsePublicEnvironment } from "./environment.ts";
+
+const valid = {
+  VITE_APP_DISPLAY_NAME: "Taraxaco",
+  VITE_COPYRIGHT_OWNER: "Para Para Pam",
+  VITE_PREVIEW_UPDATE_INTERVAL_MS: "400",
+  VITE_CONTACT_EMAIL: "contact@example.com",
+  VITE_GITHUB_URL: "https://github.com/example/project",
+};
+
+afterEach(() => vi.unstubAllEnvs());
+
+describe("public environment validation", () => {
+  it("trims and selects only the declared public values", () => {
+    expect(
+      parsePublicEnvironment({
+        ...valid,
+        VITE_APP_DISPLAY_NAME: " Custom display name ",
+        VITE_COPYRIGHT_OWNER: " Custom owner ",
+        VITE_PREVIEW_UPDATE_INTERVAL_MS: " 750 ",
+        VITE_CONTACT_EMAIL: " contact@example.com ",
+        VITE_GITHUB_URL: " https://github.com/example/project ",
+        PRIVATE_KEY: "never expose this",
+        VITE_UNRELATED: "also omit this",
+      }),
+    ).toEqual({
+      appDisplayName: "Custom display name",
+      copyrightOwner: "Custom owner",
+      previewUpdateIntervalMs: 750,
+      contactEmail: valid.VITE_CONTACT_EMAIL,
+      githubUrl: valid.VITE_GITHUB_URL,
+    });
+  });
+
+  it.each([undefined, "", "  ", "invalid-private-value"])(
+    "rejects missing or invalid email %j",
+    (email) => {
+      expect(() => parsePublicEnvironment({ ...valid, VITE_CONTACT_EMAIL: email })).toThrow(
+        /VITE_CONTACT_EMAIL/,
+      );
+    },
+  );
+
+  it.each([
+    undefined,
+    "",
+    "  ",
+    "/relative",
+    "invalid-private-value",
+    "javascript:alert(1)",
+    "ftp://example.com",
+  ])("rejects missing or unsafe URL %j", (url) => {
+    expect(() => parsePublicEnvironment({ ...valid, VITE_GITHUB_URL: url })).toThrow(
+      /VITE_GITHUB_URL/,
+    );
+  });
+
+  it.each(["VITE_APP_DISPLAY_NAME", "VITE_COPYRIGHT_OWNER"])("requires nonempty %s", (name) => {
+    for (const value of [undefined, "", "   "]) {
+      expect(() => parsePublicEnvironment({ ...valid, [name]: value })).toThrow(name);
+    }
+  });
+
+  it.each([undefined, "", "  ", "abc", "0", "-1", "1.5", "Infinity", "2147483648"])(
+    "rejects invalid preview interval %j",
+    (value) => {
+      expect(() =>
+        parsePublicEnvironment({ ...valid, VITE_PREVIEW_UPDATE_INTERVAL_MS: value }),
+      ).toThrow(/VITE_PREVIEW_UPDATE_INTERVAL_MS/);
+    },
+  );
+
+  it("reports all invalid names without echoing supplied values", () => {
+    expect(() =>
+      parsePublicEnvironment({
+        VITE_CONTACT_EMAIL: "invalid-private-value",
+        VITE_GITHUB_URL: "invalid-private-url",
+      }),
+    ).toThrow(/VITE_CONTACT_EMAIL[\s\S]*VITE_GITHUB_URL/);
+    try {
+      parsePublicEnvironment({
+        VITE_CONTACT_EMAIL: "invalid-private-value",
+        VITE_GITHUB_URL: "invalid-private-url",
+      });
+    } catch (error) {
+      expect(String(error)).not.toContain("invalid-private");
+    }
+  });
+
+  it("loads the selected mode and gives shell values priority", () => {
+    const directory = mkdtempSync(path.join(tmpdir(), "taraxaco-env-"));
+    vi.stubEnv("VITE_CONTACT_EMAIL", undefined);
+    vi.stubEnv("VITE_GITHUB_URL", undefined);
+    vi.stubEnv("VITE_APP_DISPLAY_NAME", undefined);
+    vi.stubEnv("VITE_COPYRIGHT_OWNER", undefined);
+    vi.stubEnv("VITE_PREVIEW_UPDATE_INTERVAL_MS", undefined);
+    try {
+      writeFileSync(
+        path.join(directory, ".env"),
+        "VITE_CONTACT_EMAIL=base@example.com\nVITE_GITHUB_URL=https://example.com/base\nVITE_APP_DISPLAY_NAME=Base app\nVITE_COPYRIGHT_OWNER=Base owner\nVITE_PREVIEW_UPDATE_INTERVAL_MS=400\n",
+      );
+      writeFileSync(
+        path.join(directory, ".env.production"),
+        "VITE_CONTACT_EMAIL=production@example.com\nVITE_PREVIEW_UPDATE_INTERVAL_MS=800\n",
+      );
+      expect(loadPublicEnvironment("production", directory)).toEqual({
+        appDisplayName: "Base app",
+        copyrightOwner: "Base owner",
+        previewUpdateIntervalMs: 800,
+        contactEmail: "production@example.com",
+        githubUrl: "https://example.com/base",
+      });
+      vi.stubEnv("VITE_CONTACT_EMAIL", "shell@example.com");
+      expect(loadPublicEnvironment("production", directory).contactEmail).toBe("shell@example.com");
+      vi.stubEnv("VITE_CONTACT_EMAIL", "");
+      expect(() => loadPublicEnvironment("production", directory)).toThrow(/VITE_CONTACT_EMAIL/);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+});

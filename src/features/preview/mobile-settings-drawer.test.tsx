@@ -1,12 +1,16 @@
+import { appConfig } from "@/config/app-config";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useDocumentStore, DEFAULT_MARGINS, DEFAULT_STYLES } from "@/lib/document-store";
+import { useDocumentStore } from "@/lib/document-store";
 import { MobileSettingsDrawer } from "./mobile-settings-drawer";
 
 describe("mobile document settings", () => {
   beforeEach(() => {
-    useDocumentStore.setState({ margins: { ...DEFAULT_MARGINS }, styles: { ...DEFAULT_STYLES } });
+    useDocumentStore.setState({
+      margins: { ...appConfig.document.defaults.margins },
+      styles: { ...appConfig.document.defaults.styles },
+    });
   });
 
   it("edits Page and Styles in one drawer and restores focus when closed", async () => {

@@ -25,6 +25,31 @@ Feature-based organization. Extend the existing repository structure consistentl
 
 ## State and persistence
 
+### Application configuration
+
+Import `appConfig` from `@/config/app-config` for application metadata, public environment
+values, document defaults, preview/workspace settings, storage keys, and startup values.
+The object and its nested configuration groups are frozen and typed as readonly. Copy
+defaults before using them as mutable state or passing them to APIs that require mutable arrays.
+
+Static settings live in the dependency-free `app-constants` module, which build tooling
+can also import. Configuration does not depend on React, stores, or feature modules.
+Document types live in `lib/document-types`; rendering metrics, assets, conversion factors,
+labels, and implementation constants stay with their owning modules.
+
+Vite loads and validates the required display name, copyright owner, contact email, repository
+URL, and preview update interval using Zod before serving or bundling. The interval is converted
+to a positive integer in milliseconds within the browser timer range. It injects an explicitly selected public build object containing those
+values and the package version. Display metadata and the update interval remain available at
+`appConfig.app.name`, `appConfig.app.copyrightOwner`, and `appConfig.preview.updateIntervalMs`. Automatic environment exposure is disabled; application
+code consumes `appConfig.env`, rather than reading environment variables directly. Zod
+and Node build helpers are development-only and are not imported by application code.
+
+`appConfig.runtime.currentYear` is calculated when its browser module first runs. It stays
+stable across React renders and remounts until the page reloads (or development HMR reloads
+the module). The build never calculates this year. The pre-paint inline theme script receives
+the same configured storage key through Vite's HTML transform, preserving theme startup.
+
 - Keep editor state local to the application.
 - Use localStorage for lightweight preferences and small autosave data.
 - Consider IndexedDB for larger documents or multiple saved projects.

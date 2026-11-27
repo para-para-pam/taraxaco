@@ -1,3 +1,4 @@
+import { appConfig } from "@/config/app-config";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -9,7 +10,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { DEFAULT_STYLES, useDocumentStore, type DocumentFont } from "@/lib/document-store";
+import { useDocumentStore } from "@/lib/document-store";
+import type { DocumentFont } from "@/lib/document-types";
 
 function parseSize(value: string): number | null {
   const parsed = Number(value);
@@ -32,13 +34,13 @@ export function StyleSettingsFields() {
   const setStyles = useDocumentStore((state) => state.setStyles);
   const resetStyles = useDocumentStore((state) => state.resetStyles);
   const stylesAreDefault =
-    styles.background === DEFAULT_STYLES.background &&
-    styles.foreground === DEFAULT_STYLES.foreground &&
-    styles.font === DEFAULT_STYLES.font &&
-    styles.heading1Size === DEFAULT_STYLES.heading1Size &&
-    styles.heading2Size === DEFAULT_STYLES.heading2Size &&
-    styles.heading3Size === DEFAULT_STYLES.heading3Size &&
-    styles.paragraphSize === DEFAULT_STYLES.paragraphSize;
+    styles.background === appConfig.document.defaults.styles.background &&
+    styles.foreground === appConfig.document.defaults.styles.foreground &&
+    styles.font === appConfig.document.defaults.styles.font &&
+    styles.heading1Size === appConfig.document.defaults.styles.heading1Size &&
+    styles.heading2Size === appConfig.document.defaults.styles.heading2Size &&
+    styles.heading3Size === appConfig.document.defaults.styles.heading3Size &&
+    styles.paragraphSize === appConfig.document.defaults.styles.paragraphSize;
 
   return (
     <>

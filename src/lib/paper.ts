@@ -1,4 +1,4 @@
-import type { PageOrientation, PaperSize } from "@/lib/document-store";
+import type { PageOrientation, PaperSize } from "@/lib/document-types";
 
 export interface PaperDimensionsMm {
   widthMm: number;

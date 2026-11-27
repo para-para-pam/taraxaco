@@ -1,3 +1,4 @@
+import { appConfig } from "@/config/app-config";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { DownloadIcon, Loader2, Settings2Icon } from "lucide-react";
 import { createPortal } from "react-dom";
@@ -8,10 +9,7 @@ import { useDocumentStore } from "@/lib/document-store";
 import { downloadPdfBlob } from "@/lib/pdf/download-document-pdf";
 import { getPaperDimensionsPx } from "@/lib/paper";
 import { PdfDocumentPreview } from "@/features/preview/pdf-document-preview";
-import {
-  PREVIEW_UPDATE_INTERVAL_MS,
-  useThrottledValue,
-} from "@/features/preview/use-throttled-value";
+import { useThrottledValue } from "@/features/preview/use-throttled-value";
 import { usePreviewZoom } from "@/features/preview/use-preview-zoom";
 
 export function PreviewPane({
@@ -37,7 +35,7 @@ export function PreviewPane({
     () => ({ markdown, paperSize, orientation, margins, styles }),
     [markdown, paperSize, orientation, margins, styles],
   );
-  const throttledPreview = useThrottledValue(previewInput, PREVIEW_UPDATE_INTERVAL_MS);
+  const throttledPreview = useThrottledValue(previewInput, appConfig.preview.updateIntervalMs);
   const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
   const [contentHeightPx, setContentHeightPx] = useState(0);
   const [exportError, setExportError] = useState<string | null>(null);

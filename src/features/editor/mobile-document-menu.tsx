@@ -1,3 +1,4 @@
+import { appConfig } from "@/config/app-config";
 import { useState } from "react";
 import {
   MenuIcon,
@@ -31,17 +32,7 @@ import { useAppTheme } from "@/hooks/use-app-theme";
 import { MARKDOWN_ACCEPT } from "@/lib/read-markdown-file";
 import { useMarkdownImport } from "./use-markdown-import";
 
-export function MobileDocumentMenu({
-  onDocumentOpened,
-  currentYear,
-  contactEmail,
-  githubUrl,
-}: {
-  onDocumentOpened: () => void;
-  currentYear: string;
-  contactEmail: string;
-  githubUrl: string;
-}) {
+export function MobileDocumentMenu({ onDocumentOpened }: { onDocumentOpened: () => void }) {
   const [theme, setAppTheme] = useAppTheme();
   const [aboutOpen, setAboutOpen] = useState(false);
   const { fileInputRef, statusMessage, handleChooseFile, handleFileChange, handleNewDocument } =
@@ -78,16 +69,19 @@ export function MobileDocumentMenu({
               {theme === "dark" ? <SunIcon /> : <MoonIcon />}
               {theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
             </DropdownMenuItem>
-            <DropdownMenuLinkItem href={githubUrl} target="_blank" rel="noreferrer" closeOnClick>
+            <DropdownMenuLinkItem
+              href={appConfig.env.githubUrl}
+              target="_blank"
+              rel="noreferrer"
+              closeOnClick
+            >
               <GitHubMarkIcon />
               GitHub<span className="sr-only"> (opens in a new tab)</span>
             </DropdownMenuLinkItem>
-            {contactEmail && (
-              <DropdownMenuLinkItem href={`mailto:${contactEmail}`} closeOnClick>
-                <MailIcon />
-                Contact
-              </DropdownMenuLinkItem>
-            )}
+            <DropdownMenuLinkItem href={`mailto:${appConfig.env.contactEmail}`} closeOnClick>
+              <MailIcon />
+              Contact
+            </DropdownMenuLinkItem>
             <DropdownMenuItem onClick={() => setAboutOpen(true)}>
               <HeartIcon />
               About &amp; support
@@ -98,7 +92,7 @@ export function MobileDocumentMenu({
       <Dialog open={aboutOpen} onOpenChange={setAboutOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>About Taraxaco</DialogTitle>
+            <DialogTitle>About {appConfig.app.name}</DialogTitle>
             <DialogDescription>A free Markdown editor and PDF converter.</DialogDescription>
           </DialogHeader>
           <p className="text-sm">Your data stays on this computer. Nothing is sent to a server.</p>
@@ -108,19 +102,18 @@ export function MobileDocumentMenu({
           <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"
-              render={<a href={githubUrl} target="_blank" rel="noreferrer" />}
+              render={<a href={appConfig.env.githubUrl} target="_blank" rel="noreferrer" />}
             >
               GitHub<span className="sr-only"> (opens in a new tab)</span>
             </Button>
-            {contactEmail && (
-              <Button variant="outline" render={<a href={`mailto:${contactEmail}`} />}>
-                <MailIcon data-icon="inline-start" />
-                Contact
-              </Button>
-            )}
+            <Button variant="outline" render={<a href={`mailto:${appConfig.env.contactEmail}`} />}>
+              <MailIcon data-icon="inline-start" />
+              Contact
+            </Button>
           </div>
           <p className="text-xs text-muted-foreground">
-            © {currentYear} Para Para Pam <span aria-hidden="true">·</span> <AppVersion />
+            © {appConfig.runtime.currentYear} {appConfig.app.copyrightOwner}{" "}
+            <span aria-hidden="true">·</span> <AppVersion />
           </p>
         </DialogContent>
       </Dialog>

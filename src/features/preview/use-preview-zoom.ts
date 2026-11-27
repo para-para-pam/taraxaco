@@ -1,6 +1,7 @@
+import { appConfig } from "@/config/app-config";
 import { useEffect, useState } from "react";
 import { getPaperDimensionsPx } from "@/lib/paper";
-import type { PageOrientation, PaperSize } from "@/lib/document-store";
+import type { PageOrientation, PaperSize } from "@/lib/document-types";
 
 export type PreviewZoomMode = "fit" | 50 | 75 | 100 | 125 | 150;
 
@@ -37,7 +38,7 @@ export function usePreviewZoom(
   orientation: PageOrientation,
   scrollContainer: HTMLElement | null,
 ) {
-  const [zoomMode, setZoomMode] = useState<PreviewZoomMode>("fit");
+  const [zoomMode, setZoomMode] = useState<PreviewZoomMode>(appConfig.preview.initialZoomMode);
   const [containerWidth, setContainerWidth] = useState(0);
   const { widthPx: paperWidthPx } = getPaperDimensionsPx(paperSize, orientation);
 

@@ -1,3 +1,4 @@
+import { appConfig } from "@/config/app-config";
 import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 import { Settings2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -17,7 +18,7 @@ import { StyleSettingsFields } from "./style-settings-fields";
 import { PreviewZoomSelect } from "./preview-zoom-select";
 import type { PreviewZoomMode } from "./use-preview-zoom";
 
-const SNAP_POINTS = [0.65, 0.92];
+const drawerSnapPoints = [...appConfig.workspace.mobileDrawerSnapPoints];
 
 export function MobileSettingsDrawer({
   zoomMode,
@@ -27,16 +28,14 @@ export function MobileSettingsDrawer({
   onZoomChange: (value: PreviewZoomMode) => void;
 }) {
   return (
-    <Drawer showSwipeHandle snapPoints={SNAP_POINTS} defaultSnapPoint={0.65}>
+    <Drawer
+      showSwipeHandle
+      snapPoints={drawerSnapPoints}
+      defaultSnapPoint={appConfig.workspace.mobileDrawerDefaultSnapPoint}
+    >
       <DrawerPrimitive.VirtualKeyboardProvider>
         <DrawerTrigger
-          render={
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Document settings"
-            />
-          }
+          render={<Button variant="ghost" size="icon" aria-label="Document settings" />}
         >
           <Settings2Icon />
         </DrawerTrigger>
@@ -47,9 +46,7 @@ export function MobileSettingsDrawer({
           <DrawerHeader className="shrink-0">
             <div className="flex items-center justify-between gap-2">
               <DrawerTitle>Document settings</DrawerTitle>
-              <DrawerClose
-                render={<Button variant="default" className="min-w-20" />}
-              >
+              <DrawerClose render={<Button variant="default" className="min-w-20" />}>
                 Done
               </DrawerClose>
             </div>
@@ -59,9 +56,7 @@ export function MobileSettingsDrawer({
           </DrawerHeader>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <Field className="mb-4">
-              <FieldLabel htmlFor="mobile-preview-zoom">
-                Preview zoom
-              </FieldLabel>
+              <FieldLabel htmlFor="mobile-preview-zoom">Preview zoom</FieldLabel>
               <PreviewZoomSelect
                 id="mobile-preview-zoom"
                 value={zoomMode}

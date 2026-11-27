@@ -1,8 +1,9 @@
+import { appConfig } from "@/config/app-config";
 import { useEffect } from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_MARGINS, DEFAULT_STYLES, useDocumentStore } from "@/lib/document-store";
+import { useDocumentStore } from "@/lib/document-store";
 import App from "./App";
 
 // Keep the editor and app real; replace the expensive PDF rendering boundary.
@@ -55,14 +56,23 @@ describe("desktop settings inspector", () => {
       markdown: "# Notes",
       paperSize: "a4",
       orientation: "portrait",
-      margins: { ...DEFAULT_MARGINS },
-      styles: { ...DEFAULT_STYLES },
+      margins: { ...appConfig.document.defaults.margins },
+      styles: { ...appConfig.document.defaults.styles },
     });
   });
 
   it("opens without a modal, applies changes, and allows editing outside the inspector", async () => {
     const user = userEvent.setup();
-    render(<App currentYear="2026" />);
+    render(<App />);
+    expect(screen.getByRole("link", { name: "Contact" })).toHaveAttribute(
+      "href",
+      `mailto:${appConfig.env.contactEmail}`,
+    );
+    expect(screen.getByRole("link", { name: /GitHub/ })).toHaveAttribute(
+      "href",
+      appConfig.env.githubUrl,
+    );
+    expect(screen.getByText(`v${appConfig.app.version}`)).toBeInTheDocument();
     expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
     const preview = screen.getByRole("region", { name: "Document" });
     await user.click(within(preview).getByRole("button", { name: "Settings" }));
@@ -96,7 +106,7 @@ describe("desktop settings inspector", () => {
 
   it("supports keyboard entry, nested select dismissal, and focus restoration", async () => {
     const user = userEvent.setup();
-    render(<App currentYear="2026" />);
+    render(<App />);
     const page = screen.getByRole("button", { name: "Settings" });
     page.focus();
     await user.keyboard("{Enter}");
@@ -118,7 +128,7 @@ describe("desktop settings inspector", () => {
 
   it("keeps desktop selection across mobile without mounting duplicate forms", async () => {
     const user = userEvent.setup();
-    render(<App currentYear="2026" />);
+    render(<App />);
     await user.click(screen.getByRole("button", { name: "Settings" }));
     await user.click(
       within(screen.getByRole("complementary")).getByRole("tab", { name: "Styles" }),

@@ -12,7 +12,7 @@ import type {
   Table,
   TableCell,
 } from "mdast";
-import type { DocumentStyles, PageMargins, PageOrientation, PaperSize } from "@/lib/document-store";
+import type { DocumentStyles, PageMargins, PageOrientation, PaperSize } from "@/lib/document-types";
 import {
   BLOCKQUOTE_BORDER_PX,
   BLOCKQUOTE_PADDING_PX,

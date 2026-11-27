@@ -1,4 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
+import { createElement, Suspense } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useThrottledValue } from "./use-throttled-value";
 
@@ -15,6 +16,30 @@ describe("useThrottledValue", () => {
     const { result } = renderHook(() => useThrottledValue("hello", 400));
 
     expect(result.current).toBe("hello");
+  });
+
+  it("does not publish a value from a suspended render", () => {
+    const pending = new Promise<void>(() => {});
+    const { result, rerender } = renderHook(
+      ({ value, suspend }) => {
+        const throttled = useThrottledValue(value, 400);
+        if (suspend) throw pending;
+        return throttled;
+      },
+      {
+        initialProps: { value: "a", suspend: false },
+        wrapper: ({ children }) => createElement(Suspense, { fallback: null }, children),
+      },
+    );
+
+    rerender({ value: "b", suspend: false });
+    rerender({ value: "uncommitted", suspend: true });
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    rerender({ value: "b", suspend: false });
+
+    expect(result.current).toBe("b");
   });
 
   it("holds a change until the interval elapses", () => {

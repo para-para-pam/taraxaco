@@ -1,26 +1,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-export type PaperSize = "a4" | "letter";
-export type PageOrientation = "portrait" | "landscape";
-export type DocumentFont = "serif" | "sans" | "mono";
-
-export interface PageMargins {
-  top: number;
-  right: number;
-  bottom: number;
-  left: number;
-}
-
-export interface DocumentStyles {
-  background: string;
-  foreground: string;
-  font: DocumentFont;
-  heading1Size: number;
-  heading2Size: number;
-  heading3Size: number;
-  paragraphSize: number;
-}
+import { appConfig } from "@/config/app-config";
+import type { PaperSize, PageOrientation, PageMargins, DocumentStyles } from "./document-types";
 
 export interface DocumentState {
   hasDocument: boolean;
@@ -41,26 +23,6 @@ export interface DocumentState {
   resetStyles: () => void;
 }
 
-export const DEFAULT_PAPER_SIZE: PaperSize = "a4";
-export const DEFAULT_ORIENTATION: PageOrientation = "portrait";
-
-export const DEFAULT_MARGINS: PageMargins = {
-  top: 20,
-  right: 20,
-  bottom: 20,
-  left: 20,
-};
-
-export const DEFAULT_STYLES: DocumentStyles = {
-  background: "#ffffff",
-  foreground: "#000000",
-  font: "serif",
-  heading1Size: 32,
-  heading2Size: 24,
-  heading3Size: 18,
-  paragraphSize: 16,
-};
-
 const EMPTY_MARKDOWN = "";
 
 export const useDocumentStore = create<DocumentState>()(
@@ -69,10 +31,10 @@ export const useDocumentStore = create<DocumentState>()(
       hasDocument: false,
       fileName: null,
       markdown: EMPTY_MARKDOWN,
-      paperSize: DEFAULT_PAPER_SIZE,
-      orientation: DEFAULT_ORIENTATION,
-      margins: { ...DEFAULT_MARGINS },
-      styles: { ...DEFAULT_STYLES },
+      paperSize: appConfig.document.defaults.paperSize,
+      orientation: appConfig.document.defaults.orientation,
+      margins: { ...appConfig.document.defaults.margins },
+      styles: { ...appConfig.document.defaults.styles },
       openDocument: (markdown, fileName) =>
         set({
           hasDocument: true,
@@ -98,17 +60,17 @@ export const useDocumentStore = create<DocumentState>()(
         })),
       resetPageSettings: () =>
         set({
-          paperSize: DEFAULT_PAPER_SIZE,
-          orientation: DEFAULT_ORIENTATION,
-          margins: { ...DEFAULT_MARGINS },
+          paperSize: appConfig.document.defaults.paperSize,
+          orientation: appConfig.document.defaults.orientation,
+          margins: { ...appConfig.document.defaults.margins },
         }),
       resetStyles: () =>
         set({
-          styles: { ...DEFAULT_STYLES },
+          styles: { ...appConfig.document.defaults.styles },
         }),
     }),
     {
-      name: "taraxaco-document",
+      name: appConfig.storage.document,
       partialize: (state) => ({
         hasDocument: state.hasDocument,
         fileName: state.fileName,
