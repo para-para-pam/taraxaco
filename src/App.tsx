@@ -74,7 +74,7 @@ export default function App() {
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
       <div className="shrink-0 bg-background">
-        <header className="flex h-12 shrink-0 flex-nowrap items-center justify-between gap-2 border-b border-border px-3 sm:px-4 lg:h-header">
+        <header className="relative flex h-12 shrink-0 flex-nowrap items-center justify-between gap-2 border-b border-border px-3 sm:px-4 lg:h-header">
           <a
             href="/"
             aria-label="Taraxaco Markdown to PDF converter"

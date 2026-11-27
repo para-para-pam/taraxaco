@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import {
   getDocument,
@@ -80,27 +80,54 @@ export function PdfDocumentPreview({
   const pageHeightPx = preview?.pageHeightPx ?? requestedPageSize.heightPx;
   const pageCount = preview?.pdf.numPages ?? 0;
   const virtualScale = Math.max(displayScale, Number.EPSILON);
-  const host = hostRef.current;
-  const scrollMargin =
-    host && scrollElement
-      ? host.getBoundingClientRect().top -
+  const [geometry, setGeometry] = useState<{
+    scrollMargin: number;
+    width: number;
+    height: number;
+  } | null>(null);
+
+  useLayoutEffect(() => {
+    const host = hostRef.current;
+    if (!host || !scrollElement) return;
+
+    const measure = () => {
+      const scrollMargin =
+        host.getBoundingClientRect().top -
         scrollElement.getBoundingClientRect().top +
-        scrollElement.scrollTop
-      : 0;
+        scrollElement.scrollTop;
+      const width = scrollElement.clientWidth;
+      const height = scrollElement.clientHeight;
+      setGeometry((current) =>
+        current?.scrollMargin === scrollMargin &&
+        current.width === width &&
+        current.height === height
+          ? current
+          : { scrollMargin, width, height },
+      );
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(host);
+    observer.observe(scrollElement);
+    return () => observer.disconnect();
+  }, [scrollElement, virtualScale, pageHeightPx, pageCount, message]);
+
+  const scrollMargin = geometry?.scrollMargin ?? 0;
 
   const virtualizer = useVirtualizer({
     count: pageCount,
     getScrollElement: () => scrollElement,
     initialRect: {
-      width: scrollElement?.clientWidth ?? 0,
-      height: scrollElement?.clientHeight ?? 0,
+      width: geometry?.width ?? 0,
+      height: geometry?.height ?? 0,
     },
     estimateSize: () => pageHeightPx * virtualScale,
     getItemKey: (index) => index,
     gap: PAGE_GAP_PX * virtualScale,
     overscan: PAGE_OVERSCAN,
     scrollMargin,
-    enabled: pageCount > 0 && scrollElement !== null,
+    enabled: pageCount > 0 && scrollElement !== null && geometry !== null,
   });
   const virtualizerRef = useRef(virtualizer);
   virtualizerRef.current = virtualizer;

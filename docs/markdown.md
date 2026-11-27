@@ -11,6 +11,8 @@ The Markdown source pane uses CodeMirror 6 via `@uiw/react-codemirror` and `@cod
 - Support standard Markdown and GitHub Flavored Markdown (GFM).
 - Support headings, lists, tables, links, images, blockquotes, and code blocks.
 - Preserve document structure.
+- Resolve reference definitions throughout the parsed tree; the first definition for an identifier wins.
+- Share reference resolution and unique heading destinations between the PDF and accessible previews.
 - Keep normal paragraph spacing for the first blank line between blocks. Each additional blank line adds one paragraph-height line of space in the PDF preview and export, including within lists and blockquotes. Ignore leading/trailing blank lines and preserve code-block whitespace as written.
 - Handle malformed or incomplete Markdown gracefully.
 

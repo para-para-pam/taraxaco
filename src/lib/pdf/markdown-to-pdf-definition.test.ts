@@ -90,6 +90,46 @@ function expectLinesInOrder(renderedLines: string[], sourceLines: string[]) {
 }
 
 describe("markdownToPdfDefinition", () => {
+  it("generates a PDF when explicit heading suffixes collide with duplicate headings", async () => {
+    const { pdf, destroy } = await renderPdfPages("# Foo\n\n# Foo\n\n# Foo-1\n\n[jump](#foo-1-1)");
+    try {
+      expect((await pdf.getDestinations()).has("heading-foo-1-1")).toBe(true);
+      const annotations = await (await pdf.getPage(1)).getAnnotations();
+      expect(annotations.some((annotation) => annotation.dest === "heading-foo-1-1")).toBe(true);
+    } finally {
+      await destroy();
+    }
+  });
+
+  it.each([
+    "[Example][ref]\n\n> [ref]: https://example.com/first",
+    "[Example][ref]\n\n- [ref]: https://example.com/first",
+    "[Example][ref]\n\n[ref]: https://example.com/first\n\n[ref]: https://example.com/second",
+  ])("resolves the first reference definition anywhere in the document: %s", async (markdown) => {
+    const definition = await markdownToPdfDefinition({ ...settings, markdown });
+    expect(definition.content).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          text: expect.arrayContaining([
+            expect.objectContaining({ text: "Example", link: "https://example.com/first" }),
+          ]),
+        }),
+      ]),
+    );
+  });
+
+  it("renders reference images with the same local placeholder as direct images", async () => {
+    const definition = await markdownToPdfDefinition({
+      ...settings,
+      markdown: "![Alt][image]\n\n[image]: https://example.com/image.png",
+    });
+    expect(definition.content).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ image: expect.stringMatching(/^data:image\/png;base64,/) }),
+      ]),
+    );
+  });
+
   it.each([
     ["[Example][ref]", "ref"],
     ["[Example][]", "example"],

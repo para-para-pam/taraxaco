@@ -29,8 +29,25 @@ describe("mobile Markdown import", () => {
     useDocumentStore.setState({ hasDocument: true, markdown: "# Keep", fileName: "keep.md" });
     render(<MobileDocumentMenu onDocumentOpened={onDocumentOpened} />);
     await user.upload(screen.getByLabelText("Open Markdown file"), new File(["bad"], "bad.exe"));
-    expect(await screen.findByRole("status")).toHaveTextContent("Choose a Markdown file");
+    const error = await screen.findByRole("alert");
+    expect(error).toHaveTextContent("Choose a Markdown file");
+    expect(error).not.toHaveClass("sr-only");
     expect(useDocumentStore.getState().markdown).toBe("# Keep");
     expect(onDocumentOpened).not.toHaveBeenCalled();
+  });
+
+  it("shows a failed read visibly", async () => {
+    const user = userEvent.setup();
+    render(<MobileDocumentMenu onDocumentOpened={() => {}} />);
+    const file = new File(["body"], "notes.md", { type: "text/markdown" });
+    Object.defineProperty(file, "text", {
+      value: async () => {
+        throw new Error("Read failed");
+      },
+    });
+    await user.upload(screen.getByLabelText("Open Markdown file"), file);
+    const error = await screen.findByRole("alert");
+    expect(error).toHaveTextContent("could not be read");
+    expect(error).not.toHaveClass("sr-only");
   });
 });

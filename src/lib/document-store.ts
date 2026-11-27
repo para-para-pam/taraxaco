@@ -92,7 +92,7 @@ try {
   // Preference writes will report the storage error when needed.
 }
 
-function savePreferences(preferences: Preferences) {
+function savePreferences(preferences: Preferences): boolean {
   try {
     const stored: Preferences = {
       paperSize: preferences.paperSize,
@@ -101,8 +101,10 @@ function savePreferences(preferences: Preferences) {
       styles: preferences.styles,
     };
     localStorage.setItem(appConfig.storage.preferences, JSON.stringify(stored));
+    return true;
   } catch {
     setPersistenceError(new Error("Preferences could not be saved."));
+    return false;
   }
 }
 
@@ -212,7 +214,7 @@ export function hydrateDocumentStore(): Promise<void> {
         await saveDocument(documentSnapshot(current));
       }
       if (!hasStoredPreferences) {
-        savePreferences(useDocumentStore.getState());
+        if (!savePreferences(useDocumentStore.getState())) return;
         hasStoredPreferences = true;
       }
       try {

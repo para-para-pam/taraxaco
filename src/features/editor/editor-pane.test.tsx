@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useDocumentStore } from "@/lib/document-store";
@@ -27,6 +27,18 @@ vi.mock("./markdown-source-editor", () => ({
 import { EditorPane } from "./editor-pane";
 
 describe("EditorPane", () => {
+  it("shows an unsupported drop error without replacing the document", async () => {
+    useDocumentStore.setState({ hasDocument: true, markdown: "# Keep", fileName: "keep.md" });
+    const { container } = render(<EditorPane />);
+    fireEvent.drop(container.querySelector("section")!, {
+      dataTransfer: { files: [new File(["bad"], "bad.exe")] },
+    });
+    const error = await screen.findByRole("alert");
+    expect(error).toHaveTextContent("Choose a Markdown file");
+    expect(error).not.toHaveClass("sr-only");
+    expect(useDocumentStore.getState().markdown).toBe("# Keep");
+  });
+
   beforeEach(() => {
     localStorage.clear();
     useDocumentStore.setState({

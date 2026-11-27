@@ -22,13 +22,15 @@ export function createDebouncedWriter<T>(
     if (timer !== undefined) clearTimeout(timer);
     timer = undefined;
     if (pending === undefined) {
-      await writing;
+      await writing?.catch(() => undefined);
       return;
     }
 
     const value = pending;
     pending = undefined;
-    const currentWrite = (writing ?? Promise.resolve()).then(() => write(value));
+    const currentWrite = (writing ?? Promise.resolve())
+      .catch(() => undefined)
+      .then(() => write(value));
     writing = currentWrite;
     try {
       await currentWrite;

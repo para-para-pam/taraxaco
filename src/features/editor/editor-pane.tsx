@@ -7,6 +7,7 @@ import { MARKDOWN_ACCEPT } from "@/lib/read-markdown-file";
 import { downloadMarkdownSource } from "@/lib/download-markdown-source";
 
 import { useMarkdownImport } from "./use-markdown-import";
+import { ImportError } from "./import-error";
 
 const MarkdownSourceEditor = lazy(async () => {
   const module = await import("./markdown-source-editor");
@@ -23,6 +24,8 @@ export function EditorPane({ inert = false }: { inert?: boolean }) {
   const {
     fileInputRef,
     statusMessage,
+    errorMessage,
+    dismissError,
     importFile,
     handleNewDocument,
     handleChooseFile,
@@ -118,6 +121,8 @@ export function EditorPane({ inert = false }: { inert?: boolean }) {
         className="hidden"
         onChange={handleFileChange}
       />
+
+      {errorMessage ? <ImportError message={errorMessage} onDismiss={dismissError} /> : null}
 
       <div className="flex min-h-0 flex-1 flex-col p-2 lg:p-4">
         {hasDocument ? (

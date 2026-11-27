@@ -7,11 +7,13 @@ let latestImportRequest = 0;
 export function useMarkdownImport(onDocumentOpened?: () => void) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [statusMessage, setStatusMessage] = useState("");
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const openDocument = useDocumentStore((state) => state.openDocument);
   const newDocument = useDocumentStore((state) => state.newDocument);
 
   async function importFile(file: File | undefined) {
     if (!file) return;
+    setErrorMessage(null);
     const request = ++latestImportRequest;
     const startingRevision = useDocumentStore.getState().documentRevision;
     const result = await readMarkdownFile(file);
@@ -22,7 +24,8 @@ export function useMarkdownImport(onDocumentOpened?: () => void) {
       return;
     }
     if (!result.ok) {
-      setStatusMessage(result.error);
+      setStatusMessage("");
+      setErrorMessage(result.error);
       return;
     }
     openDocument(result.text, result.fileName);
@@ -31,6 +34,7 @@ export function useMarkdownImport(onDocumentOpened?: () => void) {
   }
 
   function handleNewDocument() {
+    setErrorMessage(null);
     newDocument();
     setStatusMessage("Started a new Markdown document.");
     onDocumentOpened?.();
@@ -48,6 +52,8 @@ export function useMarkdownImport(onDocumentOpened?: () => void) {
   return {
     fileInputRef,
     statusMessage,
+    errorMessage,
+    dismissError: () => setErrorMessage(null),
     importFile,
     handleNewDocument,
     handleChooseFile,

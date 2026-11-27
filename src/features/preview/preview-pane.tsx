@@ -195,7 +195,7 @@ export function PreviewPane({
               aria-live="polite"
               className="pointer-events-none absolute top-3 right-3 z-10 flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium shadow-md"
             >
-              <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+              <Loader2 className="size-3.5 motion-safe:animate-spin" aria-hidden="true" />
               Updating preview
             </div>
           ) : null}

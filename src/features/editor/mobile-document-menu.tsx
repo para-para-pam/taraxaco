@@ -34,6 +34,7 @@ import { MARKDOWN_ACCEPT } from "@/lib/read-markdown-file";
 import { useDocumentStore } from "@/lib/document-store";
 import { downloadMarkdownSource } from "@/lib/download-markdown-source";
 import { useMarkdownImport } from "./use-markdown-import";
+import { ImportError } from "./import-error";
 
 export function MobileDocumentMenu({ onDocumentOpened }: { onDocumentOpened: () => void }) {
   const [theme, setAppTheme] = useAppTheme();
@@ -41,8 +42,15 @@ export function MobileDocumentMenu({ onDocumentOpened }: { onDocumentOpened: () 
   const hasDocument = useDocumentStore((state) => state.hasDocument);
   const fileName = useDocumentStore((state) => state.fileName);
   const markdown = useDocumentStore((state) => state.markdown);
-  const { fileInputRef, statusMessage, handleChooseFile, handleFileChange, handleNewDocument } =
-    useMarkdownImport(onDocumentOpened);
+  const {
+    fileInputRef,
+    statusMessage,
+    errorMessage,
+    dismissError,
+    handleChooseFile,
+    handleFileChange,
+    handleNewDocument,
+  } = useMarkdownImport(onDocumentOpened);
   return (
     <>
       <input
@@ -130,6 +138,13 @@ export function MobileDocumentMenu({ onDocumentOpened }: { onDocumentOpened: () 
           </p>
         </DialogContent>
       </Dialog>
+      {errorMessage ? (
+        <ImportError
+          message={errorMessage}
+          onDismiss={dismissError}
+          className="absolute inset-x-0 top-full z-20"
+        />
+      ) : null}
       <div className="sr-only" role="status">
         {statusMessage}
       </div>

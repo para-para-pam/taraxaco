@@ -20,6 +20,7 @@ Use shadcn/ui components by default. Do not introduce a new design system or cha
 - Support drag-and-drop onto a clear drop target (typically the editor area).
 - Give visible feedback while dragging a valid file over the drop target.
 - Announce import success and failure in an accessible way.
+- Show dismissible import failures visibly as well as announcing them.
 - File import must remain usable with keyboard and assistive technology (picker path required even when drag-and-drop is available).
 
 ## Accessibility
@@ -29,6 +30,7 @@ Use shadcn/ui components by default. Do not introduce a new design system or cha
 - Provide accessible labels for controls.
 - Maintain sufficient color contrast.
 - Support reduced-motion preferences.
+- Provide a focusable semantic document preview that becomes visible while it or its links have keyboard focus.
 - Ensure responsive behavior across screen sizes.
 
 ## Visual design

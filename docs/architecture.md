@@ -55,6 +55,7 @@ the same configured storage key through Vite's HTML transform, preserving theme 
 - Consider IndexedDB for larger documents or multiple saved projects.
 - Never persist document content unnecessarily.
 - Handle unavailable storage and storage quota errors gracefully.
+- Keep queued autosaves independent of previous write failures. Preserve legacy recovery data until document and preference migration both succeed.
 - Do not assume browser storage is permanent.
 - Do not store sensitive information in URLs.
 - Users must always be able to export their Markdown source independently of local persistence.

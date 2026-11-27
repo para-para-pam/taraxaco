@@ -1,0 +1,60 @@
+import type { Definition, Heading, Nodes, PhrasingContent } from "mdast";
+
+/** Common document metadata for PDF destinations and the accessible preview. */
+export function getDocumentStructure(nodes: readonly Nodes[]) {
+  const definitions = new Map<string, Definition>();
+  const headingIds = new WeakMap<Heading, string>();
+  const headingDestinations = new Map<string, string>();
+  const usedSlugs = new Set<string>();
+
+  function visit(children: readonly Nodes[]) {
+    for (const node of children) {
+      if (node.type === "definition" && !definitions.has(node.identifier)) {
+        definitions.set(node.identifier, node);
+      }
+      if (node.type === "heading") {
+        const base = normalizeHeadingSlug(phrasingText(node.children)) || "section";
+        let slug = base;
+        let suffix = 1;
+        while (usedSlugs.has(slug)) slug = `${base}-${suffix++}`;
+        usedSlugs.add(slug);
+        const destination = `heading-${slug}`;
+        headingIds.set(node, destination);
+        headingDestinations.set(slug, destination);
+      }
+      if ("children" in node) visit(node.children);
+    }
+  }
+
+  visit(nodes);
+  return { definitions, headingIds, headingDestinations };
+}
+
+function normalizeHeadingSlug(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}_ -]/gu, "")
+    .trim()
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-");
+}
+
+function phrasingText(nodes: PhrasingContent[]): string {
+  return nodes
+    .map((node) => {
+      if (node.type === "text" || node.type === "inlineCode") return node.value;
+      if (node.type === "image" || node.type === "imageReference") return node.alt ?? "";
+      if (node.type === "break") return " ";
+      return "children" in node ? phrasingText(node.children) : "";
+    })
+    .join("");
+}
+
+export function headingDestination(url: string, destinations: Map<string, string>): string | null {
+  if (!url.startsWith("#") || url.startsWith("#//")) return null;
+  try {
+    return destinations.get(normalizeHeadingSlug(decodeURIComponent(url.slice(1)))) ?? null;
+  } catch {
+    return null;
+  }
+}

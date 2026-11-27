@@ -36,6 +36,7 @@ import {
 } from "@/lib/document-metrics";
 import { IMAGE_PLACEHOLDER_DATA_URL } from "@/lib/image-placeholder";
 import { parseMarkdown } from "@/lib/markdown/parse-markdown";
+import { getDocumentStructure, headingDestination } from "@/lib/markdown/document-structure";
 import { getPaperDimensionsMm, normalizePageMargins } from "@/lib/paper";
 
 export const PDF_FONT = {
@@ -95,7 +96,7 @@ export async function markdownToPdfDefinition(
   input: PdfDefinitionInput,
 ): Promise<TDocumentDefinitions> {
   const tree = parseMarkdown(input.markdown);
-  const { headingIds, headingDestinations } = createHeadingDestinations(tree.children);
+  const { definitions, headingIds, headingDestinations } = getDocumentStructure(tree.children);
   const { widthMm } = getPaperDimensionsMm(input.paperSize, input.orientation);
   const margins = normalizePageMargins(input.paperSize, input.orientation, input.margins);
   const ctx: RenderContext = {
@@ -107,11 +108,7 @@ export async function markdownToPdfDefinition(
     codeBackground: mixHex(input.styles.background, input.styles.foreground, 0.06),
     tableBorderColor: mixHex(input.styles.background, input.styles.foreground, 0.22),
     lineHeight: pdfLineHeight(input.styles.font),
-    definitions: new Map(
-      tree.children
-        .filter((node): node is Definition => node.type === "definition")
-        .map((definition) => [definition.identifier, definition]),
-    ),
+    definitions,
     headingIds,
     headingDestinations,
   };
@@ -576,6 +573,7 @@ async function phrasingNodeToContent(
     case "linkReference":
       return linkReferenceToContent(node, marks, ctx);
     case "image":
+    case "imageReference":
       return imageToContent();
     case "break":
       return "\n";
@@ -661,71 +659,6 @@ function markedText(value: string, marks: TextMarks): Content {
     linkToDestination: marks.linkToDestination,
     color: marks.color,
   };
-}
-
-function createHeadingDestinations(nodes: RootContent[]) {
-  const headingIds = new WeakMap<Heading, string>();
-  const headingDestinations = new Map<string, string>();
-  const slugCounts = new Map<string, number>();
-
-  function visit(children: RootContent[]) {
-    for (const node of children) {
-      if (node.type === "heading") {
-        const base = headingSlug(node);
-        const count = slugCounts.get(base) ?? 0;
-        slugCounts.set(base, count + 1);
-        const slug = count === 0 ? base : `${base}-${count}`;
-        const destination = `heading-${slug}`;
-        headingIds.set(node, destination);
-        headingDestinations.set(slug, destination);
-      }
-      if ("children" in node && Array.isArray(node.children)) {
-        visit(node.children as RootContent[]);
-      }
-    }
-  }
-
-  visit(nodes);
-  return { headingIds, headingDestinations };
-}
-
-function headingSlug(node: Heading): string {
-  const text = phrasingText(node.children);
-  const slug = text
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}_ -]/gu, "")
-    .trim()
-    .replace(/\s+/g, "-")
-    .replace(/-+/g, "-");
-  return slug || "section";
-}
-
-function phrasingText(nodes: PhrasingContent[]): string {
-  return nodes
-    .map((node) => {
-      if (node.type === "text" || node.type === "inlineCode") return node.value;
-      if (node.type === "image") return node.alt ?? "";
-      if (node.type === "break") return " ";
-      return "children" in node && Array.isArray(node.children)
-        ? phrasingText(node.children as PhrasingContent[])
-        : "";
-    })
-    .join("");
-}
-
-function headingDestination(url: string, destinations: Map<string, string>): string | null {
-  if (!url.startsWith("#") || url.startsWith("#//")) return null;
-  try {
-    const slug = decodeURIComponent(url.slice(1))
-      .toLowerCase()
-      .replace(/[^\p{L}\p{N}_ -]/gu, "")
-      .trim()
-      .replace(/\s+/g, "-")
-      .replace(/-+/g, "-");
-    return destinations.get(slug) ?? null;
-  } catch {
-    return null;
-  }
 }
 
 export function safePdfUrl(url: string): string | null {
