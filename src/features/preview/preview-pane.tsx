@@ -174,6 +174,8 @@ export function PreviewPane({
                   margins={throttledPreview.margins}
                   styles={throttledPreview.styles}
                   renderKey={throttledPreview}
+                  scrollElement={scrollEl}
+                  displayScale={scale}
                   emptyMessage={emptyMessage}
                   onPdfBlob={handlePdfBlob}
                   onUpdatingChange={handleUpdatingChange}
