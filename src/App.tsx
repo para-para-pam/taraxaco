@@ -5,7 +5,7 @@ import { TaraxacoLogo } from "@/components/taraxaco-logo";
 import { AppVersion } from "@/components/app-version";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useDocumentStore } from "@/lib/document-store";
+import { useDocumentPersistenceError, useDocumentStore } from "@/lib/document-store";
 import { MobileDocumentMenu } from "@/features/editor/mobile-document-menu";
 import { EditorPane } from "@/features/editor/editor-pane";
 import { PreviewPane } from "@/features/preview/preview-pane";
@@ -36,6 +36,7 @@ export default function App() {
   const isWide = useWideLayout();
   const fileName = useDocumentStore((state) => state.fileName);
   const hasDocument = useDocumentStore((state) => state.hasDocument);
+  const persistenceError = useDocumentPersistenceError();
   const [mobileActionsContainer, setMobileActionsContainer] = useState<HTMLDivElement | null>(null);
   const [theme, setAppTheme] = useAppTheme();
 
@@ -140,6 +141,12 @@ export default function App() {
           />
         </div>
       </main>
+
+      {persistenceError ? (
+        <p role="alert" className="border-t border-destructive/30 bg-destructive/5 px-4 py-2 text-sm text-destructive">
+          {persistenceError}
+        </p>
+      ) : null}
 
       {!isWide && (
         <div

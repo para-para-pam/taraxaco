@@ -12,11 +12,13 @@ vi.mock("@/lib/pdf/download-document-pdf", () => ({
 vi.mock("@/features/preview/pdf-document-preview", () => ({
   PdfDocumentPreview: function MockPdfDocumentPreview({
     markdown,
+    renderKey,
     onPdfBlob,
     onUpdatingChange,
   }: {
     markdown: string;
-    onPdfBlob: (blob: Blob | null) => void;
+    renderKey: object;
+    onPdfBlob: (blob: Blob | null, renderKey: object) => void;
     onUpdatingChange?: (updating: boolean) => void;
   }) {
     useEffect(() => {
@@ -24,9 +26,9 @@ vi.mock("@/features/preview/pdf-document-preview", () => ({
         markdown.trim() && !markdown.includes("NOTREADY")
           ? new Blob(["%PDF-1.4"], { type: "application/pdf" })
           : null;
-      onPdfBlob(blob);
+      onPdfBlob(blob, renderKey);
       onUpdatingChange?.(markdown.includes("UPDATING"));
-    }, [markdown, onPdfBlob, onUpdatingChange]);
+    }, [markdown, onPdfBlob, onUpdatingChange, renderKey]);
 
     return (
       <div data-preview-status={markdown.trim() ? "ready" : "idle"} data-testid="pdf-preview">

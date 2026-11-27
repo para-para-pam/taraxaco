@@ -2,6 +2,8 @@ import { useRef, useState, type ChangeEvent } from "react";
 import { useDocumentStore } from "@/lib/document-store";
 import { readMarkdownFile } from "@/lib/read-markdown-file";
 
+let latestImportRequest = 0;
+
 export function useMarkdownImport(onDocumentOpened?: () => void) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [statusMessage, setStatusMessage] = useState("");
@@ -10,7 +12,15 @@ export function useMarkdownImport(onDocumentOpened?: () => void) {
 
   async function importFile(file: File | undefined) {
     if (!file) return;
+    const request = ++latestImportRequest;
+    const startingRevision = useDocumentStore.getState().documentRevision;
     const result = await readMarkdownFile(file);
+    if (
+      request !== latestImportRequest ||
+      startingRevision !== useDocumentStore.getState().documentRevision
+    ) {
+      return;
+    }
     if (!result.ok) {
       setStatusMessage(result.error);
       return;

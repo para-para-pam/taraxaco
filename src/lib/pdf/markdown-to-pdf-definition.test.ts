@@ -1,5 +1,8 @@
 import { appConfig } from "@/config/app-config";
 import { describe, expect, it } from "vitest";
+import pdfMake from "pdfmake/build/pdfmake";
+import vfs from "pdfmake/build/vfs_fonts";
+import type { TDocumentDefinitions } from "pdfmake/interfaces";
 
 import { markdownToPdfDefinition, mmToPt, pxToPt } from "./markdown-to-pdf-definition";
 
@@ -10,7 +13,85 @@ const settings = {
   styles: appConfig.document.defaults.styles,
 };
 
+interface PdfMakeStream {
+  _pdfMakePages: Array<{
+    items: Array<{
+      type: string;
+      item: { inlines: Array<{ text: string }> };
+    }>;
+  }>;
+  resume(): void;
+}
+
+function remapFontsToRoboto(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(remapFontsToRoboto);
+  }
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, child]) => [
+        key,
+        key === "font" ? "Roboto" : remapFontsToRoboto(child),
+      ]),
+    );
+  }
+  return value;
+}
+
+async function renderPdfText(markdown: string): Promise<string[]> {
+  pdfMake.addVirtualFileSystem(vfs);
+  const definition = await markdownToPdfDefinition({ ...settings, markdown });
+  const pdfDefinition = remapFontsToRoboto({
+    ...definition,
+    defaultStyle: { ...definition.defaultStyle, font: "Roboto" },
+  }) as TDocumentDefinitions;
+  const stream = (await pdfMake.createPdf(pdfDefinition).getStream()) as unknown as PdfMakeStream;
+  const lines = stream._pdfMakePages.flatMap((page) =>
+    page.items
+      .filter((item) => item.type === "line")
+      .flatMap((item) => item.item.inlines.map((inline) => inline.text)),
+  );
+  stream.resume();
+  return lines;
+}
+
+function expectLinesInOrder(renderedLines: string[], sourceLines: string[]) {
+  const renderedText = renderedLines.join("");
+  let nextIndex = 0;
+  for (const line of sourceLines) {
+    const lineIndex = renderedText.indexOf(line, nextIndex);
+    expect(lineIndex, `Expected PDF text to contain ${line} in source order`).toBeGreaterThanOrEqual(
+      0,
+    );
+    nextIndex = lineIndex + line.length;
+  }
+}
+
 describe("markdownToPdfDefinition", () => {
+  it("keeps every line from a code block that spans pages", async () => {
+    const sourceLines = Array.from(
+      { length: 150 },
+      (_, index) => `code-line-${String(index).padStart(3, "0")}-end`,
+    );
+    const markdown = `\`\`\`text\n${sourceLines.join("\n")}\n\`\`\``;
+
+    const renderedLines = await renderPdfText(markdown);
+
+    expectLinesInOrder(renderedLines, sourceLines);
+  });
+
+  it("keeps every line from a list item that spans pages", async () => {
+    const sourceLines = Array.from(
+      { length: 150 },
+      (_, index) => `list-line-${String(index).padStart(3, "0")}-end`,
+    );
+    const markdown = `- ${sourceLines.join("  \n  ")}`;
+
+    const renderedLines = await renderPdfText(markdown);
+
+    expectLinesInOrder(renderedLines, sourceLines);
+  });
+
   it.each([
     ["First\n\nSecond", 0],
     ["First\n\n\nSecond", 17.4],

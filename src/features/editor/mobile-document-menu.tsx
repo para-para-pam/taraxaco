@@ -4,6 +4,7 @@ import {
   MenuIcon,
   FilePlusIcon,
   FolderOpenIcon,
+  DownloadIcon,
   HeartIcon,
   MailIcon,
   MoonIcon,
@@ -30,11 +31,16 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { MARKDOWN_ACCEPT } from "@/lib/read-markdown-file";
+import { useDocumentStore } from "@/lib/document-store";
+import { downloadMarkdownSource } from "@/lib/download-markdown-source";
 import { useMarkdownImport } from "./use-markdown-import";
 
 export function MobileDocumentMenu({ onDocumentOpened }: { onDocumentOpened: () => void }) {
   const [theme, setAppTheme] = useAppTheme();
   const [aboutOpen, setAboutOpen] = useState(false);
+  const hasDocument = useDocumentStore((state) => state.hasDocument);
+  const fileName = useDocumentStore((state) => state.fileName);
+  const markdown = useDocumentStore((state) => state.markdown);
   const { fileInputRef, statusMessage, handleChooseFile, handleFileChange, handleNewDocument } =
     useMarkdownImport(onDocumentOpened);
   return (
@@ -61,6 +67,13 @@ export function MobileDocumentMenu({ onDocumentOpened }: { onDocumentOpened: () 
             <DropdownMenuItem onClick={handleNewDocument}>
               <FilePlusIcon />
               New document
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={!hasDocument}
+              onClick={() => downloadMarkdownSource(markdown, fileName)}
+            >
+              <DownloadIcon />
+              Download Markdown
             </DropdownMenuItem>
           </DropdownMenuGroup>
           <DropdownMenuSeparator />

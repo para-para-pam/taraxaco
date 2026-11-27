@@ -1,9 +1,10 @@
 import { lazy, Suspense, useState } from "react";
-import { FilePlusIcon, FolderOpenIcon, UploadIcon } from "lucide-react";
+import { DownloadIcon, FilePlusIcon, FolderOpenIcon, UploadIcon } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { useDocumentStore } from "@/lib/document-store";
 import { MARKDOWN_ACCEPT } from "@/lib/read-markdown-file";
+import { downloadMarkdownSource } from "@/lib/download-markdown-source";
 
 import { useMarkdownImport } from "./use-markdown-import";
 
@@ -95,6 +96,16 @@ export function EditorPane({ inert = false }: { inert?: boolean }) {
             >
               <FilePlusIcon data-icon="inline-start" />
               New
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="max-lg:min-w-0 max-lg:flex-1"
+              onClick={() => downloadMarkdownSource(markdown, fileName)}
+            >
+              <DownloadIcon data-icon="inline-start" />
+              Download .md
             </Button>
           </div>
         ) : null}

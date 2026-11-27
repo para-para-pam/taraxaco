@@ -4,6 +4,7 @@ import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import type { DocumentStyles, PageMargins, PageOrientation, PaperSize } from "@/lib/document-types";
 import { createDocumentPdfBlob } from "@/lib/pdf/download-document-pdf";
 import { getPaperDimensionsPx } from "@/lib/paper";
+import { AccessibleDocumentPreview } from "./accessible-document-preview";
 
 GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
@@ -15,8 +16,9 @@ interface PdfDocumentPreviewProps {
   orientation: PageOrientation;
   margins: PageMargins;
   styles: DocumentStyles;
+  renderKey: object;
   emptyMessage: string;
-  onPdfBlob: (blob: Blob | null) => void;
+  onPdfBlob: (blob: Blob | null, renderKey: object) => void;
   onUpdatingChange: (updating: boolean) => void;
   onContentHeightChange: (heightPx: number) => void;
 }
@@ -27,6 +29,7 @@ export function PdfDocumentPreview({
   orientation,
   margins,
   styles,
+  renderKey,
   emptyMessage,
   onPdfBlob,
   onUpdatingChange,
@@ -57,7 +60,7 @@ export function PdfDocumentPreview({
 
       if (!markdown.trim()) {
         pageHost.replaceChildren();
-        onPdfBlob(null);
+        onPdfBlob(null, renderKey);
         onUpdatingChange(false);
         setIsError(false);
         setStatus("idle");
@@ -117,6 +120,7 @@ export function PdfDocumentPreview({
             scale: (pageWidth / unscaled.width) * pixelRatio,
           });
           const canvas = document.createElement("canvas");
+          canvas.setAttribute("aria-hidden", "true");
           canvas.className =
             "pdf-page mb-4 block bg-white shadow-md outline outline-[#e17100]/40 last:mb-0";
           canvas.width = Math.floor(viewport.width);
@@ -135,7 +139,7 @@ export function PdfDocumentPreview({
         }
 
         pageHost.replaceChildren(nextPages);
-        onPdfBlob(blob);
+        onPdfBlob(blob, renderKey);
         onUpdatingChange(false);
         setIsError(false);
         setStatus("ready");
@@ -150,7 +154,7 @@ export function PdfDocumentPreview({
         setIsError(true);
         setMessage(text);
         if (pageHost.childElementCount === 0) {
-          onPdfBlob(null);
+          onPdfBlob(null, renderKey);
           setStatus("error");
           onContentHeightChange(0);
           return;
@@ -175,6 +179,7 @@ export function PdfDocumentPreview({
     onUpdatingChange,
     orientation,
     paperSize,
+    renderKey,
     styles,
   ]);
 
@@ -192,7 +197,8 @@ export function PdfDocumentPreview({
           {message}
         </p>
       ) : null}
-      <div ref={hostRef} />
+      <div ref={hostRef} aria-hidden="true" />
+      {markdown.trim() ? <AccessibleDocumentPreview markdown={markdown} /> : null}
     </div>
   );
 }

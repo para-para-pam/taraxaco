@@ -11,11 +11,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useDocumentStore } from "@/lib/document-store";
-import type { PageOrientation, PaperSize } from "@/lib/document-types";
+import type { PageMargins, PageOrientation, PaperSize } from "@/lib/document-types";
+import { getPaperDimensionsMm, normalizePageMargins } from "@/lib/paper";
 
-function parseMargin(value: string): number | null {
+function parseMargin(value: string, maximum: number): number | null {
   const parsed = Number(value);
-  if (!Number.isFinite(parsed) || parsed < 0) {
+  if (!Number.isFinite(parsed) || parsed < 0 || parsed > maximum) {
     return null;
   }
   return parsed;
@@ -29,19 +30,28 @@ export function PageSettingsFields() {
   const setOrientation = useDocumentStore((state) => state.setOrientation);
   const setMargins = useDocumentStore((state) => state.setMargins);
   const resetPageSettings = useDocumentStore((state) => state.resetPageSettings);
+  const safeMargins = normalizePageMargins(paperSize, orientation, margins);
+  const paperDimensions = getPaperDimensionsMm(paperSize, orientation);
+  const maxMargin = (side: keyof PageMargins) => {
+    const isHorizontal = side === "left" || side === "right";
+    const dimension = isHorizontal ? paperDimensions.widthMm : paperDimensions.heightMm;
+    const oppositeSide =
+      side === "left" ? "right" : side === "right" ? "left" : side === "top" ? "bottom" : "top";
+    return Math.max(0, dimension - safeMargins[oppositeSide] - 1);
+  };
   const pageIsDefault =
     paperSize === appConfig.document.defaults.paperSize &&
     orientation === appConfig.document.defaults.orientation &&
-    margins.top === appConfig.document.defaults.margins.top &&
-    margins.right === appConfig.document.defaults.margins.right &&
-    margins.bottom === appConfig.document.defaults.margins.bottom &&
-    margins.left === appConfig.document.defaults.margins.left;
+    safeMargins.top === appConfig.document.defaults.margins.top &&
+    safeMargins.right === appConfig.document.defaults.margins.right &&
+    safeMargins.bottom === appConfig.document.defaults.margins.bottom &&
+    safeMargins.left === appConfig.document.defaults.margins.left;
 
   return (
     <>
       <FieldGroup>
         <Field>
-          <FieldLabel>Paper size</FieldLabel>
+          <FieldLabel id="paper-size-label">Paper size</FieldLabel>
           <Select
             value={paperSize}
             onValueChange={(value) => {
@@ -50,7 +60,7 @@ export function PageSettingsFields() {
               }
             }}
           >
-            <SelectTrigger className="w-full">
+            <SelectTrigger id="paper-size" aria-labelledby="paper-size-label" className="w-full">
               <SelectValue>
                 {(value: PaperSize | null) => (value === "letter" ? "Letter" : "A4")}
               </SelectValue>
@@ -65,7 +75,7 @@ export function PageSettingsFields() {
         </Field>
 
         <Field>
-          <FieldLabel>Orientation</FieldLabel>
+          <FieldLabel id="page-orientation-label">Orientation</FieldLabel>
           <Select
             value={orientation}
             onValueChange={(value) => {
@@ -74,7 +84,11 @@ export function PageSettingsFields() {
               }
             }}
           >
-            <SelectTrigger className="w-full">
+            <SelectTrigger
+              id="page-orientation"
+              aria-labelledby="page-orientation-label"
+              className="w-full"
+            >
               <SelectValue>
                 {(value: PageOrientation | null) =>
                   value === "landscape" ? "Landscape" : "Portrait"
@@ -106,11 +120,17 @@ export function PageSettingsFields() {
                 type="number"
                 min={0}
                 step={1}
-                value={margins[key]}
+                value={safeMargins[key]}
+                max={maxMargin(key)}
                 onChange={(event) => {
-                  const next = parseMargin(event.target.value);
+                  const next = parseMargin(event.target.value, maxMargin(key));
                   if (next !== null) {
-                    setMargins({ [key]: next });
+                    setMargins(
+                      normalizePageMargins(paperSize, orientation, {
+                        ...safeMargins,
+                        [key]: next,
+                      }),
+                    );
                   }
                 }}
               />

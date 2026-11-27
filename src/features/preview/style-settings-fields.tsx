@@ -1,4 +1,5 @@
 import { appConfig } from "@/config/app-config";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -30,6 +31,9 @@ function normalizeHex(value: string): string | null {
 }
 
 export function StyleSettingsFields() {
+  const [sizeDrafts, setSizeDrafts] = useState<
+    Partial<Record<"heading1Size" | "heading2Size" | "heading3Size" | "paragraphSize", string>>
+  >({});
   const styles = useDocumentStore((state) => state.styles);
   const setStyles = useDocumentStore((state) => state.setStyles);
   const resetStyles = useDocumentStore((state) => state.resetStyles);
@@ -114,7 +118,7 @@ export function StyleSettingsFields() {
         </Field>
 
         <Field>
-          <FieldLabel>Font</FieldLabel>
+          <FieldLabel id="document-font-label">Font</FieldLabel>
           <Select
             value={styles.font}
             onValueChange={(value) => {
@@ -123,7 +127,11 @@ export function StyleSettingsFields() {
               }
             }}
           >
-            <SelectTrigger className="w-full">
+            <SelectTrigger
+              id="document-font"
+              aria-labelledby="document-font-label"
+              className="w-full"
+            >
               <SelectValue>
                 {(value: DocumentFont | null) => {
                   if (value === "sans") return "Sans";
@@ -159,12 +167,26 @@ export function StyleSettingsFields() {
                 min={8}
                 max={96}
                 step={1}
-                value={styles[key]}
+                value={sizeDrafts[key] ?? String(styles[key])}
                 onChange={(event) => {
-                  const next = parseSize(event.target.value);
+                  const value = event.target.value;
+                  setSizeDrafts((current) => ({ ...current, [key]: value }));
+                  const next = parseSize(value);
                   if (next !== null) {
                     setStyles({ [key]: next });
                   }
+                }}
+                onBlur={(event) => {
+                  const value = event.target.value.trim();
+                  const parsed = value === "" ? null : Number(value);
+                  if (parsed !== null && Number.isFinite(parsed)) {
+                    setStyles({ [key]: Math.min(96, Math.max(8, parsed)) });
+                  }
+                  setSizeDrafts((current) => {
+                    const next = { ...current };
+                    delete next[key];
+                    return next;
+                  });
                 }}
               />
             </Field>

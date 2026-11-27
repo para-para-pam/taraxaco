@@ -40,9 +40,11 @@ export function PreviewPane({
   const [contentHeightPx, setContentHeightPx] = useState(0);
   const [exportError, setExportError] = useState<string | null>(null);
   const [pdfBlob, setPdfBlob] = useState<Blob | null>(null);
+  const [renderedInput, setRenderedInput] = useState<object | null>(null);
   const [isUpdating, setIsUpdating] = useState(false);
-  const handlePdfBlob = useCallback((blob: Blob | null) => {
+  const handlePdfBlob = useCallback((blob: Blob | null, renderKey: object) => {
     setPdfBlob(blob);
+    setRenderedInput(blob ? renderKey : null);
   }, []);
   const handleUpdatingChange = useCallback((updating: boolean) => {
     setIsUpdating(updating);
@@ -59,7 +61,12 @@ export function PreviewPane({
     ? "Start writing Markdown to see the preview."
     : "Open or create a Markdown file to preview the document.";
 
-  const canExport = hasDocument && markdown.trim().length > 0;
+  const isCurrentPdf =
+    pdfBlob !== null &&
+    renderedInput === previewInput &&
+    throttledPreview === previewInput &&
+    !isUpdating;
+  const canExport = hasDocument && markdown.trim().length > 0 && isCurrentPdf;
 
   const scaledWidth = paperWidthPx * scale;
   const scaledHeight = Math.max(contentHeightPx, paperHeightPx) * scale;
@@ -166,6 +173,7 @@ export function PreviewPane({
                   orientation={throttledPreview.orientation}
                   margins={throttledPreview.margins}
                   styles={throttledPreview.styles}
+                  renderKey={throttledPreview}
                   emptyMessage={emptyMessage}
                   onPdfBlob={handlePdfBlob}
                   onUpdatingChange={handleUpdatingChange}

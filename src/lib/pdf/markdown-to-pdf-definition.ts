@@ -35,7 +35,7 @@ import {
 } from "@/lib/document-metrics";
 import { IMAGE_PLACEHOLDER_DATA_URL } from "@/lib/image-placeholder";
 import { parseMarkdown } from "@/lib/markdown/parse-markdown";
-import { getPaperDimensionsMm } from "@/lib/paper";
+import { getPaperDimensionsMm, normalizePageMargins } from "@/lib/paper";
 
 export const PDF_FONT = {
   serif: "LiberationSerif",
@@ -91,10 +91,11 @@ export async function markdownToPdfDefinition(
 ): Promise<TDocumentDefinitions> {
   const tree = parseMarkdown(input.markdown);
   const { widthMm } = getPaperDimensionsMm(input.paperSize, input.orientation);
+  const margins = normalizePageMargins(input.paperSize, input.orientation, input.margins);
   const ctx: RenderContext = {
     foreground: input.styles.foreground,
     paragraphSizePx: input.styles.paragraphSize,
-    contentWidthPt: mmToPt(widthMm - input.margins.left - input.margins.right),
+    contentWidthPt: mmToPt(widthMm - margins.left - margins.right),
     ruleColor: mixHex(input.styles.background, input.styles.foreground, 0.28),
     quoteBorderColor: mixHex(input.styles.background, input.styles.foreground, 0.4),
     codeBackground: mixHex(input.styles.background, input.styles.foreground, 0.06),
@@ -116,10 +117,10 @@ export async function markdownToPdfDefinition(
     pageSize: input.paperSize === "letter" ? "LETTER" : "A4",
     pageOrientation: input.orientation,
     pageMargins: [
-      mmToPt(input.margins.left),
-      mmToPt(input.margins.top),
-      mmToPt(input.margins.right),
-      mmToPt(input.margins.bottom),
+      mmToPt(margins.left),
+      mmToPt(margins.top),
+      mmToPt(margins.right),
+      mmToPt(margins.bottom),
     ],
     defaultStyle: {
       font: PDF_FONT[input.styles.font],
@@ -404,10 +405,10 @@ async function listItemToContent(
   if (parts.length === 1) {
     const record = asRecord(parts[0]!);
     if (record) {
-      return { ...record, unbreakable: true } as Content;
+      return record as unknown as Content;
     }
   }
-  return { stack: parts, unbreakable: true };
+  return { stack: parts };
 }
 
 function listMarker(node: ListItem, list: List, index: number): string {
@@ -437,7 +438,7 @@ function prependMarker(content: Content, marker: string): Content {
   if (Array.isArray(record.text)) {
     return { ...record, text: [marker, ...record.text] } as Content;
   }
-  return { text: [marker, content] };
+  return { stack: [{ text: marker }, content] };
 }
 
 function codeToContent(node: Code, ctx: RenderContext): Content {
@@ -459,17 +460,24 @@ function codeToContent(node: Code, ctx: RenderContext): Content {
     },
     layout: boxLayout(ctx.codeBackground, CODE_PADDING_X_PX, CODE_PADDING_Y_PX, null),
     margin: [0, 0, 0, pxToPt(PARAGRAPH_GAP_PX)],
-    unbreakable: true,
   };
 }
 
 async function tableToContent(node: Table, ctx: RenderContext): Promise<Content> {
-  const body = await Promise.all(
-    node.children.map(async (row, rowIndex) =>
-      Promise.all(row.children.map((cell) => tableCellToContent(cell, rowIndex === 0, ctx))),
-    ),
-  );
   const columnCount = node.children[0]?.children.length ?? 1;
+  const body = await Promise.all(
+    node.children.map(async (row, rowIndex) => {
+      const cells = row.children.slice(0, columnCount);
+      return Promise.all(
+        Array.from({ length: columnCount }, async (_, cellIndex) => {
+          const cell = cells[cellIndex];
+          return cell
+            ? await tableCellToContent(cell, rowIndex === 0, ctx)
+            : ({ text: "" } satisfies Content);
+        }),
+      );
+    }),
+  );
 
   return {
     table: {
