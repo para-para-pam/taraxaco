@@ -1,5 +1,6 @@
 /** Public, serializable values supplied by Vite after validation. */
 export interface PublicEnvironment {
+  readonly bitcoinAddress: string;
   readonly contactEmail: string;
   readonly githubUrl: string;
   readonly appDisplayName: string;
@@ -8,6 +9,7 @@ export interface PublicEnvironment {
 }
 
 export interface AppBuildConfig {
+  readonly bitcoinQrCode: string;
   readonly version: string;
   readonly env: PublicEnvironment;
 }

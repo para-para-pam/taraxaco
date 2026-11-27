@@ -1,4 +1,5 @@
 import path from "node:path";
+import QRCode from "qrcode";
 import { readFileSync } from "node:fs";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import babel from "@rolldown/plugin-babel";
@@ -13,10 +14,14 @@ const { version } = JSON.parse(
 ) as { version: string };
 
 // https://vite.dev/config/
-export default defineConfig(({ mode }) => {
+export default defineConfig(async ({ mode }) => {
+  const env = loadPublicEnvironment(mode, import.meta.dirname);
   const buildConfig: AppBuildConfig = {
     version,
-    env: loadPublicEnvironment(mode, import.meta.dirname),
+    env,
+    bitcoinQrCode: env.bitcoinAddress
+      ? await QRCode.toDataURL(`bitcoin:${env.bitcoinAddress}`, { width: 256, margin: 4 })
+      : "",
   };
   return {
     envPrefix: [],
@@ -24,7 +29,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       {
         name: "app-theme-config",
-        transformIndexHtml(html) {
+        transformIndexHtml(html: string) {
           return html.replace("__THEME_STORAGE_KEY__", JSON.stringify(appConstants.storage.theme));
         },
       },

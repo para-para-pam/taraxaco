@@ -95,3 +95,11 @@ Follow the `vercel-react-best-practices` and `vercel-composition-patterns` skill
 - Avoid unnecessary parsing and rendering.
 - Handle large documents without freezing the editor.
 - Measure before introducing complex optimizations.
+
+### Bitcoin support
+
+The optional public `VITE_BITCOIN_ADDRESS` is selected into `appConfig.env.bitcoinAddress`.
+Vite generates its Bitcoin payment QR as a PNG data URL using the development-only `qrcode`
+package and exposes it at `appConfig.support.bitcoinQrCode`. The shared support dialog
+uses this embedded image, a wallet URI, and the Clipboard API without network calls.
+Leaving the address blank hides both support entry points.

@@ -33,6 +33,7 @@ describe("public environment validation", () => {
       previewUpdateIntervalMs: 750,
       contactEmail: valid.VITE_CONTACT_EMAIL,
       githubUrl: valid.VITE_GITHUB_URL,
+      bitcoinAddress: "",
     });
   });
 
@@ -124,6 +125,7 @@ describe("public environment validation", () => {
         previewUpdateIntervalMs: 800,
         contactEmail: "production@example.com",
         githubUrl: "https://example.com/base",
+        bitcoinAddress: "",
       });
       vi.stubEnv("VITE_CONTACT_EMAIL", "shell@example.com");
       expect(loadPublicEnvironment("production", directory).contactEmail).toBe("shell@example.com");
@@ -133,4 +135,13 @@ describe("public environment validation", () => {
       rmSync(directory, { recursive: true, force: true });
     }
   });
+});
+
+it("loads the public Bitcoin receiving address and trims surrounding whitespace", () => {
+  expect(
+    parsePublicEnvironment({
+      ...valid,
+      VITE_BITCOIN_ADDRESS: " bc1q3lvr3rm5y5wf5n26pam0ywpzxzx50r2snspqju ",
+    }),
+  ).toHaveProperty("bitcoinAddress", "bc1q3lvr3rm5y5wf5n26pam0ywpzxzx50r2snspqju");
 });

@@ -81,9 +81,14 @@ cp .env.example .env
 - `VITE_GITHUB_URL`: an absolute HTTP(S) repository URL.
 - `VITE_APP_DISPLAY_NAME`: a nonempty display name (for example, `Taraxaco`).
 - `VITE_COPYRIGHT_OWNER`: a nonempty copyright owner.
+- `VITE_BITCOIN_ADDRESS`: optional public BTC receiving address; blank or omitted hides Bitcoin support.
 - `VITE_PREVIEW_UPDATE_INTERVAL_MS`: an integer from 1 to 2147483647 milliseconds (example: `400`).
 
-Vite validates these values with Zod before starting development or bundling a build.
+Bitcoin support is available from the desktop footer and mobile About & support dialog.
+Its QR code is generated locally at build time; no wallet API or external QR service is used.
+Set the address in your deployment build environment too; the local `.env` is ignored by Git.
+
+Vite validates the required values with Zod before starting development or bundling a build.
 Missing, blank, or invalid values stop the command with a list of fields to fix.
 Mode-specific files such as `.env.production` follow Vite's normal precedence;
 values supplied by the shell take priority. Restart Vite after changing environment values.

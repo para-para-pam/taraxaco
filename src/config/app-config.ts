@@ -3,6 +3,7 @@ import { appConstants } from "./app-constants";
 /** One immutable configuration snapshot per module initialization / page load. */
 export const appConfig = Object.freeze({
   ...appConstants,
+  support: Object.freeze({ bitcoinQrCode: __APP_BUILD_CONFIG__.bitcoinQrCode }),
   app: Object.freeze({
     name: __APP_BUILD_CONFIG__.env.appDisplayName,
     copyrightOwner: __APP_BUILD_CONFIG__.env.copyrightOwner,

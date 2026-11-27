@@ -8,6 +8,7 @@ function requiredString(description: string) {
 }
 
 const publicEnvironmentSchema = z.object({
+  VITE_BITCOIN_ADDRESS: z.string().trim().default(""),
   VITE_CONTACT_EMAIL: requiredString("an email address").pipe(
     z.email({ error: "provide a valid email address" }),
   ),
@@ -36,6 +37,7 @@ export function parsePublicEnvironment(input: Record<string, unknown>): PublicEn
     );
   }
   return {
+    bitcoinAddress: result.data.VITE_BITCOIN_ADDRESS,
     contactEmail: result.data.VITE_CONTACT_EMAIL,
     githubUrl: result.data.VITE_GITHUB_URL,
     appDisplayName: result.data.VITE_APP_DISPLAY_NAME,

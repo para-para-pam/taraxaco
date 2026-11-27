@@ -96,3 +96,36 @@ describe("workspace tabs", () => {
     expect(markdown).toHaveAttribute("aria-selected", "true");
   });
 });
+
+describe("Bitcoin support", () => {
+  it("opens a local QR code, copies the receiving address, and restores focus on dismissal", async () => {
+    const user = userEvent.setup();
+    const writeText = vi.spyOn(navigator.clipboard, "writeText");
+    render(<App />);
+    const trigger = screen.getByRole("button", { name: "Support with Bitcoin" });
+    await user.click(trigger);
+    expect(screen.getByRole("img", { name: "Bitcoin donation QR code" })).toHaveAttribute(
+      "src",
+      expect.stringMatching(/^data:image\/png;base64,/),
+    );
+    expect(screen.getByRole("link", { name: "Open Bitcoin wallet" })).toHaveAttribute(
+      "href",
+      "bitcoin:bc1q3lvr3rm5y5wf5n26pam0ywpzxzx50r2snspqju",
+    );
+    await user.click(screen.getByRole("button", { name: "Copy address" }));
+    expect(writeText).toHaveBeenCalledWith("bc1q3lvr3rm5y5wf5n26pam0ywpzxzx50r2snspqju");
+    expect(screen.getByRole("status")).toHaveTextContent("Address copied");
+    await user.keyboard("{Escape}");
+    expect(trigger).toHaveFocus();
+  });
+
+  it("keeps the address available when clipboard access fails", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValueOnce(new Error("Denied"));
+    render(<App />);
+    await user.click(screen.getByRole("button", { name: "Support with Bitcoin" }));
+    await user.click(screen.getByRole("button", { name: "Copy address" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Select and copy the address manually");
+    expect(screen.getByText("bc1q3lvr3rm5y5wf5n26pam0ywpzxzx50r2snspqju")).toBeVisible();
+  });
+});

@@ -1,3 +1,4 @@
+import { BitcoinSupport } from "@/features/support/bitcoin-support";
 import { appConfig } from "@/config/app-config";
 import { useState } from "react";
 import {
@@ -120,14 +121,20 @@ export function MobileDocumentMenu({ onDocumentOpened }: { onDocumentOpened: () 
           <p className="text-sm text-muted-foreground">
             Support the project by sharing it, reporting issues, or contributing on GitHub.
           </p>
+          <BitcoinSupport />
           <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"
+              nativeButton={false}
               render={<a href={appConfig.env.githubUrl} target="_blank" rel="noreferrer" />}
             >
               GitHub<span className="sr-only"> (opens in a new tab)</span>
             </Button>
-            <Button variant="outline" render={<a href={`mailto:${appConfig.env.contactEmail}`} />}>
+            <Button
+              variant="outline"
+              nativeButton={false}
+              render={<a href={`mailto:${appConfig.env.contactEmail}`} />}
+            >
               <MailIcon data-icon="inline-start" />
               Contact
             </Button>

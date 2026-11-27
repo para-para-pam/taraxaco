@@ -1,6 +1,7 @@
+import { BitcoinSupport } from "@/features/support/bitcoin-support";
 import { appConfig } from "@/config/app-config";
 import { useEffect, useRef, useState } from "react";
-import { HeartIcon, MailIcon, MoonIcon, SunIcon } from "lucide-react";
+import { MailIcon, MoonIcon, SunIcon } from "lucide-react";
 import { TaraxacoLogo } from "@/components/taraxaco-logo";
 import { AppVersion } from "@/components/app-version";
 import { Button } from "@/components/ui/button";
@@ -205,10 +206,7 @@ export default function App() {
         <p className="text-xs leading-5 text-muted-foreground lg:min-w-0 lg:flex-1 lg:text-[0.8rem] lg:leading-none">
           Your data stays on this computer. Nothing is sent to a server.
         </p>
-        <Button type="button" variant="outline" size="lg" className="w-full lg:w-auto">
-          <HeartIcon data-icon="inline-start" />
-          Donate
-        </Button>
+        <BitcoinSupport />
       </footer>
     </div>
   );

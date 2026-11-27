@@ -51,3 +51,12 @@ describe("mobile Markdown import", () => {
     expect(error).not.toHaveClass("sr-only");
   });
 });
+
+it("offers Bitcoin support from About & support", async () => {
+  const user = userEvent.setup();
+  render(<MobileDocumentMenu onDocumentOpened={() => {}} />);
+  await user.click(screen.getByRole("button", { name: "Menu" }));
+  await user.click(await screen.findByRole("menuitem", { name: "About & support" }));
+  await user.click(await screen.findByRole("button", { name: "Support with Bitcoin" }));
+  expect(await screen.findByRole("dialog", { name: "Support with Bitcoin" })).toBeVisible();
+});
