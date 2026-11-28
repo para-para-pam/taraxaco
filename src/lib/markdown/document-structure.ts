@@ -1,4 +1,17 @@
-import type { Definition, Heading, Nodes, PhrasingContent } from "mdast";
+import type {
+  Definition,
+  FootnoteDefinition,
+  FootnoteReference,
+  Heading,
+  Nodes,
+  PhrasingContent,
+} from "mdast";
+
+export interface DocumentFootnote {
+  number: number;
+  definition: FootnoteDefinition;
+  references: FootnoteReference[];
+}
 
 /** Common document metadata for PDF destinations and the accessible preview. */
 export function getDocumentStructure(nodes: readonly Nodes[]) {
@@ -6,12 +19,18 @@ export function getDocumentStructure(nodes: readonly Nodes[]) {
   const headingIds = new WeakMap<Heading, string>();
   const headingDestinations = new Map<string, string>();
   const usedSlugs = new Set<string>();
+  const footnoteDefinitions = new Map<string, FootnoteDefinition>();
+  const references: FootnoteReference[] = [];
 
   function visit(children: readonly Nodes[]) {
     for (const node of children) {
       if (node.type === "definition" && !definitions.has(node.identifier)) {
         definitions.set(node.identifier, node);
       }
+      if (node.type === "footnoteDefinition" && !footnoteDefinitions.has(node.identifier)) {
+        footnoteDefinitions.set(node.identifier, node);
+      }
+      if (node.type === "footnoteReference") references.push(node);
       if (node.type === "heading") {
         const base = normalizeHeadingSlug(phrasingText(node.children)) || "section";
         let slug = base;
@@ -27,7 +46,23 @@ export function getDocumentStructure(nodes: readonly Nodes[]) {
   }
 
   visit(nodes);
-  return { definitions, headingIds, headingDestinations };
+  const footnotes = new Map<string, DocumentFootnote>();
+  const footnoteReferences = new WeakMap<
+    FootnoteReference,
+    { note: DocumentFootnote; occurrence: number }
+  >();
+  for (const reference of references) {
+    const definition = footnoteDefinitions.get(reference.identifier);
+    if (!definition) continue;
+    let note = footnotes.get(reference.identifier);
+    if (!note) {
+      note = { number: footnotes.size + 1, definition, references: [] };
+      footnotes.set(reference.identifier, note);
+    }
+    note.references.push(reference);
+    footnoteReferences.set(reference, { note, occurrence: note.references.length });
+  }
+  return { definitions, headingIds, headingDestinations, footnotes, footnoteReferences };
 }
 
 function normalizeHeadingSlug(value: string): string {

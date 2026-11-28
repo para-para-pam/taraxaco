@@ -1,8 +1,8 @@
 # Taraxaco demo document
 
-This file is a sample you can open in Taraxaco. It is written to exercise CommonMark and the GitHub Flavored Markdown extensions: headings, paragraphs, emphasis, links, images, lists, quotes, code, rules, tables, tasks, strikethrough, autolinks, and footnotes.
+This file is a sample you can open in Taraxaco. It is written to exercise CommonMark and the GitHub Flavored Markdown extensions: headings, paragraphs, emphasis, links, images, lists, quotes, code, rules, tables, tasks, strikethrough, autolinks, and footnotes.[^opening]
 
-The meadow behind the name is a dandelion field. The app keeps the writing on this machine. Nothing in these paragraphs is sent anywhere. You can change a word, wait for the preview to refresh, and download the same PDF you are looking at.
+The meadow behind the name is a dandelion field. The app keeps the writing on this machine. Nothing in these paragraphs is sent anywhere. You can change a word, wait for the preview to refresh, and download the same PDF you are looking at.[^local]
 
 A second paragraph sits here so a page has more than one block of body text. It talks about margins, type size, and the quiet pleasure of a line that breaks where you expect it to. The third sentence is long enough to wrap on A4 with the default measure, which is the point of including it.
 
@@ -179,3 +179,7 @@ A line with an inline tag such as <kbd>Ctrl</kbd> is HTML as well.
 The last section is ordinary prose again, so the sample does not end on a table. Taraxaco is a local Markdown editor. You write here, the pages are laid out in the browser, and the file you save is the file you already saw.
 
 Another paragraph closes the demo. It repeats no checklist. It only leaves a few more lines on the page so the final sheet is not a single orphaned heading, and so a reader who scrolls to the end still has a sentence to finish.
+
+[^opening]: This opening note should be numbered one throughout the document.
+
+[^local]: This second note should be numbered two; later notes continue with three and four.

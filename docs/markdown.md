@@ -15,6 +15,10 @@ The Markdown source pane uses CodeMirror 6 via `@uiw/react-codemirror` and `@cod
 - Share reference resolution and unique heading destinations between the PDF and accessible previews.
 - Keep normal paragraph spacing for the first blank line between blocks. Each additional blank line adds one paragraph-height line of space in the PDF preview and export, including within lists and blockquotes. Ignore leading/trailing blank lines and preserve code-block whitespace as written.
 - Handle malformed or incomplete Markdown gracefully.
+- Number footnotes across the entire document by first reference; never restart numbering on a new page. Resolve forward definitions and reuse the number for references to the same identifier. Render definitions as page-bottom notes in the PDF, with clickable numbered references. Repeat a note on each page that references it; continue oversized notes across pages without dropping content.
+- Expose footnotes as a semantic list with clickable numbered references in the accessible preview. Omit unreferenced definitions from the rendered document.
+- Preserve GFM table column alignment and normalize each row to the header's column count in both renderers.
+- Preserve the paragraph gap in loose lists. Task markers use the bundled Taraxaco Symbols font so checked and unchecked boxes survive PDF encoding.
 
 ## File import
 

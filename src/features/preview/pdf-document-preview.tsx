@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useVirtualizer } from "@tanstack/react-virtual";
+import { getPreviewPageRange } from "./pdf-preview-page-range";
 import {
   getDocument,
   GlobalWorkerOptions,
@@ -70,7 +70,45 @@ export function PdfDocumentPreview({
   const [isError, setIsError] = useState(false);
   const [displayedMarkdown, setDisplayedMarkdown] = useState<string | null>(null);
   const latestRenderKeyRef = useRef(renderKey);
-  latestRenderKeyRef.current = renderKey;
+  useLayoutEffect(() => {
+    latestRenderKeyRef.current = renderKey;
+  }, [renderKey]);
+  const [requestedInput, setRequestedInput] = useState<Pick<
+    PdfDocumentPreviewProps,
+    "renderKey" | "markdown" | "paperSize" | "orientation" | "margins" | "styles" | "emptyMessage"
+  > | null>(null);
+
+  // Reset request-dependent UI before committing children. Keep the previous
+  // PDF visible while its replacement is generated, but clear it for empty input.
+  if (
+    requestedInput?.renderKey !== renderKey ||
+    requestedInput.markdown !== markdown ||
+    requestedInput.paperSize !== paperSize ||
+    requestedInput.orientation !== orientation ||
+    requestedInput.margins !== margins ||
+    requestedInput.styles !== styles ||
+    requestedInput.emptyMessage !== emptyMessage
+  ) {
+    setRequestedInput({
+      renderKey,
+      markdown,
+      paperSize,
+      orientation,
+      margins,
+      styles,
+      emptyMessage,
+    });
+    setIsError(false);
+    if (markdown.trim()) {
+      setStatus("loading");
+      setMessage(preview ? null : "Rendering preview…");
+    } else {
+      setPreview(null);
+      setDisplayedMarkdown(null);
+      setStatus("idle");
+      setMessage(emptyMessage);
+    }
+  }
   const isCurrentRender = useCallback(
     (candidateRenderKey: object) => latestRenderKeyRef.current === candidateRenderKey,
     [],
@@ -82,6 +120,7 @@ export function PdfDocumentPreview({
   const virtualScale = Math.max(displayScale, Number.EPSILON);
   const [geometry, setGeometry] = useState<{
     scrollMargin: number;
+    scrollTop: number;
     width: number;
     height: number;
   } | null>(null);
@@ -95,14 +134,16 @@ export function PdfDocumentPreview({
         host.getBoundingClientRect().top -
         scrollElement.getBoundingClientRect().top +
         scrollElement.scrollTop;
+      const scrollTop = scrollElement.scrollTop;
       const width = scrollElement.clientWidth;
       const height = scrollElement.clientHeight;
       setGeometry((current) =>
         current?.scrollMargin === scrollMargin &&
+        current.scrollTop === scrollTop &&
         current.width === width &&
         current.height === height
           ? current
-          : { scrollMargin, width, height },
+          : { scrollMargin, scrollTop, width, height },
       );
     };
 
@@ -110,27 +151,40 @@ export function PdfDocumentPreview({
     const observer = new ResizeObserver(measure);
     observer.observe(host);
     observer.observe(scrollElement);
-    return () => observer.disconnect();
+    const onScroll = () => {
+      const scrollTop = scrollElement.scrollTop;
+      setGeometry((current) =>
+        current && current.scrollTop !== scrollTop ? { ...current, scrollTop } : current,
+      );
+    };
+    scrollElement.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      observer.disconnect();
+      scrollElement.removeEventListener("scroll", onScroll);
+    };
   }, [scrollElement, virtualScale, pageHeightPx, pageCount, message]);
 
   const scrollMargin = geometry?.scrollMargin ?? 0;
 
-  const virtualizer = useVirtualizer({
-    count: pageCount,
-    getScrollElement: () => scrollElement,
-    initialRect: {
-      width: geometry?.width ?? 0,
-      height: geometry?.height ?? 0,
-    },
-    estimateSize: () => pageHeightPx * virtualScale,
-    getItemKey: (index) => index,
-    gap: PAGE_GAP_PX * virtualScale,
-    overscan: PAGE_OVERSCAN,
-    scrollMargin,
-    enabled: pageCount > 0 && scrollElement !== null && geometry !== null,
+  // PDF pages have a uniform size, so the visible range needs no mutable
+  // virtualizer instance (which would be incompatible with React Compiler).
+  const pageStride = pageHeightPx + PAGE_GAP_PX;
+  const range = getPreviewPageRange(
+    pageCount,
+    pageHeightPx * virtualScale,
+    PAGE_GAP_PX * virtualScale,
+    (geometry?.scrollTop ?? 0) - scrollMargin,
+    geometry?.height ?? 0,
+    PAGE_OVERSCAN,
+  );
+  const visiblePageIndexes =
+    geometry && scrollElement
+      ? Array.from({ length: range.end - range.start }, (_, index) => range.start + index)
+      : [];
+  const visiblePageIndexesRef = useRef(visiblePageIndexes);
+  useLayoutEffect(() => {
+    visiblePageIndexesRef.current = visiblePageIndexes;
   });
-  const virtualizerRef = useRef(virtualizer);
-  virtualizerRef.current = virtualizer;
   const pendingRenderKeyRef = useRef<object | null>(null);
   const renderedPageNumbersRef = useRef(new Set<number>());
 
@@ -143,10 +197,10 @@ export function PdfDocumentPreview({
         return;
       }
       renderedPageNumbersRef.current.add(pageNumber);
-      const renderedPages = virtualizerRef.current.getVirtualItems();
+      const renderedPages = visiblePageIndexesRef.current;
       if (
         renderedPages.length === 0 ||
-        renderedPages.some((item) => !renderedPageNumbersRef.current.has(item.index + 1))
+        renderedPages.some((index) => !renderedPageNumbersRef.current.has(index + 1))
       ) {
         return;
       }
@@ -190,21 +244,13 @@ export function PdfDocumentPreview({
     pendingRenderKeyRef.current = markdown.trim() ? renderKey : null;
 
     if (!markdown.trim()) {
-      setPreview(null);
-      setDisplayedMarkdown(null);
       onContentHeightChange(0);
       onPdfBlob(null, renderKey);
       onUpdatingChange(false);
-      setIsError(false);
-      setStatus("idle");
-      setMessage(emptyMessage);
       return;
     }
 
     onUpdatingChange(true);
-    setIsError(false);
-    setStatus("loading");
-    setMessage(hasPreviewRef.current ? null : "Rendering preview…");
 
     async function loadPdf() {
       try {
@@ -224,7 +270,10 @@ export function PdfDocumentPreview({
           return;
         }
 
-        const nextLoadingTask = getDocument({ data, disableWorkerRendering: true });
+        const nextLoadingTask = getDocument({
+          data,
+          disableWorkerRendering: true,
+        });
         loadingTask = nextLoadingTask;
         const nextPdf = await nextLoadingTask.promise;
         if (cancelled) {
@@ -313,24 +362,24 @@ export function PdfDocumentPreview({
         className="relative"
         style={{
           width: pageWidthPx,
-          height: pageCount > 0 ? (virtualizer.getTotalSize() - scrollMargin) / virtualScale : 0,
+          height: pageCount > 0 ? pageCount * pageStride - PAGE_GAP_PX : 0,
         }}
       >
         {preview
-          ? virtualizer.getVirtualItems().map((item) => (
+          ? visiblePageIndexes.map((index) => (
               <div
-                key={item.key}
+                key={index}
                 className="absolute left-0"
                 style={{
                   top: 0,
                   width: pageWidthPx,
                   height: pageHeightPx,
-                  transform: `translateY(${(item.start - scrollMargin) / virtualScale}px)`,
+                  transform: `translateY(${index * pageStride}px)`,
                 }}
               >
                 <PdfPageCanvas
                   pdf={preview.pdf}
-                  pageNumber={item.index + 1}
+                  pageNumber={index + 1}
                   pageWidthPx={pageWidthPx}
                   pageHeightPx={pageHeightPx}
                   rasterScale={rasterScale}

@@ -25,3 +25,11 @@ PDF export is a first-class product feature. The on-screen preview and the downl
 - Validate output in supported browsers.
 
 Additional libraries for pagination and PDF export must be evaluated before introduction.
+
+## Footnote layout
+
+Documents with footnotes use an additional local layout pass. `pdf-footnotes.ts` isolates the adapter to pdfmake 0.3's measured output stream (`_pdfMakePages`). It checks the available element types and re-emits measured text, vectors, and local image placeholders as positioned PDF content. This preserves the selected fonts, wrapping, table borders, code whitespace, and links while allowing notes and body content to share a page without overlap. Keep the generated-PDF regression tests when upgrading pdfmake; the measured stream is an internal library interface.
+
+The body reserves a consistent note area across the document, sized from the notes and capped near half the usable page height. This conservative reservation can leave extra whitespace on pages with few or no notes. Oversized notes share the available area and continue on subsequent pages; new notes begin on their reference page alongside existing continuations. Notes use 85% of the body font size without extra navigation labels. Documents without footnotes retain the normal single-layout path.
+
+The measurement fonts are lazy-loaded inline from the existing bundled font files, without network requests. Checkbox glyphs are original MIT-licensed outlines in `TaraxacoSymbols-Regular.ttf`; regenerate them with `python3 scripts/generate-symbol-font.py`. No platform font is required.

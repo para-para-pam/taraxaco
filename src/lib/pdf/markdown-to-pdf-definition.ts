@@ -1,4 +1,4 @@
-import type { Content, TDocumentDefinitions } from "pdfmake/interfaces";
+import type { Content, ContentText, TDocumentDefinitions } from "pdfmake/interfaces";
 import type {
   Blockquote,
   Code,
@@ -38,6 +38,7 @@ import { IMAGE_PLACEHOLDER_DATA_URL } from "@/lib/image-placeholder";
 import { parseMarkdown } from "@/lib/markdown/parse-markdown";
 import { getDocumentStructure, headingDestination } from "@/lib/markdown/document-structure";
 import { getPaperDimensionsMm, normalizePageMargins } from "@/lib/paper";
+import { loadSymbolFont, SYMBOL_FONT } from "./pdf-symbol-font";
 
 export const PDF_FONT = {
   serif: "LiberationSerif",
@@ -90,14 +91,16 @@ interface RenderContext {
   definitions: Map<string, Definition>;
   headingIds: WeakMap<Heading, string>;
   headingDestinations: Map<string, string>;
+  footnoteReferences: ReturnType<typeof getDocumentStructure>["footnoteReferences"];
 }
 
 export async function markdownToPdfDefinition(
   input: PdfDefinitionInput,
 ): Promise<TDocumentDefinitions> {
   const tree = parseMarkdown(input.markdown);
-  const { definitions, headingIds, headingDestinations } = getDocumentStructure(tree.children);
-  const { widthMm } = getPaperDimensionsMm(input.paperSize, input.orientation);
+  const { definitions, headingIds, headingDestinations, footnotes, footnoteReferences } =
+    getDocumentStructure(tree.children);
+  const { widthMm, heightMm } = getPaperDimensionsMm(input.paperSize, input.orientation);
   const margins = normalizePageMargins(input.paperSize, input.orientation, input.margins);
   const ctx: RenderContext = {
     foreground: input.styles.foreground,
@@ -111,6 +114,7 @@ export async function markdownToPdfDefinition(
     definitions,
     headingIds,
     headingDestinations,
+    footnoteReferences,
   };
   const content = await blocksToContent(tree.children, ctx, false);
   const paragraphSize = pxToPt(input.styles.paragraphSize);
@@ -123,7 +127,7 @@ export async function markdownToPdfDefinition(
       number,
     ];
 
-  return {
+  const definition: TDocumentDefinitions = {
     pageSize: input.paperSize === "letter" ? "LETTER" : "A4",
     pageOrientation: input.orientation,
     pageMargins: [
@@ -184,6 +188,22 @@ export async function markdownToPdfDefinition(
     },
     content,
   };
+  if (footnotes.size === 0) return definition;
+  const notes = await Promise.all(
+    [...footnotes.values()].map(async (note) => ({
+      number: note.number,
+      content: await blocksToContent(note.definition.children, ctx, false),
+    })),
+  );
+  const { composeFootnotes } = await import("./pdf-footnotes");
+  return composeFootnotes(definition, notes, {
+    width: mmToPt(widthMm),
+    height: mmToPt(heightMm),
+    left: mmToPt(margins.left),
+    right: mmToPt(margins.right),
+    top: mmToPt(margins.top),
+    bottom: mmToPt(margins.bottom),
+  });
 }
 
 async function blocksToContent(
@@ -243,6 +263,7 @@ async function blockToContent(
         margin: [0, 0, 0, pxToPt(PARAGRAPH_GAP_PX)],
       };
     case "html":
+    case "footnoteDefinition":
       return null;
     default:
       if ("children" in node && Array.isArray(node.children)) {
@@ -295,6 +316,7 @@ function withBlankLineSpacing(
   previous: RootContent | ListItem | undefined,
   node: RootContent | ListItem,
   ctx: RenderContext,
+  inList = false,
 ): Content {
   const previousEnd = previous?.position?.end.line;
   const nextStart = node.position?.start.line;
@@ -328,6 +350,9 @@ function withBlankLineSpacing(
     margin = existing.length === 2 ? [at(0), at(1), at(0), at(1)] : [at(0), at(1), at(2), at(3)];
   }
   margin[1] += extraLines * pxToPt(ctx.paragraphSizePx * DOCUMENT_LINE_HEIGHT);
+  // Explicit line spacing in a list takes precedence over its loose-paragraph
+  // trailing gap, preserving the existing source-whitespace spacing contract.
+  if (inList && !headingLevel) margin[3] = 0;
   return { ...record, margin } as Content;
 }
 
@@ -368,6 +393,7 @@ async function listToContent(node: List, ctx: RenderContext, nested: boolean): P
         node.children[index - 1],
         item,
         ctx,
+        true,
       ),
     ),
   );
@@ -383,6 +409,7 @@ async function listItemToContent(
   index: number,
   ctx: RenderContext,
 ): Promise<Content> {
+  if (node.checked !== null && node.checked !== undefined) await loadSymbolFont();
   const marker = listMarker(node, list, index);
   const parts: Content[] = [];
   let marked = false;
@@ -391,7 +418,7 @@ async function listItemToContent(
     const rendered =
       child.type === "list"
         ? await listToContent(child, ctx, true)
-        : await blockToContent(child, ctx, true);
+        : await blockToContent(child, ctx, !list.spread && !node.spread);
     const previousNode = previous;
     previous = child;
     if (rendered == null) {
@@ -399,7 +426,7 @@ async function listItemToContent(
     }
     const blocks = Array.isArray(rendered) ? rendered : [rendered];
     if (blocks.length > 0) {
-      blocks[0] = withBlankLineSpacing(blocks[0]!, previousNode, child, ctx);
+      blocks[0] = withBlankLineSpacing(blocks[0]!, previousNode, child, ctx, true);
     }
     for (const block of blocks) {
       if (!marked) {
@@ -422,12 +449,12 @@ async function listItemToContent(
   return { stack: parts };
 }
 
-function listMarker(node: ListItem, list: List, index: number): string {
+function listMarker(node: ListItem, list: List, index: number): string | ContentText {
   if (node.checked === true) {
-    return "☑ ";
+    return { text: "☑ ", font: SYMBOL_FONT };
   }
   if (node.checked === false) {
-    return "☐ ";
+    return { text: "☐ ", font: SYMBOL_FONT };
   }
   if (list.ordered) {
     return `${(list.start ?? 1) + index}. `;
@@ -435,16 +462,19 @@ function listMarker(node: ListItem, list: List, index: number): string {
   return "• ";
 }
 
-function prependMarker(content: Content, marker: string): Content {
+function prependMarker(content: Content, marker: string | ContentText): Content {
   if (typeof content === "string") {
-    return marker + content;
+    return typeof marker === "string" ? marker + content : { text: [marker, content] };
   }
   const record = asRecord(content);
   if (!record) {
     return { text: [marker, content] };
   }
   if (typeof record.text === "string") {
-    return { ...record, text: marker + record.text } as Content;
+    return {
+      ...record,
+      text: typeof marker === "string" ? marker + record.text : [marker, record.text],
+    } as Content;
   }
   if (Array.isArray(record.text)) {
     return { ...record, text: [marker, ...record.text] } as Content;
@@ -483,8 +513,11 @@ async function tableToContent(node: Table, ctx: RenderContext): Promise<Content>
         Array.from({ length: columnCount }, async (_, cellIndex) => {
           const cell = cells[cellIndex];
           return cell
-            ? await tableCellToContent(cell, rowIndex === 0, ctx)
-            : ({ text: "" } satisfies Content);
+            ? {
+                ...(await tableCellToContent(cell, rowIndex === 0, ctx)),
+                alignment: node.align?.[cellIndex] ?? "left",
+              }
+            : ({ text: "", alignment: node.align?.[cellIndex] ?? "left" } satisfies Content);
         }),
       );
     }),
@@ -505,7 +538,7 @@ async function tableCellToContent(
   cell: TableCell,
   header: boolean,
   ctx: RenderContext,
-): Promise<Content> {
+): Promise<ContentText> {
   const text = await phrasingToContent(cell.children, header ? { bold: true } : {}, ctx);
   return { text };
 }
@@ -577,12 +610,19 @@ async function phrasingNodeToContent(
       return imageToContent();
     case "break":
       return "\n";
+    case "footnoteReference": {
+      const reference = ctx.footnoteReferences.get(node);
+      if (!reference) return null;
+      return {
+        text: String(reference.note.number),
+        linkToDestination: `footnote-target-${reference.note.number}-${reference.occurrence}`,
+        sup: true,
+        color: ctx.foreground,
+      };
+    }
     case "html":
       return null;
     default:
-      if ("children" in node && Array.isArray(node.children)) {
-        return phrasingToContent(node.children as PhrasingContent[], marks, ctx);
-      }
       return null;
   }
 }

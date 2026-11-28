@@ -50,6 +50,54 @@ describe("PdfDocumentPreview", () => {
     expect(mocks.getDocument).not.toHaveBeenCalled();
   });
 
+  it("clears a rendered PDF when input becomes empty and can render again", async () => {
+    const page = {
+      getViewport: ({ scale }: { scale: number }) => ({ width: 595 * scale, height: 842 * scale }),
+      render: vi.fn(() => ({ promise: Promise.resolve(), cancel: vi.fn() })),
+      cleanup: vi.fn(),
+    };
+    const destroy = vi.fn();
+    mocks.createDocumentPdfBlob.mockResolvedValue(new Blob(["pdf"]));
+    mocks.getDocument.mockReturnValue({
+      promise: Promise.resolve({ numPages: 1, getPage: async () => page }),
+      destroy,
+    });
+    const scrollElement = document.createElement("div");
+    Object.defineProperty(scrollElement, "clientHeight", { value: 900 });
+    const props = {
+      paperSize: "a4" as const,
+      orientation: "portrait" as const,
+      margins: { ...appConfig.document.defaults.margins },
+      styles: { ...appConfig.document.defaults.styles },
+      scrollElement,
+      displayScale: 1,
+      emptyMessage: "Empty",
+      onPdfBlob: vi.fn(),
+      onUpdatingChange: vi.fn(),
+      onContentHeightChange: vi.fn(),
+    };
+    const { container, rerender } = render(
+      <PdfDocumentPreview {...props} markdown="# Document" renderKey={{}} />,
+    );
+    await waitFor(() => expect(props.onUpdatingChange).toHaveBeenLastCalledWith(false));
+    expect(container.querySelector('canvas[data-active="true"]')).not.toBeNull();
+
+    const emptyKey = {};
+    rerender(<PdfDocumentPreview {...props} markdown="  " renderKey={emptyKey} />);
+    expect(screen.getByText("Empty")).toBeInTheDocument();
+    expect(container.querySelector("canvas")).toBeNull();
+    expect(container.firstChild).toHaveAttribute("data-preview-status", "idle");
+    expect(props.onPdfBlob).toHaveBeenLastCalledWith(null, emptyKey);
+    expect(props.onContentHeightChange).toHaveBeenLastCalledWith(0);
+    expect(destroy).toHaveBeenCalledTimes(1);
+
+    rerender(<PdfDocumentPreview {...props} markdown="# Again" renderKey={{}} />);
+    await waitFor(() =>
+      expect(container.firstChild).toHaveAttribute("data-preview-status", "ready"),
+    );
+    expect(container.querySelector('canvas[data-active="true"]')).not.toBeNull();
+  });
+
   it.each(["displayed", "in progress"])(
     "recovers a %s canvas lost during resizing",
     async (phase) => {
@@ -140,7 +188,7 @@ describe("PdfDocumentPreview", () => {
     };
     const pdf = {
       numPages: 100,
-      getPage: vi.fn(async () => page),
+      getPage: vi.fn(async (_pageNumber: number) => page),
     };
     mocks.createDocumentPdfBlob.mockResolvedValue(new Blob(["pdf"]));
     mocks.getDocument.mockReturnValue({
@@ -190,6 +238,13 @@ describe("PdfDocumentPreview", () => {
     expect(visiblePages.length).toBeLessThan(pdf.numPages);
     expect(visiblePages.length).toBeLessThanOrEqual(5);
     expect(activeCanvases[0].width).toBeLessThan(1800);
+
+    pdf.getPage.mockClear();
+    scrollElement.scrollTop = 50000;
+    fireEvent.scroll(scrollElement);
+    await waitFor(() => expect(pdf.getPage).toHaveBeenCalled());
+    expect(pdf.getPage.mock.calls.every(([pageNumber]) => pageNumber > 30)).toBe(true);
+    expect(document.querySelectorAll(".pdf-page-slot").length).toBeLessThanOrEqual(6);
   });
 
   it("keeps the current raster during pane resizing and renders only the settled scale", async () => {

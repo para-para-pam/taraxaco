@@ -1,0 +1,1206 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Taraxaco Markdown syntax test results</title>
+    <style>
+      body {
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        color: #17202a;
+        background: #fff;
+        margin: 32px auto;
+        max-width: 1500px;
+        padding: 0 20px;
+      }
+      h1 {
+        font-size: 26px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        margin: 24px 0;
+      }
+      th,
+      td {
+        padding: 10px;
+        text-align: left;
+        vertical-align: top;
+        border-bottom: 1px solid #ccd1d1;
+      }
+      thead {
+        background: #f2f4f4;
+      }
+      tbody th {
+        white-space: nowrap;
+      }
+      .green {
+        color: #176334;
+        font-weight: 700;
+      }
+      .red {
+        color: #a51c1c;
+        font-weight: 700;
+      }
+      .new {
+        font-weight: 700;
+      }
+      pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font-size: 12px;
+      }
+      summary {
+        cursor: pointer;
+      }
+      code {
+        overflow-wrap: anywhere;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #14171a;
+          color: #e8ecef;
+        }
+        thead {
+          background: #252b30;
+        }
+        th,
+        td {
+          border-color: #495057;
+        }
+        .green {
+          color: #83d6a1;
+        }
+        .red {
+          color: #ffa1a1;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Taraxaco Markdown syntax test results</h1>
+    <p>Syntax support checkpoint · 2026-11-28 17:26 EET</p>
+    <p>
+      <strong>Original syntax suite: 114 GREEN, 0 RED.</strong> The 16 previously failing cases now
+      pass. Four additional footnote layout regressions also pass: multiple long notes starting on
+      the same page, a new note starting alongside an older continuation, and continuous numbering
+      across pages, plus the real demo fixture with early and later notes. Dedicated total:
+      <strong>118 GREEN, 0 RED</strong>.
+    </p>
+    <p>
+      <strong>Full verification: pnpm check passed, all 260 tests passed.</strong> Type checking,
+      linting, and the production build passed. The build reports its bundle-size warning, including
+      the lazy-loaded footnote measurement/font chunk. Formatting and diff checks are recorded
+      separately in the delivery summary.
+    </p>
+    <p>
+      Measurement commands: <code>pnpm check</code> and
+      <code
+        >pnpm test:run src/lib/pdf/pdf-footnote-layout.test.ts --reporter=json
+        --outputFile=/tmp/taraxaco-demo-numbering-results.json</code
+      >.
+    </p>
+    <p>
+      Added page-bottom footnotes with first-use numbering, forward definitions, repeated
+      references, clickable numbered references, per-reference-page repetition, and continuation
+      without lost lines. Also added accessible footnote semantics, GFM table alignment/row
+      normalization, loose-list spacing, and bundled checkbox glyphs. Representative PDFs were
+      rendered and visually inspected.
+    </p>
+    <p>
+      Footnote tests now require numbered forward links without generated “Back” labels or return
+      links, matching the requested output. Page-bottom positioning, numbering, repeated references,
+      formatting, and continuation assertions remain covered. The PDF.js font-inspection harness
+      correction remains in place. <code>docs/demo.md</code> now includes two opening notes so its
+      first page has notes 1 and 2 and later notes continue with 3 and 4.
+    </p>
+    <p>
+      Footnote documents use an additional local layout pass and a consistent reserved note area,
+      which can leave extra whitespace on pages with few or no notes. The measured-stream adapter is
+      isolated and covered by generated-PDF regressions; retain those checks when upgrading pdfmake.
+      All processing stays in the browser.
+    </p>
+    <p>
+      Global numbering is covered by both a synthetic multi-page fixture (1, 2 then 3, 4, 5) and the
+      updated demo (1, 2 then 3, 4). The updated demo was imported into the running localhost
+      preview, and the actual PDF canvas was visually checked at both note areas. Both use
+      document-wide numbering. No reset was reproduced in the current local build.
+    </p>
+    <table>
+      <caption>
+        One row per expanded syntax test and additional regression. Before reflects the tests-only
+        checkpoint; NEW identifies additional regressions.
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Case ID</th>
+          <th scope="col">Syntax / behavior</th>
+          <th scope="col">Layer</th>
+          <th scope="col">Before</th>
+          <th scope="col">Now</th>
+          <th scope="col">Failure reason</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">PDF-A01</th>
+          <td>inline link with title</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-A02</th>
+          <td>full collapsed and shortcut references</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-A03</th>
+          <td>angle URL and email autolinks</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-A04</th>
+          <td>GFM URL www and email literals</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-A05</th>
+          <td>internal heading destination</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-A06</th>
+          <td>direct and reference image placeholders</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-B01</th>
+          <td>separate paragraphs</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-B02</th>
+          <td>soft break stays in one paragraph</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-B03</th>
+          <td>two-space hard break</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-B04</th>
+          <td>backslash hard break</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-B05</th>
+          <td>all thematic break delimiters</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-B06</th>
+          <td>nested blockquotes</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-C01</th>
+          <td>language fence preserves literal syntax and whitespace</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-C02</th>
+          <td>tilde fence</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-C03</th>
+          <td>indented code block</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-C04</th>
+          <td>unclosed code fence remains usable</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-D01</th>
+          <td>demo contains output from every section</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-F01</th>
+          <td>footnote numbering follows first use with forward definitions</td>
+          <td>PDF definition</td>
+          <td class="red">RED</td>
+          <td class="green">GREEN</td>
+          <td>
+            —
+            <details>
+              <summary>Previous failure</summary>
+              <pre>
+AssertionError: expected [] to deeply equal [ &#x27;1&#x27;, &#x27;2&#x27; ]</pre>
+            </details>
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-F02</th>
+          <td>repeated footnote reuses number and note</td>
+          <td>PDF definition</td>
+          <td class="red">RED</td>
+          <td class="green">GREEN</td>
+          <td>
+            —
+            <details>
+              <summary>Previous failure</summary>
+              <pre>
+AssertionError: expected [] to deeply equal [ &#x27;1&#x27;, &#x27;1&#x27; ]</pre>
+            </details>
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-F03</th>
+          <td>footnote definitions retain formatting</td>
+          <td>PDF definition</td>
+          <td class="red">RED</td>
+          <td class="green">GREEN</td>
+          <td>
+            —
+            <details>
+              <summary>Previous failure</summary>
+              <pre>AssertionError: expected [] to deeply equal [ &#x27;1&#x27; ]</pre>
+            </details>
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-F04</th>
+          <td>undefined footnote remains literal</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-H01</th>
+          <td>ATX heading level 1</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-H02</th>
+          <td>ATX heading level 2</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-H03</th>
+          <td>ATX heading level 3</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-H04</th>
+          <td>ATX heading level 4</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-H05</th>
+          <td>ATX heading level 5</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-H06</th>
+          <td>ATX heading level 6</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-H07</th>
+          <td>setext level one</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-H08</th>
+          <td>setext level two</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-I01</th>
+          <td>both emphasis delimiters</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-I02</th>
+          <td>both strong delimiters</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-I03</th>
+          <td>combined emphasis and strong</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-I04</th>
+          <td>GFM strikethrough</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-I05</th>
+          <td>code span containing a backtick</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-I06</th>
+          <td>escaped syntax remains literal</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-I07</th>
+          <td>entities and Unicode</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-L01</th>
+          <td>unordered - marker</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-L02</th>
+          <td>unordered + marker</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-L03</th>
+          <td>unordered * marker</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-L04</th>
+          <td>ordered list arbitrary start</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-L05</th>
+          <td>ordered parenthesis delimiter</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-L06</th>
+          <td>loose list paragraph spacing</td>
+          <td>PDF definition</td>
+          <td class="red">RED</td>
+          <td class="green">GREEN</td>
+          <td>
+            —
+            <details>
+              <summary>Previous failure</summary>
+              <pre>
+AssertionError: loose list paragraphs need a positive paragraph gap: expected false to be true // Object.is equality</pre>
+            </details>
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-L07</th>
+          <td>mixed nested lists</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-L08</th>
+          <td>continuation paragraph inside list item</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-L09</th>
+          <td>checked and unchecked task items</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-S01</th>
+          <td>HTML omitted with surrounding inline text retained</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-S02</th>
+          <td>dangerous links retain labels without actions</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-S03</th>
+          <td>incomplete inline Markdown stays readable</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-T01</th>
+          <td>table headers and column alignment</td>
+          <td>PDF definition</td>
+          <td class="red">RED</td>
+          <td class="green">GREEN</td>
+          <td>
+            —
+            <details>
+              <summary>Previous failure</summary>
+              <pre>
+AssertionError: expected [ &#x27;left&#x27;, &#x27;left&#x27;, &#x27;left&#x27; ] to deeply equal [ &#x27;left&#x27;, &#x27;center&#x27;, &#x27;right&#x27; ]</pre>
+            </details>
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-T02</th>
+          <td>table inline formatting and escaped pipe</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-T03</th>
+          <td>single-column table</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">PDF-T04</th>
+          <td>uneven table rows normalized to header width</td>
+          <td>PDF definition</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-A01</th>
+          <td>inline link with title</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-A02</th>
+          <td>full collapsed and shortcut references</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-A03</th>
+          <td>angle URL and email autolinks</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-A04</th>
+          <td>GFM URL www and email literals</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-A05</th>
+          <td>internal heading destination</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-A06</th>
+          <td>direct and reference image placeholders</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-B01</th>
+          <td>separate paragraphs</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-B02</th>
+          <td>soft break stays in one paragraph</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-B03</th>
+          <td>two-space hard break</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-B04</th>
+          <td>backslash hard break</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-B05</th>
+          <td>all thematic break delimiters</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-B06</th>
+          <td>nested blockquotes</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-C01</th>
+          <td>language fence preserves literal syntax and whitespace</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-C02</th>
+          <td>tilde fence</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-C03</th>
+          <td>indented code block</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-C04</th>
+          <td>unclosed code fence remains usable</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-D01</th>
+          <td>demo exposes content from every section to assistive technology</td>
+          <td>Accessible preview</td>
+          <td class="red">RED</td>
+          <td class="green">GREEN</td>
+          <td>
+            —
+            <details>
+              <summary>Previous failure</summary>
+              <pre>
+AssertionError: Dandelions are the namesake.: expected &#x27;Taraxaco demo documentThis file is a …&#x27; to contain &#x27;Dandelions are the namesake.&#x27;</pre>
+            </details>
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-F01</th>
+          <td>footnote numbering follows first use with forward definitions</td>
+          <td>Accessible preview</td>
+          <td class="red">RED</td>
+          <td class="green">GREEN</td>
+          <td>
+            —
+            <details>
+              <summary>Previous failure</summary>
+              <pre>
+AssertionError: expected [] to deeply equal [ &#x27;1&#x27;, &#x27;2&#x27; ]</pre>
+            </details>
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-F02</th>
+          <td>repeated footnote reuses number and note</td>
+          <td>Accessible preview</td>
+          <td class="red">RED</td>
+          <td class="green">GREEN</td>
+          <td>
+            —
+            <details>
+              <summary>Previous failure</summary>
+              <pre>
+AssertionError: expected [] to deeply equal [ &#x27;1&#x27;, &#x27;1&#x27; ]</pre>
+            </details>
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-F03</th>
+          <td>footnote definitions retain formatting</td>
+          <td>Accessible preview</td>
+          <td class="red">RED</td>
+          <td class="green">GREEN</td>
+          <td>
+            —
+            <details>
+              <summary>Previous failure</summary>
+              <pre>AssertionError: expected [] to deeply equal [ &#x27;1&#x27; ]</pre>
+            </details>
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-F04</th>
+          <td>undefined footnote remains literal</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-H01</th>
+          <td>ATX heading level 1</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-H02</th>
+          <td>ATX heading level 2</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-H03</th>
+          <td>ATX heading level 3</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-H04</th>
+          <td>ATX heading level 4</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-H05</th>
+          <td>ATX heading level 5</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-H06</th>
+          <td>ATX heading level 6</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-H07</th>
+          <td>setext level one</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-H08</th>
+          <td>setext level two</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-I01</th>
+          <td>both emphasis delimiters</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-I02</th>
+          <td>both strong delimiters</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-I03</th>
+          <td>combined emphasis and strong</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-I04</th>
+          <td>GFM strikethrough</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-I05</th>
+          <td>code span containing a backtick</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-I06</th>
+          <td>escaped syntax remains literal</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-I07</th>
+          <td>entities and Unicode</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-L01</th>
+          <td>unordered - marker</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-L02</th>
+          <td>unordered + marker</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-L03</th>
+          <td>unordered * marker</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-L04</th>
+          <td>ordered list arbitrary start</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-L05</th>
+          <td>ordered parenthesis delimiter</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-L06</th>
+          <td>loose list paragraph spacing</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-L07</th>
+          <td>mixed nested lists</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-L08</th>
+          <td>continuation paragraph inside list item</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-L09</th>
+          <td>checked and unchecked task items</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-S01</th>
+          <td>HTML omitted with surrounding inline text retained</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-S02</th>
+          <td>dangerous links retain labels without actions</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-S03</th>
+          <td>incomplete inline Markdown stays readable</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-T01</th>
+          <td>table headers and column alignment</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-T02</th>
+          <td>table inline formatting and escaped pipe</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-T03</th>
+          <td>single-column table</td>
+          <td>Accessible preview</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">A11Y-T04</th>
+          <td>uneven table rows normalized to header width</td>
+          <td>Accessible preview</td>
+          <td class="red">RED</td>
+          <td class="green">GREEN</td>
+          <td>
+            —
+            <details>
+              <summary>Previous failure</summary>
+              <pre>
+AssertionError: expected [ [ &#x27;A&#x27;, &#x27;B&#x27; ], [ &#x27;Short&#x27; ], …(1) ] to deeply equal [ [ &#x27;A&#x27;, &#x27;B&#x27; ], [ &#x27;Short&#x27;, &#x27;&#x27; ], …(1) ]</pre>
+            </details>
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">FILE-P01</th>
+          <td>base and GFM text survives real PDF generation</td>
+          <td>Generated PDF</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">FILE-P02</th>
+          <td>external email reference and heading links become PDF annotations</td>
+          <td>Generated PDF</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">FILE-P03</th>
+          <td>complete demo passes through the production blob entry point using local fonts</td>
+          <td>Generated PDF</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">FILE-P04</th>
+          <td>table center and right alignment survive PDF layout</td>
+          <td>Generated PDF</td>
+          <td class="red">RED</td>
+          <td class="green">GREEN</td>
+          <td>
+            —
+            <details>
+              <summary>Previous failure</summary>
+              <pre>
+AssertionError: centered B must move beyond the next column&#x27;s left edge: expected 160.381391 to be greater than 190.63139107611548</pre>
+            </details>
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">FILE-P05</th>
+          <td>footnote is linked at the reference page bottom without body overlap</td>
+          <td>Generated PDF</td>
+          <td class="red">RED</td>
+          <td class="green">GREEN</td>
+          <td>
+            —
+            <details>
+              <summary>Previous failure</summary>
+              <pre>
+AssertionError: note must sit in the bottom quarter of the page: expected 721.703727 to be less than 210.4725</pre>
+            </details>
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">FILE-P06</th>
+          <td>footnote reservation moves a near-boundary reference and its note together</td>
+          <td>Generated PDF</td>
+          <td class="red">RED</td>
+          <td class="green">GREEN</td>
+          <td>
+            —
+            <details>
+              <summary>Previous failure</summary>
+              <pre>
+AssertionError: reserved footnote area must end near the bottom margin: expected 504.503727 to be less than 80.69291338582678</pre>
+            </details>
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">FILE-P07</th>
+          <td>repeated references print the note once on each referencing page</td>
+          <td>Generated PDF</td>
+          <td class="red">RED</td>
+          <td class="green">GREEN</td>
+          <td>
+            —
+            <details>
+              <summary>Previous failure</summary>
+              <pre>
+AssertionError: shared note must appear once on each reference page: expected [] to have a length of 1 but got +0</pre>
+            </details>
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">FILE-P08</th>
+          <td>oversized footnote continues across pages without losing lines</td>
+          <td>Generated PDF</td>
+          <td class="red">RED</td>
+          <td class="green">GREEN</td>
+          <td>
+            —
+            <details>
+              <summary>Previous failure</summary>
+              <pre>
+AssertionError: long footnote must have reference and return links: expected 0 to be greater than or equal to 2</pre>
+            </details>
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">FILE-P09</th>
+          <td>task checkbox glyphs survive the bundled fonts</td>
+          <td>Generated PDF</td>
+          <td class="red">RED</td>
+          <td class="green">GREEN</td>
+          <td>
+            —
+            <details>
+              <summary>Previous failure</summary>
+              <pre>
+AssertionError: expected &#x27;\u0000 Done \u0000 Open&#x27; to contain &#x27;☑&#x27;</pre>
+            </details>
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">FILE-P10</th>
+          <td>entities and accented text survive PDF encoding</td>
+          <td>Generated PDF</td>
+          <td class="green">GREEN</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">LAYOUT-R01</th>
+          <td>starts multiple long footnotes on their shared reference page</td>
+          <td>Footnote layout regression</td>
+          <td class="new">NEW</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">LAYOUT-R02</th>
+          <td>starts a new reference-page note while an older note continues</td>
+          <td>Footnote layout regression</td>
+          <td class="new">NEW</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">LAYOUT-R03</th>
+          <td>
+            numbers distinct footnotes across the document rather than restarting on each page
+          </td>
+          <td>Footnote layout regression</td>
+          <td class="new">NEW</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <th scope="row">LAYOUT-R04</th>
+          <td>keeps the demo's first-page notes numbered 1–2 and later notes numbered 3–4</td>
+          <td>Footnote layout regression</td>
+          <td class="new">NEW</td>
+          <td class="green">GREEN</td>
+          <td>—</td>
+        </tr>
+      </tbody>
+    </table>
+  </body>
+</html>

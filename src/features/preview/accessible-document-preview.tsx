@@ -30,6 +30,19 @@ export function AccessibleDocumentPreview({ markdown }: { markdown: string }) {
       aria-label="Accessible document preview"
     >
       {tree.children.map((node, index) => renderBlock(node, context, `block-${index}`))}
+      {context.footnotes.size > 0 ? (
+        <section aria-label="Footnotes">
+          <ol>
+            {[...context.footnotes.values()].map((note) => (
+              <li key={note.number} id={`${idPrefix}-footnote-${note.number}`}>
+                {note.definition.children.map((node, index) =>
+                  renderBlock(node, context, `note-${note.number}-${index}`),
+                )}
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
     </article>
   );
 }
@@ -60,6 +73,7 @@ function renderBlock(node: RootContent | ListItem, context: RenderContext, key: 
       return <hr key={key} />;
     case "html":
     case "definition":
+    case "footnoteDefinition":
       return null;
     default:
       return null;
@@ -155,9 +169,9 @@ function renderTable(node: Table, context: RenderContext, key: string): ReactNod
       <tbody>
         {rows.map((row, rowIndex) => (
           <tr key={`${key}-row-${rowIndex}`}>
-            {row.children.map((cell, cellIndex) =>
+            {Array.from({ length: header?.children.length ?? 0 }, (_, cellIndex) =>
               renderTableCell(
-                cell,
+                row.children[cellIndex] ?? { type: "tableCell", children: [] },
                 false,
                 node.align?.[cellIndex] ?? null,
                 context,
@@ -228,6 +242,21 @@ function renderPhrasing(
         return renderImageReference(node, nodeKey);
       case "break":
         return <br key={nodeKey} />;
+      case "footnoteReference": {
+        const reference = context.footnoteReferences.get(node);
+        if (!reference) return null;
+        const { note, occurrence } = reference;
+        return (
+          <sup key={nodeKey}>
+            <a
+              id={`${context.idPrefix}-footnote-ref-${note.number}-${occurrence}`}
+              href={`#${context.idPrefix}-footnote-${note.number}`}
+            >
+              {note.number}
+            </a>
+          </sup>
+        );
+      }
       case "html":
         return null;
       default:
