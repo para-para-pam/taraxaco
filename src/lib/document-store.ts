@@ -16,6 +16,7 @@ export interface DocumentState {
   markdown: string;
   paperSize: PaperSize;
   orientation: PageOrientation;
+  startH2OnNewPage: boolean;
   margins: PageMargins;
   styles: DocumentStyles;
   openDocument: (markdown: string, fileName: string | null) => void;
@@ -23,13 +24,17 @@ export interface DocumentState {
   newDocument: () => void;
   setPaperSize: (paperSize: PaperSize) => void;
   setOrientation: (orientation: PageOrientation) => void;
+  setStartH2OnNewPage: (enabled: boolean) => void;
   setMargins: (margins: Partial<PageMargins>) => void;
   setStyles: (styles: Partial<DocumentStyles>) => void;
   resetPageSettings: () => void;
   resetStyles: () => void;
 }
 
-type Preferences = Pick<DocumentState, "paperSize" | "orientation" | "margins" | "styles">;
+type Preferences = Pick<
+  DocumentState,
+  "paperSize" | "orientation" | "margins" | "styles" | "startH2OnNewPage"
+>;
 const EMPTY_MARKDOWN = "";
 const persistenceStatus = create<{ error: string | null }>(() => ({ error: null }));
 
@@ -76,6 +81,9 @@ function parsePreferences(): Partial<Preferences> {
     return {
       ...(value.paperSize ? { paperSize: value.paperSize } : {}),
       ...(value.orientation ? { orientation: value.orientation } : {}),
+      ...(typeof value.startH2OnNewPage === "boolean"
+        ? { startH2OnNewPage: value.startH2OnNewPage }
+        : {}),
       ...(value.margins ? { margins: value.margins } : {}),
       ...(value.styles ? { styles: value.styles } : {}),
     };
@@ -97,6 +105,7 @@ function savePreferences(preferences: Preferences): boolean {
     const stored: Preferences = {
       paperSize: preferences.paperSize,
       orientation: preferences.orientation,
+      startH2OnNewPage: preferences.startH2OnNewPage,
       margins: preferences.margins,
       styles: preferences.styles,
     };
@@ -123,6 +132,8 @@ export const useDocumentStore = create<DocumentState>((set, get) => ({
     storedPreferences.paperSize ?? legacy.paperSize ?? appConfig.document.defaults.paperSize,
   orientation:
     storedPreferences.orientation ?? legacy.orientation ?? appConfig.document.defaults.orientation,
+  startH2OnNewPage:
+    storedPreferences.startH2OnNewPage ?? appConfig.document.defaults.startH2OnNewPage,
   margins: storedPreferences.margins ??
     legacy.margins ?? { ...appConfig.document.defaults.margins },
   styles: storedPreferences.styles ?? legacy.styles ?? { ...appConfig.document.defaults.styles },
@@ -172,6 +183,12 @@ export const useDocumentStore = create<DocumentState>((set, get) => ({
       queueMicrotask(() => savePreferences({ ...state, ...next }));
       return next;
     }),
+  setStartH2OnNewPage: (enabled) =>
+    set((state) => {
+      const next = { startH2OnNewPage: enabled };
+      queueMicrotask(() => savePreferences({ ...state, ...next }));
+      return next;
+    }),
   setStyles: (styles) =>
     set((state) => {
       const next = { styles: { ...state.styles, ...styles } };
@@ -183,6 +200,7 @@ export const useDocumentStore = create<DocumentState>((set, get) => ({
       const next = {
         paperSize: appConfig.document.defaults.paperSize,
         orientation: appConfig.document.defaults.orientation,
+        startH2OnNewPage: appConfig.document.defaults.startH2OnNewPage,
         margins: { ...appConfig.document.defaults.margins },
       };
       queueMicrotask(() => savePreferences({ ...get(), ...next }));

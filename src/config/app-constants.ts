@@ -11,6 +11,7 @@ export const appConstants = Object.freeze({
     defaults: Object.freeze({
       paperSize: "a4" satisfies PaperSize,
       orientation: "portrait" satisfies PageOrientation,
+      startH2OnNewPage: false,
       margins: Object.freeze({ top: 20, right: 20, bottom: 20, left: 20 } satisfies PageMargins),
       styles: Object.freeze({
         background: "#ffffff",

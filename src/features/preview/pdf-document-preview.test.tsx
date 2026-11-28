@@ -23,6 +23,35 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it("regenerates PDF input when only H2 pagination changes", async () => {
+  mocks.createDocumentPdfBlob.mockImplementation(() => new Promise<Blob>(() => {}));
+  const props = {
+    markdown: "## First\n\n## Second",
+    paperSize: "a4" as const,
+    orientation: "portrait" as const,
+    margins: { ...appConfig.document.defaults.margins },
+    styles: { ...appConfig.document.defaults.styles },
+    renderKey: {},
+    scrollElement: null,
+    displayScale: 1,
+    emptyMessage: "Empty",
+    onPdfBlob: vi.fn(),
+    onUpdatingChange: vi.fn(),
+    onContentHeightChange: vi.fn(),
+  };
+  const { rerender } = render(<PdfDocumentPreview {...props} startH2OnNewPage={false} />);
+  expect(mocks.createDocumentPdfBlob).toHaveBeenLastCalledWith(
+    expect.objectContaining({ startH2OnNewPage: false }),
+  );
+  rerender(<PdfDocumentPreview {...props} startH2OnNewPage />);
+  await waitFor(() =>
+    expect(mocks.createDocumentPdfBlob).toHaveBeenLastCalledWith(
+      expect.objectContaining({ startH2OnNewPage: true }),
+    ),
+  );
+  expect(mocks.createDocumentPdfBlob).toHaveBeenCalledTimes(2);
+});
+
 describe("PdfDocumentPreview", () => {
   it("reports a failed PDF update and stops the loading state", async () => {
     mocks.createDocumentPdfBlob.mockRejectedValueOnce(new Error("PDF generation failed"));

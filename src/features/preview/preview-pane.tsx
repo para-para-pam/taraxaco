@@ -31,12 +31,13 @@ export function PreviewPane({
   const hasDocument = useDocumentStore((state) => state.hasDocument);
   const paperSize = useDocumentStore((state) => state.paperSize);
   const orientation = useDocumentStore((state) => state.orientation);
+  const startH2OnNewPage = useDocumentStore((state) => state.startH2OnNewPage);
   const margins = useDocumentStore((state) => state.margins);
   const styles = useDocumentStore((state) => state.styles);
 
   const previewInput = useMemo(
-    () => ({ markdown, paperSize, orientation, margins, styles }),
-    [markdown, paperSize, orientation, margins, styles],
+    () => ({ markdown, paperSize, orientation, margins, styles, startH2OnNewPage }),
+    [markdown, paperSize, orientation, margins, styles, startH2OnNewPage],
   );
   const throttledPreview = useThrottledValue(previewInput, appConfig.preview.updateIntervalMs);
   const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
@@ -175,6 +176,7 @@ export function PreviewPane({
                   markdown={throttledPreview.markdown}
                   paperSize={throttledPreview.paperSize}
                   orientation={throttledPreview.orientation}
+                  startH2OnNewPage={throttledPreview.startH2OnNewPage}
                   margins={throttledPreview.margins}
                   styles={throttledPreview.styles}
                   renderKey={throttledPreview}

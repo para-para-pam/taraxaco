@@ -25,6 +25,7 @@ interface PdfDocumentPreviewProps {
   markdown: string;
   paperSize: PaperSize;
   orientation: PageOrientation;
+  startH2OnNewPage?: boolean;
   margins: PageMargins;
   styles: DocumentStyles;
   renderKey: object;
@@ -50,6 +51,7 @@ export function PdfDocumentPreview({
   markdown,
   paperSize,
   orientation,
+  startH2OnNewPage = false,
   margins,
   styles,
   renderKey,
@@ -75,7 +77,14 @@ export function PdfDocumentPreview({
   }, [renderKey]);
   const [requestedInput, setRequestedInput] = useState<Pick<
     PdfDocumentPreviewProps,
-    "renderKey" | "markdown" | "paperSize" | "orientation" | "margins" | "styles" | "emptyMessage"
+    | "renderKey"
+    | "markdown"
+    | "paperSize"
+    | "orientation"
+    | "margins"
+    | "styles"
+    | "emptyMessage"
+    | "startH2OnNewPage"
   > | null>(null);
 
   // Reset request-dependent UI before committing children. Keep the previous
@@ -85,6 +94,7 @@ export function PdfDocumentPreview({
     requestedInput.markdown !== markdown ||
     requestedInput.paperSize !== paperSize ||
     requestedInput.orientation !== orientation ||
+    requestedInput.startH2OnNewPage !== startH2OnNewPage ||
     requestedInput.margins !== margins ||
     requestedInput.styles !== styles ||
     requestedInput.emptyMessage !== emptyMessage
@@ -94,6 +104,7 @@ export function PdfDocumentPreview({
       markdown,
       paperSize,
       orientation,
+      startH2OnNewPage,
       margins,
       styles,
       emptyMessage,
@@ -258,6 +269,7 @@ export function PdfDocumentPreview({
           markdown,
           paperSize,
           orientation,
+          startH2OnNewPage,
           margins,
           styles,
         });
@@ -331,6 +343,7 @@ export function PdfDocumentPreview({
     paperSize,
     renderKey,
     styles,
+    startH2OnNewPage,
   ]);
 
   useEffect(

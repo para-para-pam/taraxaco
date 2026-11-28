@@ -274,6 +274,7 @@ export async function composeFootnotes(
     background: undefined,
     footer: undefined,
     header: undefined,
+    pageBreakBefore: undefined,
     pageSize: { width, height: maxNoteHeight },
     // This measurement page is deliberately short; landscape prevents pdfmake
     // from swapping its width/height and measuring notes at a narrower width.

@@ -62,6 +62,7 @@ export interface PdfDefinitionInput {
   markdown: string;
   paperSize: PaperSize;
   orientation: PageOrientation;
+  startH2OnNewPage?: boolean;
   margins: PageMargins;
   styles: DocumentStyles;
 }
@@ -187,6 +188,19 @@ export async function markdownToPdfDefinition(
       },
     },
     content,
+    pageBreakBefore: input.startH2OnNewPage
+      ? (node, container) =>
+          node.headlineLevel === 2 &&
+          container.getPreviousNodesOnPage().some(
+            (previous) =>
+              // pdfmake includes page backgrounds and structural wrappers in this
+              // query. Only preceding Markdown content should trigger a new page.
+              previous.text !== undefined ||
+              previous.table !== undefined ||
+              previous.image !== undefined ||
+              previous.canvas?.some((shape) => shape.type === "line"),
+          )
+      : undefined,
   };
   if (footnotes.size === 0) return definition;
   const notes = await Promise.all(
@@ -278,6 +292,7 @@ async function headingToContent(node: Heading, ctx: RenderContext): Promise<Cont
   return {
     text: await phrasingToContent(node.children, {}, ctx),
     style,
+    headlineLevel: node.depth,
     id: ctx.headingIds.get(node),
   } as Content;
 }

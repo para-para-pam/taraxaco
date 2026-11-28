@@ -2,6 +2,7 @@ import { appConfig } from "@/config/app-config";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -25,6 +26,8 @@ function parseMargin(value: string, maximum: number): number | null {
 export function PageSettingsFields() {
   const paperSize = useDocumentStore((state) => state.paperSize);
   const orientation = useDocumentStore((state) => state.orientation);
+  const startH2OnNewPage = useDocumentStore((state) => state.startH2OnNewPage);
+  const setStartH2OnNewPage = useDocumentStore((state) => state.setStartH2OnNewPage);
   const margins = useDocumentStore((state) => state.margins);
   const setPaperSize = useDocumentStore((state) => state.setPaperSize);
   const setOrientation = useDocumentStore((state) => state.setOrientation);
@@ -42,6 +45,7 @@ export function PageSettingsFields() {
   const pageIsDefault =
     paperSize === appConfig.document.defaults.paperSize &&
     orientation === appConfig.document.defaults.orientation &&
+    startH2OnNewPage === appConfig.document.defaults.startH2OnNewPage &&
     safeMargins.top === appConfig.document.defaults.margins.top &&
     safeMargins.right === appConfig.document.defaults.margins.right &&
     safeMargins.bottom === appConfig.document.defaults.margins.bottom &&
@@ -102,6 +106,17 @@ export function PageSettingsFields() {
               </SelectGroup>
             </SelectContent>
           </Select>
+        </Field>
+
+        <Field orientation="horizontal">
+          <FieldLabel htmlFor="start-h2-on-new-page">
+            Start each H2 section on a new page
+          </FieldLabel>
+          <Switch
+            id="start-h2-on-new-page"
+            checked={startH2OnNewPage}
+            onCheckedChange={setStartH2OnNewPage}
+          />
         </Field>
 
         <div className="grid grid-cols-2 gap-3">

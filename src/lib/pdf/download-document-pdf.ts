@@ -7,6 +7,7 @@ export interface CreateDocumentPdfBlobInput {
   markdown: string;
   paperSize: PaperSize;
   orientation: PageOrientation;
+  startH2OnNewPage?: boolean;
   margins: PageMargins;
   styles: DocumentStyles;
 }

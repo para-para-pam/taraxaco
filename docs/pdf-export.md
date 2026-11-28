@@ -26,6 +26,14 @@ PDF export is a first-class product feature. The on-screen preview and the downl
 
 Additional libraries for pagination and PDF export must be evaluated before introduction.
 
+## H2 section pagination
+
+The Page tab in document settings includes **Start each H2 section on a new page**, off by default. It is saved locally with the other page preferences and cleared by Page's **Reset to defaults** action. Older saved preferences keep automatic pagination.
+
+When enabled, parsed level-two headings (including setext H2 headings) begin a new page. Subheadings and section content flow normally, and long sections can span multiple pages. A heading already beginning a page does not create an extra blank page. Literal `##` inside code is unaffected. Content before the first H2 stays on the preceding page when present.
+
+Changing the setting regenerates the shared preview/export PDF and disables export until the updated preview is ready. Footnote placement uses the same section breaks while keeping document-wide numbering.
+
 ## Footnote layout
 
 Documents with footnotes use an additional local layout pass. `pdf-footnotes.ts` isolates the adapter to pdfmake 0.3's measured output stream (`_pdfMakePages`). It checks the available element types and re-emits measured text, vectors, and local image placeholders as positioned PDF content. This preserves the selected fonts, wrapping, table borders, code whitespace, and links while allowing notes and body content to share a page without overlap. Keep the generated-PDF regression tests when upgrading pdfmake; the measured stream is an internal library interface.

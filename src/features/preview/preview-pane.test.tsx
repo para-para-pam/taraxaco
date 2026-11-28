@@ -33,6 +33,7 @@ vi.mock("@/features/preview/pdf-document-preview", () => ({
     renderKey,
     displayScale,
     rasterScale,
+    startH2OnNewPage,
     onPdfBlob,
     onUpdatingChange,
   }: {
@@ -40,17 +41,20 @@ vi.mock("@/features/preview/pdf-document-preview", () => ({
     renderKey: object;
     displayScale: number;
     rasterScale: number;
+    startH2OnNewPage?: boolean;
     onPdfBlob: (blob: Blob | null, renderKey: object) => void;
     onUpdatingChange?: (updating: boolean) => void;
   }) {
     useEffect(() => {
       const blob =
         markdown.trim() && !markdown.includes("NOTREADY")
-          ? new Blob(["%PDF-1.4"], { type: "application/pdf" })
+          ? new Blob([`%PDF-1.4 h2:${startH2OnNewPage ? "on" : "off"}`], {
+              type: "application/pdf",
+            })
           : null;
       onPdfBlob(blob, renderKey);
       onUpdatingChange?.(markdown.includes("UPDATING"));
-    }, [markdown, onPdfBlob, onUpdatingChange, renderKey]);
+    }, [markdown, onPdfBlob, onUpdatingChange, renderKey, startH2OnNewPage]);
 
     return (
       <div
@@ -93,6 +97,7 @@ describe("PreviewPane Download PDF", () => {
       orientation: appConfig.document.defaults.orientation,
       margins: { ...appConfig.document.defaults.margins },
       styles: { ...appConfig.document.defaults.styles },
+      startH2OnNewPage: false,
     });
   });
 
@@ -202,5 +207,23 @@ describe("PreviewPane Download PDF", () => {
 
     await waitFor(() => expect(download).toBeDisabled());
     expect(downloadPdfBlob).not.toHaveBeenCalled();
+  });
+
+  it("invalidates export when H2 pagination changes and downloads the regenerated preview blob", async () => {
+    const user = userEvent.setup();
+    useDocumentStore.setState({
+      hasDocument: true,
+      markdown: "## First\n\n## Second",
+      fileName: "sections.md",
+    });
+    render(<PreviewPane />);
+    const download = screen.getByRole("button", { name: "Download PDF" });
+    await waitFor(() => expect(download).toBeEnabled());
+    act(() => useDocumentStore.setState({ startH2OnNewPage: true }));
+    expect(download).toBeDisabled();
+    await waitFor(() => expect(download).toBeEnabled());
+    await user.click(download);
+    const blob = vi.mocked(downloadPdfBlob).mock.lastCall![0];
+    expect(await blob.text()).toContain("h2:on");
   });
 });
