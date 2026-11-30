@@ -1,10 +1,12 @@
-import { MailIcon, MoonIcon, SunIcon } from "lucide-react";
+import { InfoIcon, MoonIcon, SunIcon } from "lucide-react";
 import { appConfig } from "@/config/app-config";
 import { TaraxacoLogo } from "@/components/taraxaco-logo";
 import { Button } from "@/components/ui/button";
 import { GitHubMarkIcon } from "@/components/icons/github-mark-icon";
 import { useDocumentStore } from "@/stores/document-store";
 import { useAppTheme } from "@/hooks/use-app-theme";
+import { Dialog, DialogTrigger } from "@/components/ui/dialog";
+import { AboutDialogContent } from "./about-dialog-content";
 import { MobileDocumentMenu } from "./mobile-document-menu";
 
 const headerLinkClassName =
@@ -43,10 +45,6 @@ export function AppHeader({
           </>
         )}
         <div className="hidden shrink-0 flex-nowrap items-center gap-0.5 sm:gap-2 lg:flex">
-          <a href={`mailto:${appConfig.env.contactEmail}`} className={headerLinkClassName}>
-            <MailIcon aria-hidden="true" className="size-4 sm:size-3.5" />
-            <span className="max-sm:sr-only">Contact</span>
-          </a>
           <a
             href={appConfig.env.githubUrl}
             target="_blank"
@@ -57,6 +55,13 @@ export function AppHeader({
             <span className="max-sm:sr-only">GitHub</span>
             <span className="sr-only"> (opens in a new tab)</span>
           </a>
+          <Dialog>
+            <DialogTrigger render={<Button variant="ghost" size="sm" />}>
+              <InfoIcon data-icon="inline-start" aria-hidden="true" />
+              About
+            </DialogTrigger>
+            <AboutDialogContent />
+          </Dialog>
           <Button
             type="button"
             variant="ghost"

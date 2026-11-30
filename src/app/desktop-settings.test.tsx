@@ -64,10 +64,6 @@ describe("desktop settings inspector", () => {
   it("opens without a modal, applies changes, and allows editing outside the inspector", async () => {
     const user = userEvent.setup();
     render(<App />);
-    expect(screen.getByRole("link", { name: "Contact" })).toHaveAttribute(
-      "href",
-      `mailto:${appConfig.env.contactEmail}`,
-    );
     expect(screen.getByRole("link", { name: /GitHub/ })).toHaveAttribute(
       "href",
       appConfig.env.githubUrl,

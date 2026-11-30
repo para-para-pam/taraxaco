@@ -39,7 +39,10 @@ On mobile, use a compact header for the filename and file menu, and one bottom b
 for Markdown/Preview tabs, document settings, and PDF export. Keep touch targets at
 least 44px and account for the bottom safe area. Page, Styles, and Zoom controls
 live in a scrollable settings drawer; reuse the same fields as the desktop inspector.
-Keep the privacy notice and project links accessible through About & support.
+Keep the privacy notice, collaboration invitation, and project links accessible through
+About & support on mobile and the About button after GitHub in the desktop header.
+The About dialog includes the Contact link for bulk conversion, larger PDFs, and
+custom theme or font requests.
 The editor and preview scroll independently between the header and bottom bar.
 Desktop starts with equal-width editor and preview panes. A shadcn Resizable divider
 supports dragging and keyboard resizing, with minimum widths of 256px for Markdown
