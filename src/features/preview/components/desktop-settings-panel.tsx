@@ -45,7 +45,7 @@ export function DesktopSettingsPanel({
         }
       }}
     >
-      <div className="flex min-h-11 shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-1">
+      <div className="flex min-h-12 shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-1">
         <h2 id="desktop-settings-heading" className="min-w-0 truncate text-sm font-medium">
           Document settings
         </h2>
@@ -75,9 +75,7 @@ export function DesktopSettingsPanel({
               Styles
             </TabsTrigger>
           </TabsList>
-          <p className="mt-3 text-xs text-muted-foreground">
-            Changes update the preview automatically.
-          </p>
+          <p className="mt-3 text-xs text-muted-foreground">Preview updates automatically</p>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">
           <TabsContent value="page" className="flex flex-col gap-4 pt-2">

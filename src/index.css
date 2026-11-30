@@ -98,13 +98,13 @@
   --brand-800: oklch(0.36 0.09 72);
   --brand-900: oklch(0.28 0.07 70);
 
-  /* Cool gray app bed; paper is near-white cool card */
-  --background: oklch(0.965 0.005 250);
-  --foreground: oklch(0.22 0.02 70);
-  --card: oklch(0.995 0.002 250);
-  --card-foreground: oklch(0.22 0.02 70);
-  --popover: oklch(0.995 0.002 250);
-  --popover-foreground: oklch(0.22 0.02 70);
+  /* Quiet neutral chrome lets the document and pollen accent carry the color. */
+  --background: oklch(0.97 0.002 85);
+  --foreground: oklch(0.22 0.004 85);
+  --card: oklch(0.995 0.001 85);
+  --card-foreground: oklch(0.22 0.004 85);
+  --popover: oklch(0.995 0.001 85);
+  --popover-foreground: oklch(0.22 0.004 85);
 
   /* Dark pollen primary with light text (≥ 4.5:1) */
   --primary: var(--brand-800);
@@ -112,19 +112,19 @@
   --primary-hover: var(--brand-700);
   --primary-active: var(--brand-900);
 
-  --secondary: oklch(0.94 0.01 250);
-  --secondary-foreground: oklch(0.28 0.02 70);
-  --muted: oklch(0.94 0.01 250);
+  --secondary: oklch(0.945 0.002 85);
+  --secondary-foreground: oklch(0.28 0.004 85);
+  --muted: oklch(0.945 0.002 85);
   /* Darkened for ≥ 4.5:1 on background */
-  --muted-foreground: oklch(0.45 0.02 70);
+  --muted-foreground: oklch(0.46 0.004 85);
 
-  /* Light pollen wash for ghost/outline hover */
-  --accent: var(--brand-100);
-  --accent-foreground: oklch(0.28 0.02 70);
+  /* Neutral hover surfaces reserve pollen for meaningful actions and focus. */
+  --accent: var(--secondary);
+  --accent-foreground: oklch(0.28 0.004 85);
 
   --destructive: oklch(0.5 0.2 25);
-  --border: oklch(0.88 0.01 250);
-  --input: oklch(0.88 0.01 250);
+  --border: oklch(0.88 0.002 85);
+  --input: oklch(0.88 0.002 85);
   /* Pollen ring — ≥ 3:1 against paper and press surfaces */
   --ring: var(--brand-600);
 
@@ -136,13 +136,13 @@
 
   --radius: 0.625rem;
 
-  --sidebar: oklch(0.98 0.005 250);
-  --sidebar-foreground: oklch(0.22 0.02 70);
+  --sidebar: oklch(0.98 0.002 85);
+  --sidebar-foreground: oklch(0.22 0.004 85);
   --sidebar-primary: var(--brand-800);
   --sidebar-primary-foreground: oklch(0.98 0.01 85);
-  --sidebar-accent: var(--brand-100);
-  --sidebar-accent-foreground: oklch(0.28 0.02 70);
-  --sidebar-border: oklch(0.88 0.01 250);
+  --sidebar-accent: var(--secondary);
+  --sidebar-accent-foreground: oklch(0.28 0.004 85);
+  --sidebar-border: oklch(0.88 0.002 85);
   --sidebar-ring: var(--brand-600);
 }
 
@@ -158,12 +158,12 @@
   --brand-800: oklch(0.93 0.05 84);
   --brand-900: oklch(0.97 0.02 85);
 
-  --background: oklch(0.16 0.01 250);
-  --foreground: oklch(0.95 0.01 85);
-  --card: oklch(0.2 0.012 250);
-  --card-foreground: oklch(0.95 0.01 85);
-  --popover: oklch(0.2 0.012 250);
-  --popover-foreground: oklch(0.95 0.01 85);
+  --background: oklch(0.17 0.002 85);
+  --foreground: oklch(0.95 0.004 85);
+  --card: oklch(0.21 0.002 85);
+  --card-foreground: oklch(0.95 0.004 85);
+  --popover: oklch(0.21 0.002 85);
+  --popover-foreground: oklch(0.95 0.004 85);
 
   /* Light pollen primary with dark text (bright gold cannot hold white) */
   --primary: var(--brand-500);
@@ -171,15 +171,15 @@
   --primary-hover: var(--brand-400);
   --primary-active: var(--brand-600);
 
-  --secondary: oklch(0.26 0.015 250);
-  --secondary-foreground: oklch(0.95 0.01 85);
-  --muted: oklch(0.26 0.015 250);
+  --secondary: oklch(0.27 0.002 85);
+  --secondary-foreground: oklch(0.95 0.004 85);
+  --muted: oklch(0.27 0.002 85);
   /* Lightened for ≥ 4.5:1 on dark background */
-  --muted-foreground: oklch(0.72 0.02 80);
+  --muted-foreground: oklch(0.73 0.004 85);
 
   /* Muted ink lift for ghost/outline hover */
-  --accent: oklch(0.28 0.03 75);
-  --accent-foreground: oklch(0.95 0.01 85);
+  --accent: oklch(0.29 0.002 85);
+  --accent-foreground: oklch(0.95 0.004 85);
 
   --destructive: oklch(0.7 0.18 22);
   --border: oklch(1 0 0 / 12%);
@@ -192,12 +192,12 @@
   --chart-4: var(--brand-300);
   --chart-5: var(--brand-200);
 
-  --sidebar: oklch(0.2 0.012 250);
-  --sidebar-foreground: oklch(0.95 0.01 85);
+  --sidebar: oklch(0.21 0.002 85);
+  --sidebar-foreground: oklch(0.95 0.004 85);
   --sidebar-primary: var(--brand-500);
   --sidebar-primary-foreground: oklch(0.18 0.03 70);
-  --sidebar-accent: oklch(0.28 0.03 75);
-  --sidebar-accent-foreground: oklch(0.95 0.01 85);
+  --sidebar-accent: oklch(0.29 0.002 85);
+  --sidebar-accent-foreground: oklch(0.95 0.004 85);
   --sidebar-border: oklch(1 0 0 / 12%);
   --sidebar-ring: var(--brand-400);
 }
@@ -212,6 +212,9 @@
   }
   html {
     @apply font-sans;
+  }
+  .lucide {
+    stroke-width: 1.5;
   }
 }
 
@@ -230,6 +233,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  [data-slot="button"],
+  [data-slot="tabs-trigger"],
+  [data-slot="switch"],
+  [data-slot="switch-thumb"],
+  [data-slot="select-trigger"],
   [data-slot="drawer-popup"],
   [data-slot="drawer-overlay"] {
     transition: none;

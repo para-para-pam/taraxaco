@@ -70,7 +70,7 @@ export function PreviewPane({
       aria-hidden={inert || undefined}
       className="flex h-full min-h-0 w-full min-w-0 shrink-0 flex-col bg-muted/40"
     >
-      <div className="hidden min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-background px-4 py-1 lg:flex">
+      <div className="hidden min-h-12 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-background px-4 py-1 lg:flex">
         <h2
           id="preview-heading"
           className="truncate text-xs font-medium text-muted-foreground max-lg:sr-only"
@@ -148,9 +148,9 @@ export function PreviewPane({
             <div
               role="status"
               aria-live="polite"
-              className="pointer-events-none absolute top-3 right-3 z-10 flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium shadow-md"
+              className="pointer-events-none absolute top-3 right-3 z-10 flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-xs shadow-sm"
             >
-              <Loader2 className="size-3.5 motion-safe:animate-spin" aria-hidden="true" />
+              <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden="true" />
               Updating preview
             </div>
           ) : null}

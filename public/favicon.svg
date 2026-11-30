@@ -1,14 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" role="img" aria-label="Taraxaco">
-  <title>Taraxaco</title>
-  <rect width="32" height="32" fill="#593300"/>
-  <g transform="translate(0 1.35)">
-    <path d="M15.89 12.25L8.45 6.02" stroke="#FCEDD1" stroke-width="2.05" stroke-linecap="round"/>
-    <path d="M15.94 12.21L11.84 3.42" stroke="#FCEDD1" stroke-width="2.05" stroke-linecap="round"/>
-    <path d="M16.00 12.20L16.00 2.50" stroke="#FCEDD1" stroke-width="2.05" stroke-linecap="round"/>
-    <path d="M16.06 12.21L20.16 3.42" stroke="#FCEDD1" stroke-width="2.05" stroke-linecap="round"/>
-    <path d="M16.11 12.25L23.55 6.02" stroke="#FCEDD1" stroke-width="2.05" stroke-linecap="round"/>
-    <path d="M16.00 12.55V20.49" stroke="#FCEDD1" stroke-width="1.7" stroke-linecap="round"/>
-    <path fill="#FCEDD1" d="M16.00 18.55C16.76 18.70 18.72 20.31 18.72 22.60C18.72 26.47 17.14 27.35 16.00 27.53C14.86 27.35 13.28 26.47 13.28 22.60C13.28 20.31 15.24 18.70 16.00 18.55Z"/>
-    <circle cx="16.00" cy="12.35" r="1.15" fill="#FCEDD1"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Taraxaco"><title>Taraxaco</title><rect width="256" height="256" rx="40" fill="#593300"/><path fill="#d7a03d" d="M112.61 130.66L39.86 88.66A10 10 0 0 1 49.86 71.34L122.61 113.34ZM113.34 122.61L71.34 49.86A10 10 0 0 1 88.66 39.86L130.66 112.61ZM118.00 116.00L118.00 32.00A10 10 0 0 1 138.00 32.00L138.00 116.00ZM125.34 112.61L167.34 39.86A10 10 0 0 1 184.66 49.86L142.66 122.61ZM133.39 113.34L206.14 71.34A10 10 0 0 1 216.14 88.66L143.39 130.66ZM116 140Q128 132 140 140V220Q140 232 128 236Q116 232 116 220Z"/></svg>

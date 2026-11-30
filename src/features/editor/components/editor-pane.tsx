@@ -68,7 +68,7 @@ export function EditorPane({ inert = false }: { inert?: boolean }) {
     >
       <div
         className={cn(
-          "hidden min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-background px-4 py-1 lg:flex",
+          "hidden min-h-12 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-background px-4 py-1 lg:flex",
           !hasDocument && "max-lg:min-h-0 max-lg:border-0 max-lg:bg-transparent max-lg:p-0",
         )}
       >
@@ -82,7 +82,7 @@ export function EditorPane({ inert = false }: { inert?: boolean }) {
           <div className="flex shrink-0 items-center gap-2 max-lg:w-[calc(50%-0.25rem)]">
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               size="sm"
               className="max-lg:min-w-0 max-lg:flex-1"
               onClick={handleChooseFile}
@@ -92,7 +92,7 @@ export function EditorPane({ inert = false }: { inert?: boolean }) {
             </Button>
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               size="sm"
               className="max-lg:min-w-0 max-lg:flex-1"
               onClick={handleNewDocument}
@@ -102,7 +102,7 @@ export function EditorPane({ inert = false }: { inert?: boolean }) {
             </Button>
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               size="sm"
               className="max-lg:min-w-0 max-lg:flex-1"
               onClick={() => downloadMarkdownSource(markdown, fileName)}
@@ -142,15 +142,13 @@ export function EditorPane({ inert = false }: { inert?: boolean }) {
             />
           </Suspense>
         ) : (
-          <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-2.5 rounded-lg border border-dashed border-border bg-card p-4 text-center lg:gap-4 lg:p-6">
-            <UploadIcon aria-hidden="true" className="size-8 text-muted-foreground lg:size-10" />
-            <div className="flex max-w-sm flex-col gap-1.5 lg:gap-2">
-              <p className="text-sm font-medium text-foreground">
-                Open a Markdown file to get started
-              </p>
+          <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-4 rounded-lg border border-dashed border-border bg-card p-4 text-center lg:p-6">
+            <UploadIcon aria-hidden="true" className="size-6 text-muted-foreground" />
+            <div className="flex max-w-sm flex-col gap-2">
+              <p className="text-sm font-medium text-foreground">Start with Markdown</p>
               <p className="text-xs text-muted-foreground lg:text-sm">
-                Drag and drop a <code className="text-xs">.md</code> file here, choose one from your
-                computer, or start a new document.
+                Drop a <code className="text-xs">.md</code> file here, open one from your computer,
+                or start a new document.
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2">

@@ -10,7 +10,7 @@ import { AboutDialogContent } from "./about-dialog-content";
 import { MobileDocumentMenu } from "./mobile-document-menu";
 
 const headerLinkClassName =
-  "text-muted-foreground hover:text-foreground inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:h-8 sm:px-2";
+  "text-muted-foreground hover:text-foreground inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg px-3 text-xs whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:h-8 sm:px-3";
 
 export function AppHeader({
   isWide,

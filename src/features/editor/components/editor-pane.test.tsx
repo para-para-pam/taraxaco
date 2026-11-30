@@ -51,7 +51,7 @@ describe("EditorPane", () => {
   it("shows the empty state when no document is open", () => {
     render(<EditorPane />);
 
-    expect(screen.getByText("Open a Markdown file to get started")).toBeInTheDocument();
+    expect(screen.getByText("Start with Markdown")).toBeInTheDocument();
     expect(screen.queryByLabelText("Markdown source")).not.toBeInTheDocument();
   });
 
