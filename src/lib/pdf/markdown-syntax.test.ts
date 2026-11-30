@@ -4,7 +4,7 @@ import {
   syntaxCasesFor,
   demoSentinels,
   type SyntaxExpectation,
-} from "@/test/markdown-syntax-cases";
+} from "@/testing/markdown-syntax-cases";
 import {
   normalizeText,
   openSyntaxPdf,
@@ -12,7 +12,7 @@ import {
   record,
   records,
   syntaxSettings,
-} from "@/test/pdf-syntax-harness";
+} from "@/testing/pdf-syntax-harness";
 import { markdownToPdfDefinition } from "./markdown-to-pdf-definition";
 
 async function renderSyntax(markdown: string) {

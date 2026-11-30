@@ -1,12 +1,43 @@
 # Architecture
 
-Feature-based organization. Extend the existing repository structure consistently.
+Feature-based organization adapted from [Bulletproof React](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md).
+Keep application composition, feature ownership, and shared infrastructure separate.
 
 ## Directory conventions
 
+- `src/app/` — application composition, responsive workspace, header/footer, mobile menu, and settings coordination
 - `src/components/ui/` — shared shadcn/ui components
 - `src/components/custom/` — custom components and primitives built with Base UI
-- `src/features/` — feature-specific components, hooks, state, and logic
+- `src/features/` — editor, preview, and support; organize each into components, hooks, and utilities as needed
+- `src/hooks/` — shared theme, media-query, and swipe hooks
+- `src/stores/` — the shared document store consumed by the app, editor, and preview
+- `src/types/` — dependency-free shared document types
+- `src/lib/document/` — document persistence, geometry, metrics, and image placeholder
+- `src/lib/markdown/` and `src/lib/pdf/` — React-independent processing and rendering engines
+- `src/config/` — application configuration and build-safe constants
+- `src/testing/` — test setup, Markdown fixtures, PDF harness, and architecture checks
+
+Create subdirectories only when they have contents. Colocate unit and component tests with
+their modules; put cross-feature workflow tests in `src/app/`. Keep shared UI primitives
+in their existing shadcn locations, including the configured `src/lib/utils.ts` helper.
+
+## Dependency boundaries
+
+- The application may import features and shared modules.
+- Features may import their own modules and shared modules, never another feature or the application.
+- Shared components, configuration, hooks, libraries, stores, types, and utilities must not import features or the application.
+- Markdown/PDF engines must not import React, React DOM, Zustand, application stores, hooks, or components.
+- Production modules must not import test utilities or test modules.
+
+Import modules directly; do not introduce barrel exports. Preserve lazy imports for
+CodeMirror, pdfmake, and PDF footnote layout. Keep preview and export using the same PDF blob.
+The app-wide mobile menu belongs to the application layer because it composes editor actions,
+theme controls, and support. Workspace pane layout also belongs to the application layer.
+
+`src/testing/architecture.test.ts` enforces boundaries through Babel-parsed imports,
+re-exports, and literal dynamic imports, resolving both `@/` aliases and relative paths.
+It runs through the existing Vitest suite and `pnpm check`. Tests are excluded from the
+production dependency graph; cross-feature tests may compose the real features.
 
 ## Architectural rules
 
@@ -34,7 +65,7 @@ defaults before using them as mutable state or passing them to APIs that require
 
 Static settings live in the dependency-free `app-constants` module, which build tooling
 can also import. Configuration does not depend on React, stores, or feature modules.
-Document types live in `lib/document-types`; rendering metrics, assets, conversion factors,
+Document types live in `types/document`; rendering metrics, assets, conversion factors,
 labels, and implementation constants stay with their owning modules.
 
 Vite loads and validates the required display name, copyright owner, contact email, repository
@@ -51,8 +82,7 @@ the module). The build never calculates this year. The pre-paint inline theme sc
 the same configured storage key through Vite's HTML transform, preserving theme startup.
 
 - Keep editor state local to the application.
-- Use localStorage for lightweight preferences and small autosave data.
-- Consider IndexedDB for larger documents or multiple saved projects.
+- Use localStorage for lightweight preferences; document autosave uses IndexedDB through `lib/document/document-persistence`.
 - Never persist document content unnecessarily.
 - Handle unavailable storage and storage quota errors gracefully.
 - Keep queued autosaves independent of previous write failures. Preserve legacy recovery data until document and preference migration both succeed.

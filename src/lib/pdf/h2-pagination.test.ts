@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { openSyntaxPdf } from "@/test/pdf-syntax-harness";
+import { openSyntaxPdf } from "@/testing/pdf-syntax-harness";
 
 const sections =
   "Introduction.\n\n## First section\n\nFirst body.\n\n### Subheading\n\nChild body.\n\n```md\n## Literal code\n```\n\n## Second section\n\nSecond body.";

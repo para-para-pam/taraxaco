@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { openSyntaxPdf } from "@/test/pdf-syntax-harness";
+import { openSyntaxPdf } from "@/testing/pdf-syntax-harness";
 
 const longNote = (prefix: string, count: number) =>
   Array.from(

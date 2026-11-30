@@ -45,7 +45,7 @@ export default defineConfig(async ({ mode }) => {
     test: {
       environment: "jsdom",
       globals: false,
-      setupFiles: ["./src/test/setup.ts"],
+      setupFiles: ["./src/testing/setup.ts"],
       exclude: ["**/node_modules/**", "**/dist/**"],
     },
   };

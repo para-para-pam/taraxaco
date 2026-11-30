@@ -2,7 +2,7 @@ import pdfMake from "pdfmake/build/pdfmake";
 import type { CanvasElement, Content, ContentText, TDocumentDefinitions } from "pdfmake/interfaces";
 import { loadLayoutFonts } from "./pdf-layout-fonts";
 import { SYMBOL_FONT } from "./pdf-symbol-font";
-import { IMAGE_PLACEHOLDER_DATA_URL } from "@/lib/image-placeholder";
+import { IMAGE_PLACEHOLDER_DATA_URL } from "@/lib/document/image-placeholder";
 
 interface Geometry {
   width: number;

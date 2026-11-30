@@ -1,7 +1,7 @@
-import type { DocumentStyles, PageMargins, PageOrientation, PaperSize } from "@/lib/document-types";
-import { createPdfBlob } from "@/lib/pdf/create-pdf-blob";
-import { markdownToPdfDefinition } from "@/lib/pdf/markdown-to-pdf-definition";
-import { getPdfFileBaseName } from "@/lib/pdf/pdf-file-name";
+import type { DocumentStyles, PageMargins, PageOrientation, PaperSize } from "@/types/document";
+import { createPdfBlob } from "./create-pdf-blob";
+import { markdownToPdfDefinition } from "./markdown-to-pdf-definition";
+import { getPdfFileBaseName } from "./pdf-file-name";
 
 interface CreateDocumentPdfBlobInput {
   markdown: string;

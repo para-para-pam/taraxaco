@@ -34,9 +34,18 @@ Vite · React · TypeScript (strict) · pnpm · Tailwind CSS · shadcn/ui with B
 
 ## Directory layout
 
+- `src/app/` — application composition, workspace layout, and app-wide controls
 - `src/components/ui/` — shared shadcn/ui
 - `src/components/custom/` — custom Base UI primitives
-- `src/features/` — feature-specific code
+- `src/features/` — editor, preview, and support components, hooks, and utilities
+- `src/hooks/`, `src/stores/`, `src/types/` — shared hooks, document state, and dependency-free types
+- `src/lib/document/`, `src/lib/markdown/`, `src/lib/pdf/` — shared document infrastructure and rendering engines
+- `src/testing/` — shared test setup, fixtures, harnesses, and architecture checks
+
+Dependencies flow from app to features to shared modules. Features must not import one
+another; shared modules must not import features or app. Markdown/PDF engines remain
+independent of React and stores. Use direct imports, preserve lazy-loading boundaries,
+and colocate tests; cross-feature workflow tests belong in `src/app/`.
 
 ## Specialized docs (read when relevant)
 

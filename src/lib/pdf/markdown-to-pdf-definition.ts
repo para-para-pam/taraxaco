@@ -13,7 +13,7 @@ import type {
   Table,
   TableCell,
 } from "mdast";
-import type { DocumentStyles, PageMargins, PageOrientation, PaperSize } from "@/lib/document-types";
+import type { DocumentStyles, PageMargins, PageOrientation, PaperSize } from "@/types/document";
 import {
   BLOCKQUOTE_BORDER_PX,
   BLOCKQUOTE_PADDING_PX,
@@ -33,11 +33,11 @@ import {
   mixHex,
   pdfLineHeight,
   type HeadingLevel,
-} from "@/lib/document-metrics";
-import { IMAGE_PLACEHOLDER_DATA_URL } from "@/lib/image-placeholder";
+} from "@/lib/document/document-metrics";
+import { IMAGE_PLACEHOLDER_DATA_URL } from "@/lib/document/image-placeholder";
 import { parseMarkdown } from "@/lib/markdown/parse-markdown";
 import { getDocumentStructure, headingDestination } from "@/lib/markdown/document-structure";
-import { getPaperDimensionsMm, normalizePageMargins } from "@/lib/paper";
+import { getPaperDimensionsMm, normalizePageMargins } from "@/lib/document/paper";
 import { loadSymbolFont, SYMBOL_FONT } from "./pdf-symbol-font";
 
 export const PDF_FONT = {

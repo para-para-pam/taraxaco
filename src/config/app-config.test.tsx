@@ -30,7 +30,7 @@ it("keeps the startup year across renders and remounts, and refreshes on a new i
 
 it("protects nested configuration while document state uses mutable copies", async () => {
   const { appConfig } = await import("./app-config");
-  const { useDocumentStore } = await import("@/lib/document-store");
+  const { useDocumentStore } = await import("@/stores/document-store");
   expect(Reflect.set(appConfig.document.defaults.margins, "top", 99)).toBe(false);
   expect(Reflect.set(appConfig.workspace.initialLayout, "markdown-panel", 10)).toBe(false);
   const state = useDocumentStore.getState();
@@ -57,7 +57,7 @@ it("rehydrates existing document preferences using the unchanged storage key", a
       version: 0,
     }),
   );
-  const { useDocumentStore } = await import("@/lib/document-store");
+  const { useDocumentStore } = await import("@/stores/document-store");
   expect(useDocumentStore.getState()).toMatchObject({
     markdown: "# Saved locally",
     hasDocument: true,

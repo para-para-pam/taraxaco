@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { demoSentinels } from "@/test/markdown-syntax-cases";
-import { openPdfBlob, openSyntaxPdf, syntaxSettings } from "@/test/pdf-syntax-harness";
+import { demoSentinels } from "@/testing/markdown-syntax-cases";
+import { openPdfBlob, openSyntaxPdf, syntaxSettings } from "@/testing/pdf-syntax-harness";
 import { createDocumentPdfBlob } from "./download-document-pdf";
 
 describe("Markdown syntax / generated PDF", () => {

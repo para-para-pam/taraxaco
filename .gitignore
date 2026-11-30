@@ -35,4 +35,6 @@ dist-ssr
 .codex/tmp/
 .codex/logs/
 
+# Local agent configuration
+.agent/
 

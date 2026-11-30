@@ -5,6 +5,15 @@ Use the existing testing stack:
 - Vitest for unit tests
 - React Testing Library for component tests
 
+Test setup, shared Markdown fixtures, and the PDF harness live in `src/testing/`.
+Colocate tests with their modules; application workflow tests spanning features live
+in `src/app/`. `src/testing/architecture.test.ts` verifies production import boundaries,
+including aliases, relative paths, re-exports, and literal dynamic imports.
+
+Run `pnpm check` for type checks, lint, all Vitest tests, and the production build.
+Run `pnpm fmt:check` for formatting. Playwright is not currently installed or configured;
+use the browser checks below for manual end-to-end verification.
+
 Never remove or weaken existing tests simply to accommodate an implementation.
 
 Use the `test-driven-development` skill for behavioral changes when appropriate.

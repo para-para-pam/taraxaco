@@ -129,19 +129,30 @@ pnpm check
 
 ## Project Structure
 
-The application follows feature-based organization.
+The application follows feature-based organization adapted from
+[Bulletproof React](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md).
 
 ```text
 src/
-├── components/
-│   └── ui/           # Shared shadcn/ui components
-├── components/
-│   └── custom/       # Custom Base UI components
-├── features/         # Feature-specific functionality
-└── ...
+├── app/              # App shell, workspace, mobile controls, integration tests
+├── assets/           # Bundled fonts and images
+├── components/       # Shared UI, branding, and icons
+│   └── ui/           # shadcn/ui components
+├── config/           # Application configuration and build-safe constants
+├── features/         # Editor, preview, support: components/hooks/utils
+├── hooks/            # Shared React hooks
+├── lib/              # Document infrastructure, Markdown, PDF, cn helper
+├── stores/           # Shared document state
+├── testing/          # Test setup, fixtures, PDF harness, architecture checks
+├── types/            # Dependency-free shared document types
+├── main.tsx          # React bootstrap
+└── index.css         # Global styles
 ```
 
-The actual structure may evolve as the application develops.
+The app composes features; features consume shared modules without importing each other.
+Markdown/PDF engines stay independent of React and stores. Tests live beside their modules,
+with cross-feature tests in `app/`. Import boundaries are checked by Vitest as part of
+`pnpm check`. See [Architecture](docs/architecture.md) for ownership and dependency rules.
 
 ## Roadmap
 

@@ -1,9 +1,4 @@
-import type {
-  DocumentStyles,
-  PageMargins,
-  PageOrientation,
-  PaperSize,
-} from "../lib/document-types.ts";
+import type { DocumentStyles, PageMargins, PageOrientation, PaperSize } from "../types/document.ts";
 
 /** Static application settings, safe to import from build tooling. */
 export const appConstants = Object.freeze({
