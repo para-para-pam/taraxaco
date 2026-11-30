@@ -1,171 +1,24 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useReducer } from "react";
+import { useLayoutEffect } from "react";
 import { PAGE_GAP_PX, useVisiblePdfPages } from "@/features/preview/hooks/use-visible-pdf-pages";
-import type { DocumentStyles, PageMargins, PageOrientation, PaperSize } from "@/types/document";
+import type { PageOrientation, PaperSize } from "@/types/document";
 import { getPaperDimensionsPx } from "@/lib/document/paper";
+import type { RenderedPdfDocument } from "@/features/preview/hooks/use-pdf-document-loading";
 import {
-  usePdfDocumentLoading,
-  type RenderedPdfDocument,
-} from "@/features/preview/hooks/use-pdf-document-loading";
+  usePdfPreviewController,
+  type PdfPreviewInput,
+} from "@/features/preview/hooks/use-pdf-preview-controller";
 import { PdfPageCanvas } from "./pdf-page-canvas";
 import { AccessibleDocumentPreview } from "./accessible-document-preview";
 
-type PreviewStatus = "idle" | "loading" | "ready" | "error";
-
-interface PdfDocumentPreviewProps {
-  markdown: string;
-  paperSize: PaperSize;
-  orientation: PageOrientation;
-  startH2OnNewPage?: boolean;
-  margins: PageMargins;
-  styles: DocumentStyles;
-  renderKey: object;
+interface PdfDocumentPreviewProps extends PdfPreviewInput {
   scrollElement: HTMLDivElement | null;
   displayScale: number;
   rasterScale?: number;
-  emptyMessage: string;
-  onPdfBlob: (blob: Blob | null, renderKey: object) => void;
-  onUpdatingChange: (updating: boolean) => void;
-  onContentHeightChange: (heightPx: number) => void;
-}
-
-type PreviewRequest = Pick<
-  PdfDocumentPreviewProps,
-  | "renderKey"
-  | "markdown"
-  | "paperSize"
-  | "orientation"
-  | "margins"
-  | "styles"
-  | "emptyMessage"
-  | "startH2OnNewPage"
->;
-
-function hasPreviewRequestChanged(previous: PreviewRequest | null, next: PreviewRequest) {
-  return (
-    previous?.renderKey !== next.renderKey ||
-    previous.markdown !== next.markdown ||
-    previous.paperSize !== next.paperSize ||
-    previous.orientation !== next.orientation ||
-    previous.startH2OnNewPage !== next.startH2OnNewPage ||
-    previous.margins !== next.margins ||
-    previous.styles !== next.styles ||
-    previous.emptyMessage !== next.emptyMessage
-  );
 }
 
 export function PdfDocumentPreview(props: PdfDocumentPreviewProps) {
   const controller = usePdfPreviewController(props);
   return <PdfPreviewView controller={controller} viewport={props} />;
-}
-
-function usePdfPreviewController({
-  markdown,
-  paperSize,
-  orientation,
-  startH2OnNewPage = false,
-  margins,
-  styles,
-  renderKey,
-  emptyMessage,
-  onPdfBlob,
-  onUpdatingChange,
-  onContentHeightChange,
-}: PdfDocumentPreviewProps) {
-  const [viewState, setViewState] = useReducer(
-    (state: PreviewViewState, patch: Partial<PreviewViewState>) => ({ ...state, ...patch }),
-    {
-      status: "idle",
-      message: emptyMessage,
-      isError: false,
-      displayedMarkdown: null,
-      preview: null,
-      requestedInput: null,
-    },
-  );
-  const { preview, requestedInput } = viewState;
-
-  // Reset request-dependent UI before committing children. Keep the previous
-  // PDF visible while its replacement is generated, but clear it for empty input.
-  const request: PreviewRequest = {
-    renderKey,
-    markdown,
-    paperSize,
-    orientation,
-    startH2OnNewPage,
-    margins,
-    styles,
-    emptyMessage,
-  };
-  if (hasPreviewRequestChanged(requestedInput, request)) {
-    setViewState({ requestedInput: request });
-    setViewState({ isError: false });
-    if (markdown.trim()) {
-      setViewState({ status: "loading", message: preview ? null : "Rendering preview…" });
-    } else {
-      setViewState({
-        preview: null,
-        displayedMarkdown: null,
-        status: "idle",
-        message: emptyMessage,
-      });
-    }
-  }
-  const handleLoadError = useCallback((text: string) => {
-    setViewState({ isError: true, status: "error", message: text });
-  }, []);
-  const handleLoaded = useCallback((nextPreview: RenderedPdfDocument) => {
-    setViewState({ preview: nextPreview, isError: false });
-  }, []);
-  const handleReady = useCallback((markdownContent: string) => {
-    setViewState({
-      displayedMarkdown: markdownContent,
-      isError: false,
-      status: "ready",
-      message: null,
-    });
-  }, []);
-  const { visiblePageIndexesRef, isCurrentRender, handlePageRendered, handlePageRenderError } =
-    usePdfRenderProgress(
-      { ...request, onPdfBlob, onUpdatingChange, onContentHeightChange },
-      handleReady,
-      handleLoadError,
-    );
-  usePdfDocumentLoading(
-    {
-      markdown,
-      paperSize,
-      orientation,
-      startH2OnNewPage,
-      margins,
-      styles,
-      renderKey,
-      emptyMessage,
-      onPdfBlob,
-      onUpdatingChange,
-      onContentHeightChange,
-    },
-    preview,
-    handleLoaded,
-    handleLoadError,
-  );
-
-  return {
-    ...viewState,
-    accessibleMarkdown: viewState.displayedMarkdown ?? markdown,
-    visiblePageIndexesRef,
-    isCurrentRender,
-    handlePageRendered,
-    handlePageRenderError,
-  };
-}
-
-interface PreviewViewState {
-  preview: RenderedPdfDocument | null;
-  requestedInput: PreviewRequest | null;
-  status: PreviewStatus;
-  message: string | null;
-  isError: boolean;
-  displayedMarkdown: string | null;
 }
 
 function PdfPreviewView({
@@ -269,89 +122,6 @@ function PdfPreviewView({
       ) : null}
     </div>
   );
-}
-
-function usePdfRenderProgress(
-  {
-    renderKey,
-    markdown,
-    paperSize,
-    orientation,
-    startH2OnNewPage,
-    margins,
-    styles,
-    emptyMessage,
-    onPdfBlob,
-    onUpdatingChange,
-    onContentHeightChange,
-  }: Omit<PdfDocumentPreviewProps, "scrollElement" | "displayScale" | "rasterScale">,
-  onReady: (markdown: string) => void,
-  onError: (text: string) => void,
-) {
-  const latestRenderKeyRef = useRef(renderKey);
-  useLayoutEffect(() => {
-    latestRenderKeyRef.current = renderKey;
-  }, [renderKey]);
-  const isCurrentRender = useCallback(
-    (candidateRenderKey: object) => latestRenderKeyRef.current === candidateRenderKey,
-    [],
-  );
-  const visiblePageIndexesRef = useRef<number[]>([]);
-  const pendingRenderKeyRef = useRef<object | null>(null);
-  const renderedPageNumbersRef = useRef(new Set<number>());
-
-  const handlePageRendered = useCallback(
-    (completedRenderKey: object, markdownContent: string, pageNumber: number) => {
-      if (latestRenderKeyRef.current !== completedRenderKey) {
-        return;
-      }
-      if (pendingRenderKeyRef.current !== completedRenderKey) {
-        return;
-      }
-      renderedPageNumbersRef.current.add(pageNumber);
-      const renderedPages = visiblePageIndexesRef.current;
-      if (
-        renderedPages.length === 0 ||
-        renderedPages.some((index) => !renderedPageNumbersRef.current.has(index + 1))
-      ) {
-        return;
-      }
-      pendingRenderKeyRef.current = null;
-      onReady(markdownContent);
-      onUpdatingChange(false);
-    },
-    [onUpdatingChange, onReady],
-  );
-  const handlePageRenderError = useCallback(
-    (failedRenderKey: object, pageNumber: number) => {
-      if (latestRenderKeyRef.current !== failedRenderKey) {
-        return;
-      }
-      pendingRenderKeyRef.current = null;
-      onError(`Could not render page ${pageNumber}.`);
-      onUpdatingChange(false);
-    },
-    [onUpdatingChange, onError],
-  );
-
-  useEffect(() => {
-    renderedPageNumbersRef.current.clear();
-    pendingRenderKeyRef.current = markdown.trim() ? renderKey : null;
-  }, [
-    emptyMessage,
-    markdown,
-    margins,
-    onContentHeightChange,
-    onPdfBlob,
-    onUpdatingChange,
-    orientation,
-    paperSize,
-    renderKey,
-    styles,
-    startH2OnNewPage,
-  ]);
-
-  return { visiblePageIndexesRef, isCurrentRender, handlePageRendered, handlePageRenderError };
 }
 
 function previewDimensions(

@@ -1,14 +1,11 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, expect, it, vi } from "vitest";
-import { useDesktopSettings } from "./use-desktop-settings";
+import { DesktopSettingsHarness } from "@/testing/desktop-settings-harness";
 
-const gate = vi.hoisted(() => {
-  let resolve!: () => void;
-  const promise = new Promise<void>((done) => {
-    resolve = done;
-  });
-  return { promise, resolve };
+const gate = await vi.hoisted(async () => {
+  const { createDeferred } = await import("@/testing/deferred");
+  return createDeferred<void>();
 });
 vi.mock("@/features/preview/components/desktop-settings-panel", async (original) => {
   await gate.promise;
@@ -19,22 +16,9 @@ beforeAll(async () => {
   await vi.importActual("@/features/preview/components/desktop-settings-panel");
 });
 
-function SettingsHarness({ wide = true }: { wide?: boolean }) {
-  const { settingsPanel, toggleSettings } = useDesktopSettings(wide);
-  return (
-    <>
-      <button onClick={(event) => toggleSettings(event.currentTarget, event.detail === 0)}>
-        Settings
-      </button>
-      {settingsPanel}
-      <input aria-label="Editor" />
-    </>
-  );
-}
-
 it("consumes the loading focus handoff before a mobile-to-desktop round trip", async () => {
   const user = userEvent.setup();
-  const { rerender } = render(<SettingsHarness />);
+  const { rerender } = render(<DesktopSettingsHarness />);
   await user.click(screen.getByRole("button", { name: "Settings" }));
   await user.tab();
   expect(screen.getByRole("button", { name: "Close document settings" })).toHaveFocus();
@@ -48,11 +32,11 @@ it("consumes the loading focus handoff before a mobile-to-desktop round trip", a
   await user.click(editor);
   await user.type(editor, "Keep editing");
   await act(async () => {
-    rerender(<SettingsHarness wide={false} />);
+    rerender(<DesktopSettingsHarness wide={false} />);
   });
   expect(editor).toHaveFocus();
   await act(async () => {
-    rerender(<SettingsHarness wide />);
+    rerender(<DesktopSettingsHarness wide />);
   });
   expect(editor).toHaveFocus();
   expect(editor).toHaveValue("Keep editing");

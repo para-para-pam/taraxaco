@@ -1,23 +1,8 @@
-import type {
-  Heading,
-  ImageReference,
-  LinkReference,
-  Link,
-  List,
-  ListItem,
-  PhrasingContent,
-  RootContent,
-  Table,
-  TableCell,
-} from "mdast";
+import type { Heading, List, ListItem, RootContent, Table, TableCell } from "mdast";
 import { useId, type ReactNode } from "react";
-import { getDocumentStructure, headingDestination } from "@/lib/markdown/document-structure";
+import { getDocumentStructure } from "@/lib/markdown/document-structure";
 import { parseMarkdown } from "@/lib/markdown/parse-markdown";
-import { safePdfUrl } from "@/lib/pdf/markdown-to-pdf-definition";
-
-interface RenderContext extends ReturnType<typeof getDocumentStructure> {
-  idPrefix: string;
-}
+import { renderPhrasing, type RenderContext } from "./accessible-inline-content";
 
 export function AccessibleDocumentPreview({ markdown }: { markdown: string }) {
   const idPrefix = useId();
@@ -80,44 +65,12 @@ function renderBlock(node: RootContent | ListItem, context: RenderContext, key: 
 function renderHeading(node: Heading, context: RenderContext, key: string): ReactNode {
   const content = renderPhrasing(node.children, context, key);
   const id = `${context.idPrefix}-${context.headingIds.get(node)}`;
-  switch (node.depth) {
-    case 1:
-      return (
-        <h1 key={key} id={id}>
-          {content}
-        </h1>
-      );
-    case 2:
-      return (
-        <h2 key={key} id={id}>
-          {content}
-        </h2>
-      );
-    case 3:
-      return (
-        <h3 key={key} id={id}>
-          {content}
-        </h3>
-      );
-    case 4:
-      return (
-        <h4 key={key} id={id}>
-          {content}
-        </h4>
-      );
-    case 5:
-      return (
-        <h5 key={key} id={id}>
-          {content}
-        </h5>
-      );
-    default:
-      return (
-        <h6 key={key} id={id}>
-          {content}
-        </h6>
-      );
-  }
+  const Tag = `h${node.depth}` as "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
+  return (
+    <Tag key={key} id={id}>
+      {content}
+    </Tag>
+  );
 }
 
 function renderList(node: List, context: RenderContext, key: string): ReactNode {
@@ -199,107 +152,5 @@ function renderTableCell(
     <td key={key} style={style}>
       {content}
     </td>
-  );
-}
-
-function renderPhrasing(
-  nodes: PhrasingContent[],
-  context: RenderContext,
-  key: string,
-): ReactNode[] {
-  return nodes.map((node, index) => renderPhrasingNode(node, context, `${key}-inline-${index}`));
-}
-
-function renderPhrasingNode(
-  node: PhrasingContent,
-  context: RenderContext,
-  nodeKey: string,
-): ReactNode {
-  switch (node.type) {
-    case "link":
-      return renderLink(node, context, nodeKey);
-    case "linkReference":
-      return renderLinkReference(node, context, nodeKey);
-    case "image":
-      return <span key={nodeKey}>{node.alt ? `Image: ${node.alt}` : "Image"}</span>;
-    case "imageReference":
-      return renderImageReference(node, nodeKey);
-    case "break":
-      return <br key={nodeKey} />;
-    case "footnoteReference": {
-      const reference = context.footnoteReferences.get(node);
-      if (!reference) return null;
-      const { note, occurrence } = reference;
-      return (
-        <sup key={nodeKey}>
-          <a
-            id={`${context.idPrefix}-footnote-ref-${note.number}-${occurrence}`}
-            href={`#${context.idPrefix}-footnote-${note.number}`}
-          >
-            {note.number}
-          </a>
-        </sup>
-      );
-    }
-    default:
-      return renderTextPhrasing(node, context, nodeKey);
-  }
-}
-
-function renderTextPhrasing(
-  node: PhrasingContent,
-  context: RenderContext,
-  nodeKey: string,
-): ReactNode {
-  switch (node.type) {
-    case "text":
-      return <span key={nodeKey}>{node.value}</span>;
-    case "emphasis":
-      return <em key={nodeKey}>{renderPhrasing(node.children, context, nodeKey)}</em>;
-    case "strong":
-      return <strong key={nodeKey}>{renderPhrasing(node.children, context, nodeKey)}</strong>;
-    case "delete":
-      return <del key={nodeKey}>{renderPhrasing(node.children, context, nodeKey)}</del>;
-    case "inlineCode":
-      return <code key={nodeKey}>{node.value}</code>;
-
-    default:
-      return null;
-  }
-}
-
-function renderLinkReference(node: LinkReference, context: RenderContext, key: string): ReactNode {
-  const href = accessibleHref(context.definitions.get(node.identifier)?.url ?? "", context);
-  const content = renderPhrasing(node.children, context, key);
-  return href ? (
-    <a key={key} href={href}>
-      {content}
-    </a>
-  ) : (
-    <span key={key}>{content}</span>
-  );
-}
-
-function renderImageReference(node: ImageReference, key: string): ReactNode {
-  return <span key={key}>{node.alt ? `Image: ${node.alt}` : "Image"}</span>;
-}
-
-function accessibleHref(url: string, context: RenderContext): string | null {
-  if (url.startsWith("#")) {
-    const destination = headingDestination(url, context.headingDestinations);
-    return destination ? `#${context.idPrefix}-${destination}` : null;
-  }
-  return safePdfUrl(url);
-}
-
-function renderLink(node: Link, context: RenderContext, nodeKey: string): ReactNode {
-  const href = accessibleHref(node.url, context);
-  const content = renderPhrasing(node.children, context, nodeKey);
-  return href ? (
-    <a key={nodeKey} href={href}>
-      {content}
-    </a>
-  ) : (
-    <span key={nodeKey}>{content}</span>
   );
 }

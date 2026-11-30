@@ -1,14 +1,11 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, expect, it, vi } from "vitest";
-import { useDesktopSettings } from "./use-desktop-settings";
+import { DesktopSettingsHarness } from "@/testing/desktop-settings-harness";
 
-const gate = vi.hoisted(() => {
-  let resolve!: () => void;
-  const promise = new Promise<void>((done) => {
-    resolve = done;
-  });
-  return { promise, resolve };
+const gate = await vi.hoisted(async () => {
+  const { createDeferred } = await import("@/testing/deferred");
+  return createDeferred<void>();
 });
 vi.mock("@/features/preview/components/desktop-settings-panel", async (original) => {
   await gate.promise;
@@ -19,22 +16,9 @@ beforeAll(async () => {
   await vi.importActual("@/features/preview/components/desktop-settings-panel");
 });
 
-function SettingsHarness() {
-  const { settingsPanel, toggleSettings } = useDesktopSettings(true);
-  return (
-    <>
-      <button onClick={(event) => toggleSettings(event.currentTarget, event.detail === 0)}>
-        Settings
-      </button>
-      {settingsPanel}
-      <input aria-label="Editor" />
-    </>
-  );
-}
-
 it("does not steal focus from editing outside a keyboard-opened loading inspector", async () => {
   const user = userEvent.setup();
-  render(<SettingsHarness />);
+  render(<DesktopSettingsHarness />);
   screen.getByRole("button", { name: "Settings" }).focus();
   await user.keyboard("{Enter}");
   expect(screen.getByRole("button", { name: "Close document settings" })).toHaveFocus();

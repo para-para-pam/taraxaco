@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { appConfig } from "@/config/app-config";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -18,15 +19,9 @@ vi.mock("@/lib/pdf/download-document-pdf", () => ({
 
 import { PdfDocumentPreview } from "./pdf-document-preview";
 
-afterEach(() => {
-  vi.clearAllMocks();
-  vi.unstubAllGlobals();
-});
-
-it("regenerates PDF input when only H2 pagination changes", async () => {
-  mocks.createDocumentPdfBlob.mockImplementation(() => new Promise<Blob>(() => {}));
-  const props = {
-    markdown: "## First\n\n## Second",
+function createPreviewProps(overrides: Partial<ComponentProps<typeof PdfDocumentPreview>> = {}) {
+  return {
+    markdown: "# Document",
     paperSize: "a4" as const,
     orientation: "portrait" as const,
     margins: { ...appConfig.document.defaults.margins },
@@ -38,7 +33,20 @@ it("regenerates PDF input when only H2 pagination changes", async () => {
     onPdfBlob: vi.fn(),
     onUpdatingChange: vi.fn(),
     onContentHeightChange: vi.fn(),
+    ...overrides,
   };
+}
+
+afterEach(() => {
+  vi.clearAllMocks();
+  vi.unstubAllGlobals();
+});
+
+it("regenerates PDF input when only H2 pagination changes", async () => {
+  mocks.createDocumentPdfBlob.mockImplementation(() => new Promise<Blob>(() => {}));
+  const props = createPreviewProps({
+    markdown: "## First\n\n## Second",
+  });
   const { rerender } = render(<PdfDocumentPreview {...props} startH2OnNewPage={false} />);
   expect(mocks.createDocumentPdfBlob).toHaveBeenLastCalledWith(
     expect.objectContaining({ startH2OnNewPage: false }),
@@ -93,18 +101,9 @@ describe("PdfDocumentPreview", () => {
     });
     const scrollElement = document.createElement("div");
     Object.defineProperty(scrollElement, "clientHeight", { value: 900 });
-    const props = {
-      paperSize: "a4" as const,
-      orientation: "portrait" as const,
-      margins: { ...appConfig.document.defaults.margins },
-      styles: { ...appConfig.document.defaults.styles },
+    const props = createPreviewProps({
       scrollElement,
-      displayScale: 1,
-      emptyMessage: "Empty",
-      onPdfBlob: vi.fn(),
-      onUpdatingChange: vi.fn(),
-      onContentHeightChange: vi.fn(),
-    };
+    });
     const { container, rerender } = render(
       <PdfDocumentPreview {...props} markdown="# Document" renderKey={{}} />,
     );
@@ -156,19 +155,9 @@ describe("PdfDocumentPreview", () => {
       const scrollElement = document.createElement("div");
       Object.defineProperty(scrollElement, "clientWidth", { value: 900 });
       Object.defineProperty(scrollElement, "clientHeight", { value: 900 });
-      const props = {
-        markdown: "# Document",
-        paperSize: "a4" as const,
-        orientation: "portrait" as const,
-        margins: { ...appConfig.document.defaults.margins },
-        styles: { ...appConfig.document.defaults.styles },
-        renderKey: {},
+      const props = createPreviewProps({
         scrollElement,
-        emptyMessage: "Empty",
-        onPdfBlob: vi.fn(),
-        onUpdatingChange: vi.fn(),
-        onContentHeightChange: vi.fn(),
-      };
+      });
       const { container, rerender } = render(<PdfDocumentPreview {...props} displayScale={1} />);
       await waitFor(() =>
         expect(container.querySelector('canvas[data-active="true"]')).not.toBeNull(),
@@ -293,19 +282,10 @@ describe("PdfDocumentPreview", () => {
     const scrollElement = document.createElement("div");
     Object.defineProperty(scrollElement, "clientWidth", { value: 900 });
     Object.defineProperty(scrollElement, "clientHeight", { value: 900 });
-    const props = {
+    const props = createPreviewProps({
       markdown: "# Resize stability",
-      paperSize: "a4" as const,
-      orientation: "portrait" as const,
-      margins: { ...appConfig.document.defaults.margins },
-      styles: { ...appConfig.document.defaults.styles },
-      renderKey: {},
       scrollElement,
-      emptyMessage: "Empty",
-      onPdfBlob: vi.fn(),
-      onUpdatingChange: vi.fn(),
-      onContentHeightChange: vi.fn(),
-    };
+    });
     const { rerender } = render(
       <PdfDocumentPreview {...props} displayScale={0.9} rasterScale={0.9} />,
     );
@@ -359,18 +339,10 @@ describe("PdfDocumentPreview", () => {
     Object.defineProperty(scrollElement, "clientWidth", { value: 900 });
     Object.defineProperty(scrollElement, "clientHeight", { value: 900 });
     const onUpdatingChange = vi.fn();
-    const sharedProps = {
-      paperSize: "a4" as const,
-      orientation: "portrait" as const,
-      margins: { ...appConfig.document.defaults.margins },
-      styles: { ...appConfig.document.defaults.styles },
+    const sharedProps = createPreviewProps({
       scrollElement,
-      displayScale: 1,
-      emptyMessage: "Empty",
-      onPdfBlob: vi.fn(),
       onUpdatingChange,
-      onContentHeightChange: vi.fn(),
-    };
+    });
     const { rerender } = render(
       <PdfDocumentPreview {...sharedProps} markdown="# First" renderKey={{ version: 1 }} />,
     );
@@ -459,17 +431,10 @@ describe("PdfDocumentPreview", () => {
     Object.defineProperty(scrollElement, "clientWidth", { value: 900 });
     Object.defineProperty(scrollElement, "clientHeight", { value: 900 });
     const onUpdatingChange = vi.fn();
-    const sharedProps = {
-      paperSize: "a4" as const,
-      orientation: "portrait" as const,
-      margins: { ...appConfig.document.defaults.margins },
-      styles: { ...appConfig.document.defaults.styles },
+    const sharedProps = createPreviewProps({
       scrollElement,
-      emptyMessage: "Empty",
-      onPdfBlob: vi.fn(),
       onUpdatingChange,
-      onContentHeightChange: vi.fn(),
-    };
+    });
     const firstRenderKey = { version: 1 };
     const secondRenderKey = { version: 2 };
     const { rerender } = render(

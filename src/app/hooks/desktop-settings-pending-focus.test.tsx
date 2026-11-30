@@ -2,14 +2,11 @@ import { StrictMode } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, expect, it, vi } from "vitest";
-import { useDesktopSettings } from "./use-desktop-settings";
+import { DesktopSettingsHarness } from "@/testing/desktop-settings-harness";
 
-const gate = vi.hoisted(() => {
-  let resolve!: () => void;
-  const promise = new Promise<void>((done) => {
-    resolve = done;
-  });
-  return { promise, resolve };
+const gate = await vi.hoisted(async () => {
+  const { createDeferred } = await import("@/testing/deferred");
+  return createDeferred<void>();
 });
 vi.mock("@/features/preview/components/desktop-settings-panel", async (original) => {
   await gate.promise;
@@ -19,24 +16,12 @@ vi.mock("@/features/preview/components/desktop-settings-panel", async (original)
 beforeAll(async () => {
   await vi.importActual("@/features/preview/components/desktop-settings-panel");
 });
-function SettingsHarness({ wide }: { wide: boolean }) {
-  const { settingsPanel, toggleSettings } = useDesktopSettings(wide);
-  return (
-    <>
-      <button onClick={(event) => toggleSettings(event.currentTarget, event.detail === 0)}>
-        Settings
-      </button>
-      {settingsPanel}
-      <input aria-label="Editor" />
-    </>
-  );
-}
 
 it("consumes placeholder autofocus across pending layout changes but still hands focus to loaded controls", async () => {
   const user = userEvent.setup();
   const { rerender } = render(
     <StrictMode>
-      <SettingsHarness wide />
+      <DesktopSettingsHarness wide />
     </StrictMode>,
   );
   const trigger = screen.getByRole("button", { name: "Settings" });
@@ -52,7 +37,7 @@ it("consumes placeholder autofocus across pending layout changes but still hands
     await act(async () => {
       rerender(
         <StrictMode>
-          <SettingsHarness wide={false} />
+          <DesktopSettingsHarness wide={false} />
         </StrictMode>,
       );
     });
@@ -60,7 +45,7 @@ it("consumes placeholder autofocus across pending layout changes but still hands
     await act(async () => {
       rerender(
         <StrictMode>
-          <SettingsHarness wide />
+          <DesktopSettingsHarness wide />
         </StrictMode>,
       );
     });
@@ -80,14 +65,14 @@ it("consumes placeholder autofocus across pending layout changes but still hands
   await act(async () => {
     rerender(
       <StrictMode>
-        <SettingsHarness wide={false} />
+        <DesktopSettingsHarness wide={false} />
       </StrictMode>,
     );
   });
   await act(async () => {
     rerender(
       <StrictMode>
-        <SettingsHarness wide />
+        <DesktopSettingsHarness wide />
       </StrictMode>,
     );
   });

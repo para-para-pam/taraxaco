@@ -1,6 +1,13 @@
 {
   "version": 2,
   "skills": {
+    "dry-refactoring": {
+      "source": "kucherenko/jscpd",
+      "commit": "45390947bd3c77ed2c0a9a5863852197505a6821",
+      "sourceType": "github",
+      "skillPath": "skills/dry-refactoring/SKILL.md",
+      "computedHash": "a1271fcaf6f275edf3b71f06371efe0ce346c44d1095114b311d66e6a9ed3d82"
+    },
     "frontend-design": {
       "source": "anthropics/skills",
       "sourceType": "github",

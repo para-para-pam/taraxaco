@@ -1,0 +1,30 @@
+import type { Definition, Heading } from "mdast";
+import type { getDocumentStructure } from "@/lib/markdown/document-structure";
+
+export interface TextMarks {
+  bold?: boolean;
+  italics?: boolean;
+  decoration?: "underline" | "lineThrough";
+  decorationThickness?: number;
+  font?: string;
+  fontSize?: number;
+  lineHeight?: number;
+  link?: string;
+  linkToDestination?: string;
+  color?: string;
+}
+
+export interface RenderContext {
+  foreground: string;
+  paragraphSizePx: number;
+  contentWidthPt: number;
+  ruleColor: string;
+  quoteBorderColor: string;
+  codeBackground: string;
+  tableBorderColor: string;
+  lineHeight: number;
+  definitions: Map<string, Definition>;
+  headingIds: WeakMap<Heading, string>;
+  headingDestinations: Map<string, string>;
+  footnoteReferences: ReturnType<typeof getDocumentStructure>["footnoteReferences"];
+}
