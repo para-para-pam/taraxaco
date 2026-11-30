@@ -5,7 +5,7 @@ import {
   FilePlusIcon,
   FolderOpenIcon,
   DownloadIcon,
-  HeartIcon,
+  InfoIcon,
   MailIcon,
   MoonIcon,
   SunIcon,
@@ -98,7 +98,7 @@ export function MobileDocumentMenu({ onDocumentOpened }: { onDocumentOpened: () 
               Contact
             </DropdownMenuLinkItem>
             <DropdownMenuItem onClick={() => setAboutOpen(true)}>
-              <HeartIcon />
+              <InfoIcon aria-hidden="true" />
               About &amp; support
             </DropdownMenuItem>
           </DropdownMenuGroup>
