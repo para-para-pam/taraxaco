@@ -10,6 +10,7 @@ The Markdown source pane uses CodeMirror 6 via `@uiw/react-codemirror` and `@cod
 
 - Support standard Markdown and GitHub Flavored Markdown (GFM).
 - Support headings, lists, tables, links, images, blockquotes, and code blocks.
+- Render embedded base64 PNG and JPEG images locally in the shared preview/export PDF, including reference images and images in footnotes. Preserve aspect ratio and fit within the page. Invalid or unsupported images and remote image URLs use the local placeholder; never fetch document images.
 - Preserve document structure.
 - Resolve reference definitions throughout the parsed tree; the first definition for an identifier wins.
 - Share reference resolution and unique heading destinations between the PDF and accessible previews.

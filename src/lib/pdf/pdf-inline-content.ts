@@ -1,5 +1,5 @@
-import type { Content } from "pdfmake/interfaces";
-import type { PhrasingContent, LinkReference } from "mdast";
+import type { Content, ContentImage } from "pdfmake/interfaces";
+import type { PhrasingContent, LinkReference, Image, ImageReference } from "mdast";
 import {
   CODE_FONT_SCALE,
   IMAGE_PLACEHOLDER_HEIGHT_PX,
@@ -71,7 +71,7 @@ async function referenceNodeToContent(
       return linkReferenceToContent(node, marks, ctx);
     case "image":
     case "imageReference":
-      return imageToContent();
+      return imageToContent(node, ctx);
     case "break":
       return "\n";
     case "footnoteReference": {
@@ -127,7 +127,17 @@ async function linkToContent(
   );
 }
 
-function imageToContent(): Content {
+async function imageToContent(node: Image | ImageReference, ctx: RenderContext): Promise<Content> {
+  const url = node.type === "image" ? node.url : ctx.definitions.get(node.identifier)?.url;
+  if (url && /^data:image\/(png|jpeg|jpg);base64,[A-Za-z0-9+/]+={0,2}$/.test(url)) {
+    let image = ctx.embeddedImages.get(url);
+    if (!image) {
+      image = embeddedImageToContent(url, ctx);
+      ctx.embeddedImages.set(url, image);
+    }
+    const embedded = await image;
+    if (embedded) return embedded;
+  }
   return {
     image: IMAGE_PLACEHOLDER_DATA_URL,
     width: pxToPt(IMAGE_PLACEHOLDER_WIDTH_PX),
@@ -162,4 +172,28 @@ function markedText(value: string, marks: TextMarks): Content {
     linkToDestination: marks.linkToDestination,
     color: marks.color,
   };
+}
+
+/** Validate with the same local decoder used by the final PDF. No URL is fetched. */
+async function embeddedImageToContent(url: string, ctx: RenderContext): Promise<Content | null> {
+  try {
+    const { measure } = await import("./pdf-measured-layout");
+    // pdfmake 0.3 supports these bounds, but its published image type omits them.
+    const image: ContentImage & { maxWidth: number; maxHeight: number } = {
+      image: url,
+      maxWidth: ctx.contentWidthPt,
+      maxHeight: ctx.contentHeightPt,
+    };
+    const pages = await measure({
+      pageSize: { width: ctx.contentWidthPt, height: ctx.contentHeightPt },
+      pageMargins: 0,
+      content: [image],
+    });
+    const entry = pages[0]?.items.find((item) => item.type === "image");
+    return entry?.type === "image"
+      ? { image: url, width: entry.item._width, height: entry.item._height }
+      : null;
+  } catch {
+    return null;
+  }
 }

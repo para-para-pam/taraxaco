@@ -35,6 +35,8 @@ export async function markdownToPdfDefinition(
     foreground: input.styles.foreground,
     paragraphSizePx: input.styles.paragraphSize,
     contentWidthPt: mmToPt(widthMm - margins.left - margins.right),
+    contentHeightPt: mmToPt(heightMm - margins.top - margins.bottom),
+    embeddedImages: new Map(),
     ruleColor: mixHex(input.styles.background, input.styles.foreground, 0.28),
     quoteBorderColor: mixHex(input.styles.background, input.styles.foreground, 0.4),
     codeBackground: mixHex(input.styles.background, input.styles.foreground, 0.06),

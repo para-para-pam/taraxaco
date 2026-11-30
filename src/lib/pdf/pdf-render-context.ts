@@ -1,3 +1,4 @@
+import type { Content } from "pdfmake/interfaces";
 import type { Definition, Heading } from "mdast";
 import type { getDocumentStructure } from "@/lib/markdown/document-structure";
 
@@ -18,6 +19,8 @@ export interface RenderContext {
   foreground: string;
   paragraphSizePx: number;
   contentWidthPt: number;
+  contentHeightPt: number;
+  embeddedImages: Map<string, Promise<Content | null>>;
   ruleColor: string;
   quoteBorderColor: string;
   codeBackground: string;

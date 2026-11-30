@@ -1,7 +1,6 @@
 import pdfMake from "pdfmake/build/pdfmake";
 import type { CanvasElement, Content, ContentText, TDocumentDefinitions } from "pdfmake/interfaces";
 import { SYMBOL_FONT } from "./pdf-symbol-font";
-import { IMAGE_PLACEHOLDER_DATA_URL } from "@/lib/document/image-placeholder";
 
 interface Inline {
   text: string;
@@ -30,7 +29,10 @@ interface LayoutLine {
 export type LayoutItem =
   | { type: "line"; item: LayoutLine }
   | { type: "vector"; item: CanvasElement }
-  | { type: "image"; item: { x: number; y: number; _width: number; _height: number } };
+  | {
+      type: "image";
+      item: { image: string; x: number; y: number; _width: number; _height: number };
+    };
 export interface LayoutPage {
   items: LayoutItem[];
 }
@@ -43,7 +45,9 @@ interface LayoutStream {
  * PDF tests cover positions, fonts, annotations, images and continuation pages.
  */
 export async function measure(definition: TDocumentDefinitions): Promise<LayoutPage[]> {
-  const output = pdfMake.createPdf(clone(definition));
+  const measuredDefinition = clone(definition);
+  measuredDefinition.images = { ...measuredDefinition.images };
+  const output = pdfMake.createPdf(measuredDefinition);
   const stream = (await output.getStream()) as unknown as LayoutStream;
   if (!Array.isArray(stream._pdfMakePages))
     throw new Error("PDF layout measurements are unavailable.");
@@ -54,6 +58,15 @@ export async function measure(definition: TDocumentDefinitions): Promise<LayoutP
       page.items.some((entry) => !["line", "vector", "image"].includes(entry.type))
     ) {
       throw new Error("Unsupported measured PDF element.");
+    }
+  }
+  for (const page of pages) {
+    for (const entry of page.items) {
+      if (entry.type === "image") {
+        const source = measuredDefinition.images[entry.item.image];
+        if (typeof source !== "string") throw new Error("Measured PDF image is unavailable.");
+        entry.item.image = source;
+      }
     }
   }
   // Consume/end the stream so each measurement releases its PDF resources.
@@ -150,7 +163,7 @@ export function contents(items: LayoutItem[], dy = 0, pageIndex?: number): Conte
     if (entry.type === "image")
       return [
         {
-          image: IMAGE_PLACEHOLDER_DATA_URL,
+          image: entry.item.image,
           width: entry.item._width,
           height: entry.item._height,
           absolutePosition: { x: entry.item.x, y: entry.item.y + dy },
