@@ -7,7 +7,7 @@ import type {
   PhrasingContent,
 } from "mdast";
 
-export interface DocumentFootnote {
+interface DocumentFootnote {
   number: number;
   definition: FootnoteDefinition;
   references: FootnoteReference[];
@@ -22,6 +22,17 @@ export function getDocumentStructure(nodes: readonly Nodes[]) {
   const footnoteDefinitions = new Map<string, FootnoteDefinition>();
   const references: FootnoteReference[] = [];
 
+  function registerHeading(node: Heading) {
+    const base = normalizeHeadingSlug(phrasingText(node.children)) || "section";
+    let slug = base;
+    let suffix = 1;
+    while (usedSlugs.has(slug)) slug = `${base}-${suffix++}`;
+    usedSlugs.add(slug);
+    const destination = `heading-${slug}`;
+    headingIds.set(node, destination);
+    headingDestinations.set(slug, destination);
+  }
+
   function visit(children: readonly Nodes[]) {
     for (const node of children) {
       if (node.type === "definition" && !definitions.has(node.identifier)) {
@@ -32,14 +43,7 @@ export function getDocumentStructure(nodes: readonly Nodes[]) {
       }
       if (node.type === "footnoteReference") references.push(node);
       if (node.type === "heading") {
-        const base = normalizeHeadingSlug(phrasingText(node.children)) || "section";
-        let slug = base;
-        let suffix = 1;
-        while (usedSlugs.has(slug)) slug = `${base}-${suffix++}`;
-        usedSlugs.add(slug);
-        const destination = `heading-${slug}`;
-        headingIds.set(node, destination);
-        headingDestinations.set(slug, destination);
+        registerHeading(node);
       }
       if ("children" in node) visit(node.children);
     }

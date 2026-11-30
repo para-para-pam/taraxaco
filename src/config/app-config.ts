@@ -16,5 +16,3 @@ export const appConfig = Object.freeze({
   env: Object.freeze({ ...__APP_BUILD_CONFIG__.env }),
   runtime: Object.freeze({ currentYear: String(new Date().getFullYear()) }),
 });
-
-export type AppConfig = typeof appConfig;

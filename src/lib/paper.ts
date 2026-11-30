@@ -1,6 +1,6 @@
 import type { PageMargins, PageOrientation, PaperSize } from "@/lib/document-types";
 
-export interface PaperDimensionsMm {
+interface PaperDimensionsMm {
   widthMm: number;
   heightMm: number;
 }
@@ -12,7 +12,7 @@ const PAPER_SIZE_MM: Record<PaperSize, { widthMm: number; heightMm: number }> = 
 };
 
 /** CSS pixels per millimetre at the standard 96 DPI screen density. */
-export const CSS_PX_PER_MM = 96 / 25.4;
+const CSS_PX_PER_MM = 96 / 25.4;
 
 export function getPaperDimensionsMm(
   paperSize: PaperSize,

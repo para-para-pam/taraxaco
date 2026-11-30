@@ -1,12 +1,12 @@
 import { appConfig } from "@/config/app-config";
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ComponentProps, type ReactNode } from "react";
 import { DownloadIcon, Loader2, Settings2Icon } from "lucide-react";
 import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { MobileSettingsDrawer } from "./mobile-settings-drawer";
 import { PreviewZoomSelect } from "./preview-zoom-select";
 import { useDocumentStore } from "@/lib/document-store";
-import { downloadPdfBlob } from "@/lib/pdf/download-document-pdf";
+import { usePreviewExport } from "./use-preview-export";
 import { getPaperDimensionsPx } from "@/lib/paper";
 import { PdfDocumentPreview } from "@/features/preview/pdf-document-preview";
 import { useThrottledValue } from "@/features/preview/use-throttled-value";
@@ -26,33 +26,17 @@ export function PreviewPane({
   settingsPanel?: ReactNode;
   onSettingsToggle?: (trigger: HTMLElement, fromKeyboard: boolean) => void;
 }) {
-  const markdown = useDocumentStore((state) => state.markdown);
-  const fileName = useDocumentStore((state) => state.fileName);
-  const hasDocument = useDocumentStore((state) => state.hasDocument);
-  const paperSize = useDocumentStore((state) => state.paperSize);
-  const orientation = useDocumentStore((state) => state.orientation);
-  const startH2OnNewPage = useDocumentStore((state) => state.startH2OnNewPage);
-  const margins = useDocumentStore((state) => state.margins);
-  const styles = useDocumentStore((state) => state.styles);
-
-  const previewInput = useMemo(
-    () => ({ markdown, paperSize, orientation, margins, styles, startH2OnNewPage }),
-    [markdown, paperSize, orientation, margins, styles, startH2OnNewPage],
-  );
-  const throttledPreview = useThrottledValue(previewInput, appConfig.preview.updateIntervalMs);
+  const {
+    markdown,
+    fileName,
+    hasDocument,
+    paperSize,
+    orientation,
+    previewInput,
+    throttledPreview,
+  } = usePreviewInput();
   const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
   const [contentHeightPx, setContentHeightPx] = useState(0);
-  const [exportError, setExportError] = useState<string | null>(null);
-  const [pdfBlob, setPdfBlob] = useState<Blob | null>(null);
-  const [renderedInput, setRenderedInput] = useState<object | null>(null);
-  const [isUpdating, setIsUpdating] = useState(false);
-  const handlePdfBlob = useCallback((blob: Blob | null, renderKey: object) => {
-    setPdfBlob(blob);
-    setRenderedInput(blob ? renderKey : null);
-  }, []);
-  const handleUpdatingChange = useCallback((updating: boolean) => {
-    setIsUpdating(updating);
-  }, []);
 
   const { zoomMode, setZoomMode, scale, paperWidthPx } = usePreviewZoom(
     paperSize,
@@ -66,29 +50,17 @@ export function PreviewPane({
     ? "Start writing Markdown to see the preview."
     : "Open or create a Markdown file to preview the document.";
 
-  const isCurrentPdf =
-    pdfBlob !== null &&
-    renderedInput === previewInput &&
-    throttledPreview === previewInput &&
-    !isUpdating;
-  const canExport = hasDocument && markdown.trim().length > 0 && isCurrentPdf;
+  const {
+    exportError,
+    isUpdating,
+    canExport,
+    handlePdfBlob,
+    handleUpdatingChange,
+    handleDownloadPdf,
+  } = usePreviewExport({ previewInput, throttledPreview, hasDocument, markdown, fileName });
 
   const scaledWidth = paperWidthPx * scale;
   const scaledHeight = Math.max(contentHeightPx, paperHeightPx) * scale;
-
-  function handleDownloadPdf() {
-    if (!canExport) {
-      return;
-    }
-
-    if (!pdfBlob) {
-      setExportError("The preview is not ready to save yet.");
-      return;
-    }
-
-    setExportError(null);
-    downloadPdfBlob(pdfBlob, fileName);
-  }
 
   return (
     <section
@@ -106,16 +78,10 @@ export function PreviewPane({
           Document
         </h2>
         <div className="flex shrink-0 flex-wrap items-center gap-2 max-lg:contents">
-          <Button
-            variant={settingsPanel ? "secondary" : "outline"}
-            size="sm"
-            aria-expanded={Boolean(settingsPanel)}
-            aria-controls={settingsPanel ? "desktop-document-settings" : undefined}
-            onClick={(event) => onSettingsToggle?.(event.currentTarget, event.detail === 0)}
-          >
-            <Settings2Icon data-icon="inline-start" />
-            Settings
-          </Button>
+          <PreviewSettingsButton
+            settingsPanel={settingsPanel}
+            onSettingsToggle={onSettingsToggle}
+          />
           <PreviewZoomSelect value={zoomMode} onChange={setZoomMode} />
           <Button
             type="button"
@@ -138,7 +104,7 @@ export function PreviewPane({
               variant="default"
               size="icon"
               aria-label="Download PDF"
-              disabled={!canExport || !pdfBlob || isUpdating}
+              disabled={!canExport}
               onClick={handleDownloadPdf}
             >
               <DownloadIcon />
@@ -155,42 +121,29 @@ export function PreviewPane({
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-          <div ref={setScrollEl} className="flex min-h-0 flex-1 flex-col overflow-auto p-4">
-            <div
-              className="mx-auto shrink-0"
-              style={{
-                width: scaledWidth,
-                height: scaledHeight,
-                position: "relative",
-              }}
-            >
-              <div
-                className="origin-top-left"
-                style={{
-                  width: paperWidthPx,
-                  transform: `scale(${scale})`,
-                  transformOrigin: "top left",
-                }}
-              >
-                <PdfDocumentPreview
-                  markdown={throttledPreview.markdown}
-                  paperSize={throttledPreview.paperSize}
-                  orientation={throttledPreview.orientation}
-                  startH2OnNewPage={throttledPreview.startH2OnNewPage}
-                  margins={throttledPreview.margins}
-                  styles={throttledPreview.styles}
-                  renderKey={throttledPreview}
-                  scrollElement={scrollEl}
-                  displayScale={scale}
-                  rasterScale={rasterScale}
-                  emptyMessage={emptyMessage}
-                  onPdfBlob={handlePdfBlob}
-                  onUpdatingChange={handleUpdatingChange}
-                  onContentHeightChange={setContentHeightPx}
-                />
-              </div>
-            </div>
-          </div>
+          <PreviewViewport
+            setScrollEl={setScrollEl}
+            scaledWidth={scaledWidth}
+            scaledHeight={scaledHeight}
+            paperWidthPx={paperWidthPx}
+            scale={scale}
+            previewProps={{
+              markdown: throttledPreview.markdown,
+              paperSize: throttledPreview.paperSize,
+              orientation: throttledPreview.orientation,
+              startH2OnNewPage: throttledPreview.startH2OnNewPage,
+              margins: throttledPreview.margins,
+              styles: throttledPreview.styles,
+              renderKey: throttledPreview,
+              scrollElement: scrollEl,
+              displayScale: scale,
+              rasterScale: rasterScale,
+              emptyMessage: emptyMessage,
+              onPdfBlob: handlePdfBlob,
+              onUpdatingChange: handleUpdatingChange,
+              onContentHeightChange: setContentHeightPx,
+            }}
+          />
           {isUpdating ? (
             <div
               role="status"
@@ -206,4 +159,92 @@ export function PreviewPane({
       </div>
     </section>
   );
+}
+
+function PreviewViewport({
+  setScrollEl,
+  scaledWidth,
+  scaledHeight,
+  paperWidthPx,
+  scale,
+  previewProps,
+}: {
+  setScrollEl: (element: HTMLDivElement | null) => void;
+  scaledWidth: number;
+  scaledHeight: number;
+  paperWidthPx: number;
+  scale: number;
+  previewProps: ComponentProps<typeof PdfDocumentPreview>;
+}) {
+  return (
+    <div ref={setScrollEl} className="flex min-h-0 flex-1 flex-col overflow-auto p-4">
+      <div
+        className="mx-auto shrink-0"
+        style={{
+          width: scaledWidth,
+          height: scaledHeight,
+          position: "relative",
+        }}
+      >
+        <div
+          className="origin-top-left"
+          style={{
+            width: paperWidthPx,
+            transform: `scale(${scale})`,
+            transformOrigin: "top left",
+          }}
+        >
+          <PdfDocumentPreview {...previewProps} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PreviewSettingsButton({
+  settingsPanel,
+  onSettingsToggle,
+}: {
+  settingsPanel: ReactNode;
+  onSettingsToggle?: (trigger: HTMLElement, fromKeyboard: boolean) => void;
+}) {
+  return (
+    <Button
+      variant={settingsPanel ? "secondary" : "outline"}
+      size="sm"
+      aria-expanded={Boolean(settingsPanel)}
+      aria-controls={settingsPanel ? "desktop-document-settings" : undefined}
+      onClick={(event) => onSettingsToggle?.(event.currentTarget, event.detail === 0)}
+    >
+      <Settings2Icon data-icon="inline-start" />
+      Settings
+    </Button>
+  );
+}
+
+function usePreviewInput() {
+  const markdown = useDocumentStore((state) => state.markdown);
+  const fileName = useDocumentStore((state) => state.fileName);
+  const hasDocument = useDocumentStore((state) => state.hasDocument);
+  const paperSize = useDocumentStore((state) => state.paperSize);
+  const orientation = useDocumentStore((state) => state.orientation);
+  const startH2OnNewPage = useDocumentStore((state) => state.startH2OnNewPage);
+  const margins = useDocumentStore((state) => state.margins);
+  const styles = useDocumentStore((state) => state.styles);
+
+  const previewInput = useMemo(
+    () => ({ markdown, paperSize, orientation, margins, styles, startH2OnNewPage }),
+    [markdown, paperSize, orientation, margins, styles, startH2OnNewPage],
+  );
+  const throttledPreview = useThrottledValue(previewInput, appConfig.preview.updateIntervalMs);
+
+  return {
+    markdown,
+    fileName,
+    hasDocument,
+    paperSize,
+    orientation,
+    previewInput,
+    throttledPreview,
+  };
 }

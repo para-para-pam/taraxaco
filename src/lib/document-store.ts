@@ -9,7 +9,7 @@ import {
 } from "./document-persistence";
 import type { PaperSize, PageOrientation, PageMargins, DocumentStyles } from "./document-types";
 
-export interface DocumentState {
+interface DocumentState {
   documentRevision: number;
   hasDocument: boolean;
   fileName: string | null;

@@ -1,4 +1,4 @@
-export function getMarkdownFileName(fileName: string | null | undefined): string {
+function getMarkdownFileName(fileName: string | null | undefined): string {
   const baseName = fileName?.trim().replace(/\.(md|markdown|txt)$/i, "") ?? "";
   return `${baseName || "document"}.md`;
 }

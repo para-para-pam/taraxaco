@@ -232,26 +232,23 @@ function splitPart(part: NotePart, available: number): [NotePart, NotePart?] {
   const fitting = endings.filter((end) => end <= part.top + available);
   const cut = fitting.length > 0 ? Math.max(...fitting) : Math.min(...endings);
   if (!Number.isFinite(cut)) return [part];
+  return splitMeasuredItems(part.items, cut);
+}
+
+function splitMeasuredItems(items: LayoutItem[], cut: number): [NotePart, NotePart?] {
   const taken: LayoutItem[] = [];
   const remaining: LayoutItem[] = [];
-  for (const entry of part.items) {
+  for (const entry of items) {
     const range = bounds(entry);
     if (range.bottom <= cut + 0.001) taken.push(entry);
     else if (range.top >= cut - 0.001) remaining.push(entry);
-    else if (entry.type === "vector" && entry.item.type === "rect") {
-      taken.push({ type: "vector", item: { ...entry.item, h: cut - entry.item.y } });
-      remaining.push({
-        type: "vector",
-        item: { ...entry.item, y: cut, h: entry.item.y + entry.item.h - cut },
-      });
-    } else if (
-      entry.type === "vector" &&
-      entry.item.type === "line" &&
-      entry.item.x1 === entry.item.x2
-    ) {
-      taken.push({ type: "vector", item: { ...entry.item, y1: range.top, y2: cut } });
-      remaining.push({ type: "vector", item: { ...entry.item, y1: cut, y2: range.bottom } });
-    } else remaining.push(entry);
+    else {
+      const split = splitCrossingVector(entry, cut);
+      if (split) {
+        taken.push(split[0]);
+        remaining.push(split[1]);
+      } else remaining.push(entry);
+    }
   }
   return [partFrom(taken), remaining.length > 0 ? partFrom(remaining) : undefined];
 }
@@ -262,9 +259,63 @@ export async function composeFootnotes(
   geometry: Geometry,
 ): Promise<TDocumentDefinitions> {
   loadLayoutFonts();
-  const { width, height, left, right, top, bottom } = geometry;
+  const { height, left, right, top, bottom } = geometry;
   const gap = 6;
   const maxNoteHeight = (height - top - bottom) * 0.45;
+  const noteParts = await measureFootnotes(definition, notes, geometry, maxNoteHeight);
+  const firstPartsHeight = [...noteParts.values()].reduce(
+    (sum, parts) => sum + (parts[0]?.height ?? 0) + gap,
+    0,
+  );
+  const largestPart = Math.max(...[...noteParts.values()].flat().map((part) => part.height + gap));
+  const reserve = Math.min(maxNoteHeight, Math.max(firstPartsHeight, largestPart)) + gap;
+  const body = await measure({
+    ...definition,
+    background: undefined,
+    footer: undefined,
+    header: undefined,
+    pageMargins: [left, top, right, bottom + reserve],
+  });
+  const pending: PendingNote[] = [];
+  const pageContents: Content[] = [];
+  for (let pageIndex = 0; pageIndex < body.length || pending.length > 0; pageIndex++) {
+    const page = body[pageIndex];
+    const references =
+      page?.items.flatMap((entry) =>
+        entry.type === "line"
+          ? entry.item.inlines.flatMap((inline) => reference(inline) ?? [])
+          : [],
+      ) ?? [];
+    const onPage = new Map<number, Reference[]>();
+    for (const ref of references) {
+      const list = onPage.get(ref.number) ?? [];
+      list.push(ref);
+      onPage.set(ref.number, list);
+    }
+    // New notes must start on their reference page. Share space fairly with
+    // continuations rather than letting one oversized note delay all others.
+    pending.unshift(
+      ...[...onPage].map(([number, references]) => ({
+        number,
+        parts: [...noteParts.get(number)!],
+        references,
+        origin: pageIndex,
+        first: true,
+      })),
+    );
+    const { placed, used } = scheduleFootnotes(pending, reserve, gap);
+    const result = renderFootnotePage(page, pageIndex, placed, used, definition, geometry, gap);
+    pageContents.push({ stack: result, pageBreak: pageIndex > 0 ? "before" : undefined });
+  }
+  return { ...definition, content: pageContents };
+}
+
+async function measureFootnotes(
+  definition: TDocumentDefinitions,
+  notes: Note[],
+  { width, left, right }: Geometry,
+  maxNoteHeight: number,
+) {
   const noteParts = new Map<number, NotePart[]>();
   // Measure all notes in one pass, avoiding a separate font parse/PDF per note.
   // Each starts on a short measurement page and naturally continues as needed.
@@ -292,6 +343,77 @@ export async function composeFootnotes(
       ],
     })),
   });
+  collectMeasuredNotes(measuredNotes, noteParts);
+
+  return noteParts;
+}
+
+interface PendingNote {
+  number: number;
+  parts: NotePart[];
+  references: Reference[];
+  origin: number;
+  first: boolean;
+}
+type PlacedNote = Omit<PendingNote, "parts"> & { part: NotePart };
+
+function scheduleFootnotes(pending: PendingNote[], reserve: number, gap: number) {
+  const placed: PlacedNote[] = [];
+  let used = 0;
+  const scheduled = pending.splice(0);
+  for (const [index, next] of scheduled.entries()) {
+    const allowance = Math.max(1, (reserve - used) / (scheduled.length - index) - gap);
+    const [part, rest] = splitPart(next.parts.shift()!, allowance);
+    placed.push({ ...next, part });
+    used += part.height + gap;
+    if (rest) next.parts.unshift(rest);
+    if (next.parts.length > 0) pending.push({ ...next, first: false });
+  }
+
+  return { placed, used };
+}
+
+function renderFootnotePage(
+  page: LayoutPage | undefined,
+  pageIndex: number,
+  placed: PlacedNote[],
+  used: number,
+  definition: TDocumentDefinitions,
+  { width, height, left, right, bottom }: Geometry,
+  gap: number,
+) {
+  const result = page ? contents(page.items, 0, pageIndex) : [];
+  let y = height - bottom - used;
+  if (placed.length > 0) {
+    result.push({
+      canvas: [
+        {
+          type: "line",
+          x1: left,
+          x2: left + Math.min(100, width - left - right),
+          y1: y - 4,
+          y2: y - 4,
+          lineWidth: 0.5,
+          lineColor: definition.defaultStyle?.color as string,
+        },
+      ],
+      absolutePosition: { x: 0, y: 0 },
+    });
+  }
+  for (const item of placed) {
+    const noteContent = contents(item.part.items, y - item.part.top);
+    const firstText = noteContent.find(
+      (node) => typeof node === "object" && node !== null && "text" in node,
+    ) as (ContentText & { id?: string }) | undefined;
+    if (firstText && item.first) firstText.id = `footnote-${item.number}-page-${item.origin}`;
+    result.push(...noteContent);
+    y += item.part.height + gap;
+  }
+
+  return result;
+}
+
+function collectMeasuredNotes(measuredNotes: LayoutPage[], noteParts: Map<number, NotePart[]>) {
   let measuredNote: number | undefined;
   for (const page of measuredNotes) {
     if (page.items.length === 0) continue;
@@ -304,97 +426,23 @@ export async function composeFootnotes(
     if (!parts) throw new Error("Could not identify the measured footnote.");
     parts.push(partFrom(page.items));
   }
-  const firstPartsHeight = [...noteParts.values()].reduce(
-    (sum, parts) => sum + (parts[0]?.height ?? 0) + gap,
-    0,
-  );
-  const largestPart = Math.max(...[...noteParts.values()].flat().map((part) => part.height + gap));
-  const reserve = Math.min(maxNoteHeight, Math.max(firstPartsHeight, largestPart)) + gap;
-  const body = await measure({
-    ...definition,
-    background: undefined,
-    footer: undefined,
-    header: undefined,
-    pageMargins: [left, top, right, bottom + reserve],
-  });
-  const pending: Array<{
-    number: number;
-    parts: NotePart[];
-    references: Reference[];
-    origin: number;
-    first: boolean;
-  }> = [];
-  const pageContents: Content[] = [];
-  for (let pageIndex = 0; pageIndex < body.length || pending.length > 0; pageIndex++) {
-    const page = body[pageIndex];
-    const references =
-      page?.items.flatMap((entry) =>
-        entry.type === "line"
-          ? entry.item.inlines.flatMap((inline) => reference(inline) ?? [])
-          : [],
-      ) ?? [];
-    const onPage = new Map<number, Reference[]>();
-    for (const ref of references) {
-      const list = onPage.get(ref.number) ?? [];
-      list.push(ref);
-      onPage.set(ref.number, list);
-    }
-    // New notes must start on their reference page. Share space fairly with
-    // continuations rather than letting one oversized note delay all others.
-    pending.unshift(
-      ...[...onPage].map(([number, references]) => ({
-        number,
-        parts: [...noteParts.get(number)!],
-        references,
-        origin: pageIndex,
-        first: true,
-      })),
-    );
-    const placed: Array<{
-      part: NotePart;
-      number: number;
-      references: Reference[];
-      origin: number;
-      first: boolean;
-    }> = [];
-    let used = 0;
-    const scheduled = pending.splice(0);
-    for (const [index, next] of scheduled.entries()) {
-      const allowance = Math.max(1, (reserve - used) / (scheduled.length - index) - gap);
-      const [part, rest] = splitPart(next.parts.shift()!, allowance);
-      placed.push({ ...next, part });
-      used += part.height + gap;
-      if (rest) next.parts.unshift(rest);
-      if (next.parts.length > 0) pending.push({ ...next, first: false });
-    }
-    const result = page ? contents(page.items, 0, pageIndex) : [];
-    let y = height - bottom - used;
-    if (placed.length > 0) {
-      result.push({
-        canvas: [
-          {
-            type: "line",
-            x1: left,
-            x2: left + Math.min(100, width - left - right),
-            y1: y - 4,
-            y2: y - 4,
-            lineWidth: 0.5,
-            lineColor: definition.defaultStyle?.color as string,
-          },
-        ],
-        absolutePosition: { x: 0, y: 0 },
-      });
-    }
-    for (const item of placed) {
-      const noteContent = contents(item.part.items, y - item.part.top);
-      const firstText = noteContent.find(
-        (node) => typeof node === "object" && node !== null && "text" in node,
-      ) as (ContentText & { id?: string }) | undefined;
-      if (firstText && item.first) firstText.id = `footnote-${item.number}-page-${item.origin}`;
-      result.push(...noteContent);
-      y += item.part.height + gap;
-    }
-    pageContents.push({ stack: result, pageBreak: pageIndex > 0 ? "before" : undefined });
+}
+
+function splitCrossingVector(entry: LayoutItem, cut: number): [LayoutItem, LayoutItem] | undefined {
+  if (entry.type !== "vector") return undefined;
+  const vector = entry.item;
+  if (vector.type === "rect") {
+    return [
+      { type: "vector", item: { ...vector, h: cut - vector.y } },
+      { type: "vector", item: { ...vector, y: cut, h: vector.y + vector.h - cut } },
+    ];
   }
-  return { ...definition, content: pageContents };
+  if (vector.type === "line" && vector.x1 === vector.x2) {
+    const range = bounds(entry);
+    return [
+      { type: "vector", item: { ...vector, y1: range.top, y2: cut } },
+      { type: "vector", item: { ...vector, y1: cut, y2: range.bottom } },
+    ];
+  }
+  return undefined;
 }

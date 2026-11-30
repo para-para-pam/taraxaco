@@ -2,11 +2,11 @@ import { useMemo } from "react";
 import CodeMirror from "@uiw/react-codemirror";
 import { markdown } from "@codemirror/lang-markdown";
 import { EditorView } from "@codemirror/view";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import "./editor-styles.css";
 
-export interface MarkdownSourceEditorProps {
+interface MarkdownSourceEditorProps {
   id: string;
   value: string;
   onChange: (value: string) => void;

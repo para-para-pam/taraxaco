@@ -7,7 +7,7 @@ export const DOCUMENT_LINE_HEIGHT = 1.45;
  * pdfmake line box at factor 1 is (hhea ascender − descender) / unitsPerEm.
  * Measured from the font files embedded in the PDF.
  */
-export const FONT_LINE_BOX_RATIO: Record<DocumentFont, number> = {
+const FONT_LINE_BOX_RATIO: Record<DocumentFont, number> = {
   serif: (1825 - -443) / 2048,
   sans: (1900 - -500) / 2048,
   mono: (1705 - -615) / 2048,

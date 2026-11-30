@@ -35,6 +35,18 @@ Never claim tests, checks, or builds passed without actually running them.
 
 Use the `verification-before-completion` skill before reporting completion when relevant.
 
+### Static analysis
+
+Run `pnpm dlx fallow --fail-on-issues` to check unused code, duplication, and
+complexity. `.fallowrc.jsonc` includes the handwritten `build/` environment
+validation code, which Fallow otherwise treats as generated output, and excludes
+agent tooling under `.agents/`. Keep internal helpers and types private and prune
+unused copied UI components rather than broadly ignoring their exports.
+
+Large-function, churn, and change-coupling reports are review signals. In
+particular, tests that exercise PDF output can change alongside the preview
+without needing a direct import between their modules.
+
 ## Non-trivial implementation tasks
 
 Before implementation, provide:

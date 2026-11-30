@@ -1,7 +1,7 @@
 import { appConfig } from "@/config/app-config";
 import { useSyncExternalStore } from "react";
 
-export type Theme = "dark" | "light";
+type Theme = "dark" | "light";
 
 function getSnapshot(): Theme {
   return document.documentElement.classList.contains("dark") ? "dark" : "light";

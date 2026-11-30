@@ -1,6 +1,6 @@
 const ACCEPTED_EXTENSIONS = [".md", ".markdown", ".txt"] as const;
 
-export type ReadMarkdownResult =
+type ReadMarkdownResult =
   | { ok: true; text: string; fileName: string }
   | { ok: false; error: string };
 
@@ -9,7 +9,7 @@ function hasAcceptedExtension(fileName: string): boolean {
   return ACCEPTED_EXTENSIONS.some((ext) => lower.endsWith(ext));
 }
 
-export function isAcceptedMarkdownFile(file: File): boolean {
+function isAcceptedMarkdownFile(file: File): boolean {
   return hasAcceptedExtension(file.name);
 }
 

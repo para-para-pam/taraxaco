@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from "react";
 import { DownloadIcon, FilePlusIcon, FolderOpenIcon, UploadIcon } from "lucide-react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useDocumentStore } from "@/lib/document-store";
 import { MARKDOWN_ACCEPT } from "@/lib/read-markdown-file";

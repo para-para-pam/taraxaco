@@ -21,14 +21,14 @@ export type SyntaxExpectation =
   | { kind: "safe"; visible: string[]; absent: string[] }
   | { kind: "footnotes"; numbers: string[]; notes: string[]; formatted?: boolean };
 
-export interface SyntaxCase {
+interface SyntaxCase {
   id: string;
   name: string;
   markdown: string;
   want: SyntaxExpectation;
 }
 
-export const syntaxCases: SyntaxCase[] = [
+const syntaxCases: SyntaxCase[] = [
   ...[1, 2, 3, 4, 5, 6].map((level): SyntaxCase => ({
     id: `H0${level}`,
     name: `ATX heading level ${level}`,
@@ -367,3 +367,10 @@ export const demoSentinels = [
   "Raw HTML",
   "Another paragraph closes the demo.",
 ];
+
+export function syntaxCasesFor<K extends SyntaxExpectation["kind"]>(kind: K) {
+  return syntaxCases.filter(
+    (entry): entry is SyntaxCase & { want: Extract<SyntaxExpectation, { kind: K }> } =>
+      entry.want.kind === kind,
+  );
+}

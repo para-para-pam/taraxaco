@@ -1,7 +1,7 @@
 import { appConfig } from "@/config/app-config";
 import { useEffect, useRef, type ReactNode } from "react";
 import type { GroupImperativeHandle, Layout } from "react-resizable-panels";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 
 export type WorkspacePane = "editor" | "preview";

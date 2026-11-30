@@ -42,27 +42,11 @@ export default function App() {
     void hydrateDocumentStore();
   }, []);
   const isWide = useWideLayout();
-  const fileName = useDocumentStore((state) => state.fileName);
-  const hasDocument = useDocumentStore((state) => state.hasDocument);
   const persistenceError = useDocumentPersistenceError();
   const [mobileActionsContainer, setMobileActionsContainer] = useState<HTMLDivElement | null>(null);
-  const [theme, setAppTheme] = useAppTheme();
 
   const [pane, setPane] = useState<WorkspacePane>("editor");
-  const [settingsSection, setSettingsSection] = useState<DesktopSettingsSection | null>(null);
-  const [focusSettingsOnOpen, setFocusSettingsOnOpen] = useState(false);
-  const settingsTrigger = useRef<HTMLElement | null>(null);
-
-  function closeSettings() {
-    setSettingsSection(null);
-    settingsTrigger.current?.focus();
-  }
-
-  function toggleSettings(trigger: HTMLElement, fromKeyboard: boolean) {
-    settingsTrigger.current = trigger;
-    setFocusSettingsOnOpen(fromKeyboard);
-    setSettingsSection((current) => (current ? null : "page"));
-  }
+  const { settingsPanel, toggleSettings } = useDesktopSettings(isWide);
   const swipeHandlers = useHorizontalSwipe({
     enabled: !isWide,
     ignoreSelector: '[role="dialog"], [role="menu"]',
@@ -74,54 +58,7 @@ export default function App() {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
-      <div className="shrink-0 bg-background">
-        <header className="relative flex h-12 shrink-0 flex-nowrap items-center justify-between gap-2 border-b border-border px-3 sm:px-4 lg:h-header">
-          <a
-            href="/"
-            aria-label="Taraxaco Markdown to PDF converter"
-            title="Taraxaco Markdown to PDF converter"
-            className="inline-flex h-11 shrink-0 items-center rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            <TaraxacoLogo />
-          </a>
-          {!isWide && (
-            <>
-              <span
-                className="min-w-0 flex-1 truncate text-right text-xs text-muted-foreground"
-                title={fileName ?? undefined}
-              >
-                {hasDocument ? (fileName ?? "Untitled") : ""}
-              </span>
-              <MobileDocumentMenu onDocumentOpened={() => setPane("editor")} />
-            </>
-          )}
-          <div className="hidden shrink-0 flex-nowrap items-center gap-0.5 sm:gap-2 lg:flex">
-            <a href={`mailto:${appConfig.env.contactEmail}`} className={headerLinkClassName}>
-              <MailIcon aria-hidden="true" className="size-4 sm:size-3.5" />
-              <span className="max-sm:sr-only">Contact</span>
-            </a>
-            <a
-              href={appConfig.env.githubUrl}
-              target="_blank"
-              rel="noreferrer"
-              className={headerLinkClassName}
-            >
-              <GitHubMarkIcon />
-              <span className="max-sm:sr-only">GitHub</span>
-              <span className="sr-only"> (opens in a new tab)</span>
-            </a>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={() => setAppTheme()}
-              aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
-            >
-              {theme === "dark" ? <SunIcon /> : <MoonIcon />}
-            </Button>
-          </div>
-        </header>
-      </div>
+      <AppHeader isWide={isWide} onDocumentOpened={() => setPane("editor")} />
 
       <main className="flex min-h-0 flex-1 flex-col">
         <div className="min-h-0 flex-1 overflow-hidden" {...swipeHandlers}>
@@ -134,16 +71,7 @@ export default function App() {
                 inert={previewHidden}
                 mobileActionsContainer={!isWide ? mobileActionsContainer : null}
                 onSettingsToggle={toggleSettings}
-                settingsPanel={
-                  isWide && settingsSection ? (
-                    <DesktopSettingsPanel
-                      section={settingsSection}
-                      onSectionChange={setSettingsSection}
-                      onClose={closeSettings}
-                      focusOnOpen={focusSettingsOnOpen}
-                    />
-                  ) : null
-                }
+                settingsPanel={settingsPanel}
               />
             }
           />
@@ -160,42 +88,11 @@ export default function App() {
       ) : null}
 
       {!isWide && (
-        <div
-          className="mobile-workspace-bar shrink-0 border-t border-border bg-background px-2 lg:hidden"
-          aria-label="Workspace controls"
-        >
-          <div className="flex h-14 items-center gap-2">
-            <Tabs
-              value={pane}
-              onValueChange={(value) => {
-                if (value === "editor" || value === "preview") {
-                  setPane(value);
-                }
-              }}
-              className="min-w-0 flex-1"
-            >
-              <TabsList
-                variant="line"
-                activateOnFocus
-                aria-label="Choose a pane"
-                className="min-h-11 w-full"
-              >
-                {PANE_TABS.map((tab) => (
-                  <TabsTrigger
-                    key={tab.pane}
-                    value={tab.pane}
-                    id={`${tab.pane}-tab`}
-                    aria-controls={tab.controls}
-                    className="min-h-11"
-                  >
-                    {tab.pane === "preview" ? "Preview" : tab.label}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </Tabs>
-            <div ref={setMobileActionsContainer} className="flex shrink-0 items-center gap-1" />
-          </div>
-        </div>
+        <MobileWorkspaceBar
+          pane={pane}
+          setPane={setPane}
+          setMobileActionsContainer={setMobileActionsContainer}
+        />
       )}
 
       <footer className="hidden shrink-0 flex-col gap-3 border-t border-border px-4 py-3 lg:flex lg:flex-row lg:items-center lg:gap-x-4 lg:py-2">
@@ -210,4 +107,143 @@ export default function App() {
       </footer>
     </div>
   );
+}
+
+function AppHeader({
+  isWide,
+  onDocumentOpened,
+}: {
+  isWide: boolean;
+  onDocumentOpened: () => void;
+}) {
+  const fileName = useDocumentStore((state) => state.fileName);
+  const hasDocument = useDocumentStore((state) => state.hasDocument);
+  const [theme, setAppTheme] = useAppTheme();
+  return (
+    <div className="shrink-0 bg-background">
+      <header className="relative flex h-12 shrink-0 flex-nowrap items-center justify-between gap-2 border-b border-border px-3 sm:px-4 lg:h-header">
+        <a
+          href="/"
+          aria-label="Taraxaco Markdown to PDF converter"
+          title="Taraxaco Markdown to PDF converter"
+          className="inline-flex h-11 shrink-0 items-center rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          <TaraxacoLogo />
+        </a>
+        {!isWide && (
+          <>
+            <span
+              className="min-w-0 flex-1 truncate text-right text-xs text-muted-foreground"
+              title={fileName ?? undefined}
+            >
+              {hasDocument ? (fileName ?? "Untitled") : ""}
+            </span>
+            <MobileDocumentMenu onDocumentOpened={onDocumentOpened} />
+          </>
+        )}
+        <div className="hidden shrink-0 flex-nowrap items-center gap-0.5 sm:gap-2 lg:flex">
+          <a href={`mailto:${appConfig.env.contactEmail}`} className={headerLinkClassName}>
+            <MailIcon aria-hidden="true" className="size-4 sm:size-3.5" />
+            <span className="max-sm:sr-only">Contact</span>
+          </a>
+          <a
+            href={appConfig.env.githubUrl}
+            target="_blank"
+            rel="noreferrer"
+            className={headerLinkClassName}
+          >
+            <GitHubMarkIcon />
+            <span className="max-sm:sr-only">GitHub</span>
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => setAppTheme()}
+            aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+          >
+            {theme === "dark" ? <SunIcon /> : <MoonIcon />}
+          </Button>
+        </div>
+      </header>
+    </div>
+  );
+}
+
+function MobileWorkspaceBar({
+  pane,
+  setPane,
+  setMobileActionsContainer,
+}: {
+  pane: WorkspacePane;
+  setPane: (pane: WorkspacePane) => void;
+  setMobileActionsContainer: (element: HTMLDivElement | null) => void;
+}) {
+  return (
+    <div
+      className="mobile-workspace-bar shrink-0 border-t border-border bg-background px-2 lg:hidden"
+      aria-label="Workspace controls"
+    >
+      <div className="flex h-14 items-center gap-2">
+        <Tabs
+          value={pane}
+          onValueChange={(value) => {
+            if (value === "editor" || value === "preview") {
+              setPane(value);
+            }
+          }}
+          className="min-w-0 flex-1"
+        >
+          <TabsList
+            variant="line"
+            activateOnFocus
+            aria-label="Choose a pane"
+            className="min-h-11 w-full"
+          >
+            {PANE_TABS.map((tab) => (
+              <TabsTrigger
+                key={tab.pane}
+                value={tab.pane}
+                id={`${tab.pane}-tab`}
+                aria-controls={tab.controls}
+                className="min-h-11"
+              >
+                {tab.pane === "preview" ? "Preview" : tab.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+        <div ref={setMobileActionsContainer} className="flex shrink-0 items-center gap-1" />
+      </div>
+    </div>
+  );
+}
+
+function useDesktopSettings(isWide: boolean) {
+  const [settingsSection, setSettingsSection] = useState<DesktopSettingsSection | null>(null);
+  const [focusSettingsOnOpen, setFocusSettingsOnOpen] = useState(false);
+  const settingsTrigger = useRef<HTMLElement | null>(null);
+
+  function closeSettings() {
+    setSettingsSection(null);
+    settingsTrigger.current?.focus();
+  }
+
+  function toggleSettings(trigger: HTMLElement, fromKeyboard: boolean) {
+    settingsTrigger.current = trigger;
+    setFocusSettingsOnOpen(fromKeyboard);
+    setSettingsSection((current) => (current ? null : "page"));
+  }
+  const settingsPanel =
+    isWide && settingsSection ? (
+      <DesktopSettingsPanel
+        section={settingsSection}
+        onSectionChange={setSettingsSection}
+        onClose={closeSettings}
+        focusOnOpen={focusSettingsOnOpen}
+      />
+    ) : null;
+
+  return { settingsPanel, toggleSettings };
 }

@@ -257,6 +257,17 @@ async function blockToContent(
       return blockquoteToContent(node, ctx);
     case "list":
       return listToContent(node, ctx, false);
+    default:
+      return leafBlockToContent(node, ctx, tight);
+  }
+}
+
+async function leafBlockToContent(
+  node: RootContent,
+  ctx: RenderContext,
+  tight: boolean,
+): Promise<Content | Content[] | null> {
+  switch (node.type) {
     case "code":
       return codeToContent(node, ctx);
     case "table":
@@ -341,29 +352,7 @@ function withBlankLineSpacing(
   const record = asRecord(content);
   if (!record) return content;
 
-  let margin: [number, number, number, number] = [0, 0, 0, 0];
-  const headingLevel =
-    node.type === "heading"
-      ? (`h${node.depth}` as HeadingLevel)
-      : typeof record.style === "string" && Object.hasOwn(HEADING_MARGIN_TOP_PX, record.style)
-        ? (record.style as HeadingLevel)
-        : null;
-  if (headingLevel) {
-    // An explicit margin replaces the entire named style margin in pdfmake.
-    margin = [
-      0,
-      pxToPt(HEADING_MARGIN_TOP_PX[headingLevel]),
-      0,
-      pxToPt(HEADING_MARGIN_BOTTOM_PX[headingLevel]),
-    ];
-  } else if (typeof record.margin === "number") {
-    margin = [record.margin, record.margin, record.margin, record.margin];
-  } else if (Array.isArray(record.margin)) {
-    const existing = record.margin;
-    const at = (index: number): number =>
-      typeof existing[index] === "number" ? existing[index] : 0;
-    margin = existing.length === 2 ? [at(0), at(1), at(0), at(1)] : [at(0), at(1), at(2), at(3)];
-  }
+  const { margin, headingLevel } = contentMargin(record, node);
   margin[1] += extraLines * pxToPt(ctx.paragraphSizePx * DOCUMENT_LINE_HEIGHT);
   // Explicit line spacing in a list takes precedence over its loose-paragraph
   // trailing gap, preserving the existing source-whitespace spacing contract.
@@ -426,8 +415,18 @@ async function listItemToContent(
 ): Promise<Content> {
   if (node.checked !== null && node.checked !== undefined) await loadSymbolFont();
   const marker = listMarker(node, list, index);
+  const parts = await listItemBlocks(node, list, ctx);
+  if (parts.length === 0) return { text: marker };
+  parts[0] = prependMarker(parts[0]!, marker);
+  if (parts.length === 1) {
+    const record = asRecord(parts[0]!);
+    if (record) return record as unknown as Content;
+  }
+  return { stack: parts };
+}
+
+async function listItemBlocks(node: ListItem, list: List, ctx: RenderContext): Promise<Content[]> {
   const parts: Content[] = [];
-  let marked = false;
   let previous: RootContent | undefined;
   for (const child of node.children) {
     const rendered =
@@ -443,25 +442,10 @@ async function listItemToContent(
     if (blocks.length > 0) {
       blocks[0] = withBlankLineSpacing(blocks[0]!, previousNode, child, ctx, true);
     }
-    for (const block of blocks) {
-      if (!marked) {
-        parts.push(prependMarker(block, marker));
-        marked = true;
-      } else {
-        parts.push(block);
-      }
-    }
+    parts.push(...blocks);
   }
-  if (!marked) {
-    parts.unshift({ text: marker });
-  }
-  if (parts.length === 1) {
-    const record = asRecord(parts[0]!);
-    if (record) {
-      return record as unknown as Content;
-    }
-  }
-  return { stack: parts };
+
+  return parts;
 }
 
 function listMarker(node: ListItem, list: List, index: number): string | ContentText {
@@ -616,6 +600,17 @@ async function phrasingNodeToContent(
         fontSize: pxToPt(ctx.paragraphSizePx * CODE_FONT_SCALE),
         lineHeight: pdfLineHeight("mono"),
       });
+    default:
+      return referenceNodeToContent(node, marks, ctx);
+  }
+}
+
+async function referenceNodeToContent(
+  node: PhrasingContent,
+  marks: TextMarks,
+  ctx: RenderContext,
+): Promise<Content | Content[] | null> {
+  switch (node.type) {
     case "link":
       return linkToContent(node.url, node.children, marks, ctx);
     case "linkReference":
@@ -687,19 +682,18 @@ function imageToContent(): Content {
 }
 
 function markedText(value: string, marks: TextMarks): Content {
-  if (
-    !marks.bold &&
-    !marks.italics &&
-    !marks.decoration &&
-    !marks.font &&
-    !marks.fontSize &&
-    !marks.lineHeight &&
-    !marks.link &&
-    !marks.linkToDestination &&
-    !marks.color
-  ) {
-    return value;
-  }
+  const activeMarks = [
+    marks.bold,
+    marks.italics,
+    marks.decoration,
+    marks.font,
+    marks.fontSize,
+    marks.lineHeight,
+    marks.link,
+    marks.linkToDestination,
+    marks.color,
+  ];
+  if (!activeMarks.some(Boolean)) return value;
 
   return {
     text: value,
@@ -735,4 +729,32 @@ export function safePdfUrl(url: string): string | null {
   }
 
   return null;
+}
+
+function contentMargin(record: Record<string, unknown>, node: RootContent | ListItem) {
+  let margin: [number, number, number, number] = [0, 0, 0, 0];
+  const headingLevel =
+    node.type === "heading"
+      ? (`h${node.depth}` as HeadingLevel)
+      : typeof record.style === "string" && Object.hasOwn(HEADING_MARGIN_TOP_PX, record.style)
+        ? (record.style as HeadingLevel)
+        : null;
+  if (headingLevel) {
+    // An explicit margin replaces the entire named style margin in pdfmake.
+    margin = [
+      0,
+      pxToPt(HEADING_MARGIN_TOP_PX[headingLevel]),
+      0,
+      pxToPt(HEADING_MARGIN_BOTTOM_PX[headingLevel]),
+    ];
+  } else if (typeof record.margin === "number") {
+    margin = [record.margin, record.margin, record.margin, record.margin];
+  } else if (Array.isArray(record.margin)) {
+    const existing = record.margin;
+    const at = (index: number): number =>
+      typeof existing[index] === "number" ? existing[index] : 0;
+    margin = existing.length === 2 ? [at(0), at(1), at(0), at(1)] : [at(0), at(1), at(2), at(3)];
+  }
+
+  return { margin, headingLevel };
 }

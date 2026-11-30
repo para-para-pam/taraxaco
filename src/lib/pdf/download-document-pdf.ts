@@ -3,7 +3,7 @@ import { createPdfBlob } from "@/lib/pdf/create-pdf-blob";
 import { markdownToPdfDefinition } from "@/lib/pdf/markdown-to-pdf-definition";
 import { getPdfFileBaseName } from "@/lib/pdf/pdf-file-name";
 
-export interface CreateDocumentPdfBlobInput {
+interface CreateDocumentPdfBlobInput {
   markdown: string;
   paperSize: PaperSize;
   orientation: PageOrientation;
