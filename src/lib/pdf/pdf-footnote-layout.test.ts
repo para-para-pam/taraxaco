@@ -1,6 +1,9 @@
+import { mockLocalPdfFonts } from "@/testing/local-pdf-fonts";
 import { expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { openSyntaxPdf } from "@/testing/pdf-syntax-harness";
+
+mockLocalPdfFonts();
 
 const longNote = (prefix: string, count: number) =>
   Array.from(

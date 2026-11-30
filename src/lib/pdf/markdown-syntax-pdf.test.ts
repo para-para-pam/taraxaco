@@ -1,8 +1,11 @@
+import { mockLocalPdfFonts } from "@/testing/local-pdf-fonts";
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { demoSentinels } from "@/testing/markdown-syntax-cases";
 import { openPdfBlob, openSyntaxPdf, syntaxSettings } from "@/testing/pdf-syntax-harness";
 import { createDocumentPdfBlob } from "./download-document-pdf";
+
+mockLocalPdfFonts();
 
 describe("Markdown syntax / generated PDF", () => {
   it("P09 task checkbox glyphs survive the bundled fonts", async () => {
@@ -98,7 +101,7 @@ describe("Markdown syntax / generated PDF", () => {
         markdown: readFileSync("docs/demo.md", "utf8"),
       });
       expect(blob.type).toBe("application/pdf");
-      expect(requests).toHaveLength(12);
+      expect(requests).toHaveLength(8);
       expect(requests.some((url) => url.startsWith("https://example.com"))).toBe(false);
       const result = await openPdfBlob(blob);
       try {

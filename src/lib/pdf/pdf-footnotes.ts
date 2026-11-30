@@ -1,6 +1,6 @@
 import pdfMake from "pdfmake/build/pdfmake";
 import type { CanvasElement, Content, ContentText, TDocumentDefinitions } from "pdfmake/interfaces";
-import { loadLayoutFonts } from "./pdf-layout-fonts";
+import { loadPdfFonts } from "./pdf-font-loader";
 import { SYMBOL_FONT } from "./pdf-symbol-font";
 import { IMAGE_PLACEHOLDER_DATA_URL } from "@/lib/document/image-placeholder";
 
@@ -258,7 +258,7 @@ export async function composeFootnotes(
   notes: Note[],
   geometry: Geometry,
 ): Promise<TDocumentDefinitions> {
-  loadLayoutFonts();
+  await loadPdfFonts(definition, notes);
   const { height, left, right, top, bottom } = geometry;
   const gap = 6;
   const maxNoteHeight = (height - top - bottom) * 0.45;

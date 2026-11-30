@@ -40,7 +40,7 @@ import { getDocumentStructure, headingDestination } from "@/lib/markdown/documen
 import { getPaperDimensionsMm, normalizePageMargins } from "@/lib/document/paper";
 import { loadSymbolFont, SYMBOL_FONT } from "./pdf-symbol-font";
 
-export const PDF_FONT = {
+const PDF_FONT = {
   serif: "LiberationSerif",
   sans: "Roboto",
   mono: "LiberationMono",

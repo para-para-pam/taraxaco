@@ -29,13 +29,14 @@ export function BitcoinSupport() {
     <Dialog onOpenChange={() => setMessage("")}>
       <DialogTrigger render={<Button variant="outline" className="min-h-11" />}>
         <HeartIcon data-icon="inline-start" />
-        Support with Bitcoin
+        Support
       </DialogTrigger>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader className="pr-8">
           <DialogTitle>Support with Bitcoin</DialogTitle>
           <DialogDescription>
-            Help keep {appConfig.app.name} free. Support is optional, and every feature stays free.
+            Help keep {appConfig.app.name} free. Support is optional, and every
+            feature stays free.
           </DialogDescription>
         </DialogHeader>
         <img
@@ -66,7 +67,11 @@ export function BitcoinSupport() {
             Open Bitcoin wallet
           </Button>
         </div>
-        <p role="status" className="text-sm text-muted-foreground" aria-live="polite">
+        <p
+          role="status"
+          className="text-sm text-muted-foreground"
+          aria-live="polite"
+        >
           {message}
         </p>
       </DialogContent>

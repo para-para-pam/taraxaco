@@ -1,3 +1,4 @@
+import { mockLocalPdfFonts, fetchLocalPdfFont } from "@/testing/local-pdf-fonts";
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -14,6 +15,8 @@ import {
   syntaxSettings,
 } from "@/testing/pdf-syntax-harness";
 import { markdownToPdfDefinition } from "./markdown-to-pdf-definition";
+
+mockLocalPdfFonts();
 
 async function renderSyntax(markdown: string) {
   const definition = await markdownToPdfDefinition({ ...syntaxSettings, markdown });
@@ -34,12 +37,10 @@ function testSyntaxKind<K extends SyntaxExpectation["kind"]>(
   ) => void | Promise<void>,
 ) {
   it.each(syntaxCasesFor(kind))("$id $name", async ({ markdown, want }) => {
-    const fetch = vi
-      .spyOn(globalThis, "fetch")
-      .mockRejectedValue(new Error("Syntax rendering must not fetch remote resources"));
+    const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(fetchLocalPdfFont);
     try {
       await assert(await renderSyntax(markdown), want);
-      expect(fetch).not.toHaveBeenCalled();
+      if (kind !== "footnotes") expect(fetch).not.toHaveBeenCalled();
     } finally {
       fetch.mockRestore();
     }
