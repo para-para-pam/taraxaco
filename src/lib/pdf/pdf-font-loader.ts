@@ -57,6 +57,7 @@ const families = {
 };
 type FontFamily = keyof typeof families;
 const fontFiles = new Map<string, Promise<string>>();
+const fontFamilies = new Map<FontFamily, Promise<void>>();
 
 export async function loadPdfFonts(
   definition: TDocumentDefinitions,
@@ -68,25 +69,37 @@ export async function loadPdfFonts(
   collectFamilies(additionalContent, required);
   const defaultFont = definition.defaultStyle?.font ?? "Roboto";
   if (isFontFamily(defaultFont)) required.add(defaultFont);
-  await Promise.all(
-    [...required].map(async (family) => {
-      const files = Object.entries(families[family]);
-      const entries = await Promise.all(
-        files.map(async ([name, url]) => [name, await loadFontFile(url)] as const),
-      );
-      pdfMake.addVirtualFileSystem(Object.fromEntries(entries));
-      const names = files.map(([name]) => name);
-      pdfMake.addFonts({
-        [family]: {
-          normal: names[0]!,
-          bold: names[1]!,
-          italics: names[2]!,
-          bolditalics: names[3]!,
-        },
-      });
-    }),
-  );
+  await Promise.all([...required].map((family) => loadFontFamily(pdfMake, family)));
   return pdfMake;
+}
+
+function loadFontFamily(pdfMake: PdfMakeApi, family: FontFamily): Promise<void> {
+  let loading = fontFamilies.get(family);
+  if (!loading) {
+    loading = registerFontFamily(pdfMake, family).catch((error: unknown) => {
+      fontFamilies.delete(family);
+      throw error;
+    });
+    fontFamilies.set(family, loading);
+  }
+  return loading;
+}
+
+async function registerFontFamily(pdfMake: PdfMakeApi, family: FontFamily): Promise<void> {
+  const files = Object.entries(families[family]);
+  const entries = await Promise.all(
+    files.map(async ([name, url]) => [name, await loadFontFile(url)] as const),
+  );
+  pdfMake.addVirtualFileSystem(Object.fromEntries(entries));
+  const names = files.map(([name]) => name);
+  pdfMake.addFonts({
+    [family]: {
+      normal: names[0]!,
+      bold: names[1]!,
+      italics: names[2]!,
+      bolditalics: names[3]!,
+    },
+  });
 }
 
 function isFontFamily(value: string): value is FontFamily {

@@ -21,9 +21,7 @@ describe("mobile Markdown import", () => {
     const file = new File(["# Notes"], "notes.md", { type: "text/markdown" });
     Object.defineProperty(file, "text", { value: async () => "# Notes" });
     await user.upload(screen.getByLabelText("Open Markdown file"), file);
-    await waitFor(() =>
-      expect(useDocumentStore.getState().markdown).toBe("# Notes"),
-    );
+    await waitFor(() => expect(useDocumentStore.getState().markdown).toBe("# Notes"));
     expect(useDocumentStore.getState().fileName).toBe("notes.md");
     expect(onDocumentOpened).toHaveBeenCalledOnce();
     expect(screen.getByRole("status")).toHaveTextContent("Opened notes.md.");
@@ -38,10 +36,7 @@ describe("mobile Markdown import", () => {
       fileName: "keep.md",
     });
     render(<MobileDocumentMenu onDocumentOpened={onDocumentOpened} />);
-    await user.upload(
-      screen.getByLabelText("Open Markdown file"),
-      new File(["bad"], "bad.exe"),
-    );
+    await user.upload(screen.getByLabelText("Open Markdown file"), new File(["bad"], "bad.exe"));
     const error = await screen.findByRole("alert");
     expect(error).toHaveTextContent("Choose a Markdown file");
     expect(error).not.toHaveClass("sr-only");
@@ -69,9 +64,7 @@ it("offers Bitcoin support from About & support", async () => {
   const user = userEvent.setup();
   render(<MobileDocumentMenu onDocumentOpened={() => {}} />);
   await user.click(screen.getByRole("button", { name: "Menu" }));
-  await user.click(
-    await screen.findByRole("menuitem", { name: "About & support" }),
-  );
+  await user.click(await screen.findByRole("menuitem", { name: "About & support" }));
   await user.click(await screen.findByRole("button", { name: "Support" }));
-  expect(await screen.findByRole("dialog", { name: "Support" })).toBeVisible();
+  expect(await screen.findByRole("dialog", { name: "Support with Bitcoin" })).toBeVisible();
 });

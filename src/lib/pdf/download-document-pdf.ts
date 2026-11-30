@@ -1,6 +1,4 @@
 import type { DocumentStyles, PageMargins, PageOrientation, PaperSize } from "@/types/document";
-import { createPdfBlob } from "./create-pdf-blob";
-import { markdownToPdfDefinition } from "./markdown-to-pdf-definition";
 import { getPdfFileBaseName } from "./pdf-file-name";
 
 interface CreateDocumentPdfBlobInput {
@@ -17,6 +15,10 @@ export async function createDocumentPdfBlob(input: CreateDocumentPdfBlobInput): 
     throw new Error("Cannot export an empty document.");
   }
 
+  const [{ createPdfBlob }, { markdownToPdfDefinition }] = await Promise.all([
+    import("./create-pdf-blob"),
+    import("./markdown-to-pdf-definition"),
+  ]);
   const definition = await markdownToPdfDefinition(input);
   return createPdfBlob(definition);
 }

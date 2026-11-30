@@ -8,7 +8,7 @@ import { PreviewZoomSelect } from "./preview-zoom-select";
 import { useDocumentStore } from "@/stores/document-store";
 import { usePreviewExport } from "@/features/preview/hooks/use-preview-export";
 import { getPaperDimensionsPx } from "@/lib/document/paper";
-import { PdfDocumentPreview } from "./pdf-document-preview";
+import { DeferredPdfPreview } from "./deferred-pdf-preview";
 import { useThrottledValue } from "@/features/preview/hooks/use-throttled-value";
 import { usePreviewZoom } from "@/features/preview/hooks/use-preview-zoom";
 import { useDebouncedValue } from "@/features/preview/hooks/use-debounced-value";
@@ -174,7 +174,7 @@ function PreviewViewport({
   scaledHeight: number;
   paperWidthPx: number;
   scale: number;
-  previewProps: ComponentProps<typeof PdfDocumentPreview>;
+  previewProps: ComponentProps<typeof DeferredPdfPreview>;
 }) {
   return (
     <div ref={setScrollEl} className="flex min-h-0 flex-1 flex-col overflow-auto p-4">
@@ -194,7 +194,7 @@ function PreviewViewport({
             transformOrigin: "top left",
           }}
         >
-          <PdfDocumentPreview {...previewProps} />
+          <DeferredPdfPreview {...previewProps} />
         </div>
       </div>
     </div>

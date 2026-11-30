@@ -76,6 +76,7 @@ describe("desktop settings inspector", () => {
     expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
     const preview = screen.getByRole("region", { name: "Document" });
     await user.click(within(preview).getByRole("button", { name: "Settings" }));
+    await screen.findByRole("tab", { name: "Page" });
     const panel = screen.getByRole("complementary", { name: "Document settings" });
     expect(preview).toContainElement(panel);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -110,6 +111,7 @@ describe("desktop settings inspector", () => {
     const page = screen.getByRole("button", { name: "Settings" });
     page.focus();
     await user.keyboard("{Enter}");
+    await screen.findByRole("tab", { name: "Page" });
     const panel = screen.getByRole("complementary", { name: "Document settings" });
     await waitFor(() => expect(within(panel).getByRole("tab", { name: "Page" })).toHaveFocus());
     await user.click(within(panel).getAllByRole("combobox")[0]);
@@ -126,13 +128,40 @@ describe("desktop settings inspector", () => {
     expect(page).toHaveFocus();
   });
 
+  it("consumes keyboard focus on opening and preserves editor focus across layout changes", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const settings = screen.getByRole("button", { name: "Settings" });
+    settings.focus();
+    await user.keyboard("{Enter}");
+    const pageTab = await screen.findByRole("tab", { name: "Page" });
+    await waitFor(() => expect(pageTab).toHaveFocus());
+    const editor = await screen.findByRole("textbox", { name: "Markdown source" });
+    await user.click(editor);
+    await user.type(editor, " Keep editing");
+    await act(async () => {
+      wide = false;
+      mediaChanges.dispatchEvent(new Event("change"));
+    });
+    expect(editor).toHaveFocus();
+    await act(async () => {
+      wide = true;
+      mediaChanges.dispatchEvent(new Event("change"));
+    });
+    expect(editor).toHaveFocus();
+    expect(editor).toHaveValue("# Notes Keep editing");
+    expect(screen.getByRole("tab", { name: "Page" })).toHaveAttribute("aria-selected", "true");
+    await user.click(screen.getByRole("button", { name: "Close document settings" }));
+    expect(settings).toHaveFocus();
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(screen.getByRole("tab", { name: "Page" })).toHaveFocus());
+  });
+
   it("keeps desktop selection across mobile without mounting duplicate forms", async () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(screen.getByRole("button", { name: "Settings" }));
-    await user.click(
-      within(screen.getByRole("complementary")).getByRole("tab", { name: "Styles" }),
-    );
+    await user.click(await screen.findByRole("tab", { name: "Styles" }));
     act(() => {
       wide = false;
       mediaChanges.dispatchEvent(new Event("change"));

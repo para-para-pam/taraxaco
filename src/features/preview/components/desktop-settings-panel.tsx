@@ -12,11 +12,13 @@ export function DesktopSettingsPanel({
   onSectionChange,
   onClose,
   focusOnOpen,
+  onFocusHandled,
 }: {
   section: DesktopSettingsSection;
   onSectionChange: (section: DesktopSettingsSection) => void;
   onClose: () => void;
   focusOnOpen: boolean;
+  onFocusHandled: () => void;
 }) {
   const pageTab = useRef<HTMLButtonElement>(null);
   const stylesTab = useRef<HTMLButtonElement>(null);
@@ -24,8 +26,10 @@ export function DesktopSettingsPanel({
   useEffect(() => {
     if (focusOnOpen) {
       (section === "page" ? pageTab : stylesTab).current?.focus();
+      // Consume the request so responsive remounts do not repeat the handoff.
+      onFocusHandled();
     }
-  }, [section, focusOnOpen]);
+  }, [section, focusOnOpen, onFocusHandled]);
 
   return (
     <aside

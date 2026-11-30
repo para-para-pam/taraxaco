@@ -56,6 +56,8 @@ describe("createPdfBlob font loading", () => {
     const definition = { defaultStyle: { font: "Roboto" }, content: "Hello" };
     await Promise.all([createPdfBlob(definition), createPdfBlob(definition)]);
     expect(fetch).toHaveBeenCalledTimes(4);
+    expect(mocks.addVirtualFileSystem).toHaveBeenCalledOnce();
+    expect(mocks.addFonts).toHaveBeenCalledOnce();
     await createPdfBlob({
       defaultStyle: { font: "LiberationSerif" },
       content: [{ table: { body: [[{ text: [{ text: "code", font: "LiberationMono" }] }]] } }],
@@ -64,7 +66,33 @@ describe("createPdfBlob font loading", () => {
     expect(new Set(fetch.mock.calls.map(([url]) => url)).size).toBe(12);
     await createPdfBlob(definition);
     expect(fetch).toHaveBeenCalledTimes(12);
+    expect(mocks.addVirtualFileSystem).toHaveBeenCalledTimes(3);
+    expect(mocks.addFonts).toHaveBeenCalledTimes(3);
   });
+
+  it.each(["addVirtualFileSystem", "addFonts"] as const)(
+    "retries a failed %s registration without reloading files or registering successful families again",
+    async (method) => {
+      const fetch = mockFonts();
+      mocks[method].mockImplementationOnce(() => {
+        throw new Error("Registration failed");
+      });
+      const { createPdfBlob } = await import("./create-pdf-blob");
+      const definition = {
+        defaultStyle: { font: "Roboto" },
+        content: { text: "code", font: "LiberationMono" },
+      };
+      await expect(createPdfBlob(definition)).rejects.toThrow("Registration failed");
+      expect(mocks.createPdf).not.toHaveBeenCalled();
+      await Promise.all([createPdfBlob(definition), createPdfBlob(definition)]);
+      expect(fetch).toHaveBeenCalledTimes(8);
+      expect(mocks[method]).toHaveBeenCalledTimes(3);
+      const calls = mocks[method].mock.calls.length;
+      await createPdfBlob(definition);
+      expect(mocks[method]).toHaveBeenCalledTimes(calls);
+      expect(fetch).toHaveBeenCalledTimes(8);
+    },
+  );
 
   it("retries failed files without fetching successful files again", async () => {
     const fetch = mockFonts().mockResolvedValueOnce(new Response(null, { status: 503 }));
@@ -73,5 +101,9 @@ describe("createPdfBlob font loading", () => {
     await createPdfBlob({ content: "Hello" });
     expect(fetch).toHaveBeenCalledTimes(5);
     expect(mocks.createPdf).toHaveBeenCalledOnce();
+    await createPdfBlob({ content: "Hello" });
+    expect(fetch).toHaveBeenCalledTimes(5);
+    expect(mocks.addVirtualFileSystem).toHaveBeenCalledOnce();
+    expect(mocks.addFonts).toHaveBeenCalledOnce();
   });
 });

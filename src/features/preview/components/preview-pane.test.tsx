@@ -118,6 +118,7 @@ describe("PreviewPane Download PDF", () => {
 
     render(<PreviewPane />);
 
+    await waitFor(() => expect(screen.getByRole("button", { name: "Download PDF" })).toBeEnabled());
     await user.click(screen.getByRole("button", { name: "Download PDF" }));
 
     await waitFor(() => {

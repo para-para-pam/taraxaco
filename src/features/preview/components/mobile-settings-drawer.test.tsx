@@ -1,16 +1,35 @@
 import { appConfig } from "@/config/app-config";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDocumentStore } from "@/stores/document-store";
 import { MobileSettingsDrawer } from "./mobile-settings-drawer";
 
 describe("mobile document settings", () => {
+  // Pending and failed imports have separate tests. These assertions exercise
+  // the real controls and focus behavior once the drawer module is available.
+  beforeAll(async () => {
+    await import("./mobile-settings-content");
+  });
+
   beforeEach(() => {
     useDocumentStore.setState({
       margins: { ...appConfig.document.defaults.margins },
       styles: { ...appConfig.document.defaults.styles },
     });
+  });
+
+  it("opens from the keyboard, focuses the drawer, and restores the trigger on Escape", async () => {
+    const user = userEvent.setup();
+    render(<MobileSettingsDrawer zoomMode="fit" onZoomChange={vi.fn()} />);
+    const trigger = screen.getByRole("button", { name: "Document settings" });
+    trigger.focus();
+    await user.keyboard("{Enter}");
+    const drawer = await screen.findByRole("dialog", { name: "Document settings" });
+    await waitFor(() => expect(within(drawer).getByRole("button", { name: "Done" })).toHaveFocus());
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(trigger).toHaveFocus());
   });
 
   it("edits Page and Styles in one drawer and restores focus when closed", async () => {

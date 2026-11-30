@@ -1,3 +1,4 @@
+import pdfMake from "pdfmake/build/pdfmake";
 import { readFileSync } from "node:fs";
 import { afterEach, expect, it, vi } from "vitest";
 import { createDocumentPdfBlob } from "./download-document-pdf";
@@ -7,6 +8,8 @@ afterEach(() => vi.restoreAllMocks());
 
 it("shares font downloads between footnote measurement and final rendering", async () => {
   const requests: string[] = [];
+  const registerFiles = vi.spyOn(pdfMake, "addVirtualFileSystem");
+  const registerFamilies = vi.spyOn(pdfMake, "addFonts");
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     const filename = url.split("/").at(-1)!;
@@ -21,6 +24,8 @@ it("shares font downloads between footnote measurement and final rendering", asy
     markdown:
       "# Heading\n\nBody **bold** *italic* ***both***[^n].\n\n[^n]: Footnote `code` and **bold** *italic* ***both***.",
   });
+  expect(registerFiles).toHaveBeenCalledTimes(2);
+  expect(registerFamilies).toHaveBeenCalledTimes(2);
   const result = await openPdfBlob(blob);
   try {
     expect(result.pages.map((page) => page.text).join(" ")).toContain("Footnote code");

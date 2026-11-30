@@ -49,10 +49,6 @@ function Drawer({
   );
 }
 
-function DrawerTrigger({ ...props }: DrawerPrimitive.Trigger.Props) {
-  return <DrawerPrimitive.Trigger data-slot="drawer-trigger" {...props} />;
-}
-
 function DrawerPortal({ ...props }: DrawerPrimitive.Portal.Props) {
   return <DrawerPrimitive.Portal data-slot="drawer-portal" {...props} />;
 }
@@ -181,12 +177,4 @@ function DrawerDescription({ className, ...props }: DrawerPrimitive.Description.
   );
 }
 
-export {
-  Drawer,
-  DrawerTrigger,
-  DrawerClose,
-  DrawerContent,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerDescription,
-};
+export { Drawer, DrawerClose, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription };

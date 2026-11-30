@@ -2,9 +2,10 @@ import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 
-let restoreMeasurements: () => void;
+let restoreMeasurements: (() => void) | undefined;
 
 beforeEach(() => {
+  if (typeof HTMLElement === "undefined") return;
   if (typeof ResizeObserver === "undefined") {
     vi.stubGlobal(
       "ResizeObserver",
@@ -30,5 +31,5 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  restoreMeasurements();
+  restoreMeasurements?.();
 });

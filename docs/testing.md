@@ -14,6 +14,13 @@ Run `pnpm check` for type checks, lint, all Vitest tests, and the production bui
 Run `pnpm fmt:check` for formatting. Playwright is not currently installed or configured;
 use the browser checks below for manual end-to-end verification.
 
+`build/client-bundle.test.ts` runs an in-memory production build and checks both
+the entry-chunk budget and the total initial JavaScript import graph. It also
+includes shared runtime chunks in the startup total. This build test runs in a
+Node environment; component tests continue to use JSDOM.
+The same test caps chunks containing CodeMirror at 500,000 bytes and checks that
+editor and PDF engines stay outside the initial static import graph.
+
 Never remove or weaken existing tests simply to accommodate an implementation.
 
 Use the `test-driven-development` skill for behavioral changes when appropriate.

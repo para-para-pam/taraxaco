@@ -26,6 +26,26 @@ export default defineConfig(async ({ mode }) => {
   return {
     envPrefix: [],
     define: { __APP_BUILD_CONFIG__: JSON.stringify(buildConfig) },
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                // Cache the shared framework independently of application edits.
+                name: "react-runtime",
+                test: /node_modules[\\/](?:react|react-dom|scheduler)[\\/]/,
+              },
+              {
+                // Preserve all editor extensions while caching its state/view core separately.
+                name: "codemirror-core",
+                test: /node_modules[\\/]@codemirror[\\/](?:state|view)[\\/]/,
+              },
+            ],
+          },
+        },
+      },
+    },
     plugins: [
       {
         name: "app-theme-config",

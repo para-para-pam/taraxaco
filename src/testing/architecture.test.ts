@@ -35,28 +35,37 @@ function importsIn(source: string): string[] {
   return imports;
 }
 
-function violation(from: string, specifier: string): boolean {
-  const target = specifier.startsWith("@/")
-    ? path.resolve(sourceRoot, specifier.slice(2))
-    : specifier.startsWith(".")
-      ? path.resolve(sourceRoot, path.dirname(from), specifier)
-      : null;
-  const to = target ? path.relative(sourceRoot, target).split(path.sep).join("/") : specifier;
-  const fromLayer = from.split("/")[0];
-  const toLayer = to.split("/")[0];
-  if (from.startsWith("lib/markdown/") || from.startsWith("lib/pdf/")) {
-    if (/^(react(?:-dom)?(?:\/|$)|zustand(?:\/|$))/.test(to)) return true;
-    if (["app", "features", "stores", "hooks", "components"].includes(toLayer)) return true;
-  }
-  if (!target) return false;
-  if (toLayer === "testing" || /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(to)) return true;
+function resolveLocalImport(from: string, specifier: string): string | null {
+  if (specifier.startsWith("@/")) return path.resolve(sourceRoot, specifier.slice(2));
+  if (specifier.startsWith(".")) return path.resolve(sourceRoot, path.dirname(from), specifier);
+  return null;
+}
+
+function engineViolation(from: string, to: string): boolean {
+  if (!/^lib\/(?:markdown|pdf)\//.test(from)) return false;
+  if (/^(react(?:-dom)?(?:\/|$)|zustand(?:\/|$))/.test(to)) return true;
+  return ["app", "features", "stores", "hooks", "components"].includes(to.split("/")[0]);
+}
+
+function layerViolation(from: string, to: string): boolean {
+  const [fromLayer, fromFeature] = from.split("/");
+  const [toLayer, toFeature] = to.split("/");
   if (fromLayer === "features") {
-    return toLayer === "app" || (toLayer === "features" && from.split("/")[1] !== to.split("/")[1]);
+    return toLayer === "app" || (toLayer === "features" && fromFeature !== toFeature);
   }
   if (["components", "config", "hooks", "lib", "stores", "types", "utils"].includes(fromLayer)) {
     return toLayer === "app" || toLayer === "features";
   }
   return false;
+}
+
+function violation(from: string, specifier: string): boolean {
+  const target = resolveLocalImport(from, specifier);
+  const to = target ? path.relative(sourceRoot, target).split(path.sep).join("/") : specifier;
+  if (engineViolation(from, to)) return true;
+  if (!target) return false;
+  if (to.split("/")[0] === "testing" || /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(to)) return true;
+  return layerViolation(from, to);
 }
 
 describe("architecture boundaries", () => {

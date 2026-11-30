@@ -126,6 +126,46 @@ Follow the `vercel-react-best-practices` and `vercel-composition-patterns` skill
 - Handle large documents without freezing the editor.
 - Measure before introducing complex optimizations.
 
+The PDF preview is imported only when there is nonempty Markdown. Its PDF.js
+renderer and accessible Markdown preview stay outside the initial workspace
+bundle. Clearing the document releases the preview and resets export readiness.
+Loading and chunk-failure messages keep the workspace usable while the preview
+loads or if it cannot load.
+
+The PDF download helper stays lightweight: generation imports the converter and
+font loader on demand, while saving uses the PDF blob already shown in the
+preview. Keep CodeMirror, pdfmake, and footnote layout behind their existing lazy
+boundaries. All chunks, fonts, and the PDF.js worker are served with the app;
+document processing stays in the browser. Keep bundle-size warnings enabled so
+future growth remains visible, including in deferred library chunks.
+
+Desktop settings forms and the mobile settings drawer load when Settings is
+opened. Their triggers remain available while loading; keyboard entry and focus
+restoration also cover the loading state. When the inspector finishes loading,
+focus transfers into its controls only if it still belongs to the loading panel;
+editing elsewhere keeps focus. Failed loads are announced without
+trapping focus. The loading placeholder consumes its autofocus request when its
+Close button receives focus. The loaded inspector independently acknowledges the
+eventual handoff once. Returning from mobile layout preserves editor focus both
+before and after the settings chunk finishes loading.
+React, React DOM, and Scheduler share a separate framework chunk
+that browsers can cache independently of application edits. This is distinct from
+deferring settings: the framework remains part of the initial download.
+
+The production-build regression test limits each entry chunk to 500,000 bytes
+and the complete initial static JavaScript import graph to 600,000 bytes. The
+latter includes shared framework/runtime chunks, so moving code between initial
+chunks cannot hide growth in startup downloads. Deferred editor and PDF chunks
+retain their existing engines and quality settings.
+
+The deferred editor has separate CodeMirror state/view and editor-extension
+chunks, each limited to 500,000 bytes by the build test. They are requested only
+when the editor loads; no editor extensions are removed. This improves individual
+chunk sizes and caching rather than reducing the editor's aggregate download.
+pdfmake remains its supported, prebundled browser distribution: ordinary module
+chunking cannot divide that single dependency module. Keep the size warning
+visible rather than maintaining a custom PDF engine build solely to silence it.
+
 ### Bitcoin support
 
 The optional public `VITE_BITCOIN_ADDRESS` is selected into `appConfig.env.bitcoinAddress`.
