@@ -36,7 +36,7 @@ function PdfPreviewView({
     status,
     message,
     isError,
-    accessibleMarkdown,
+    accessibleDocument,
     visiblePageIndexesRef,
     isCurrentRender,
     handlePageRendered,
@@ -117,9 +117,7 @@ function PdfPreviewView({
             ))
           : null}
       </div>
-      {accessibleMarkdown.trim() ? (
-        <AccessibleDocumentPreview markdown={accessibleMarkdown} />
-      ) : null}
+      {accessibleDocument ? <AccessibleDocumentPreview document={accessibleDocument} /> : null}
     </div>
   );
 }

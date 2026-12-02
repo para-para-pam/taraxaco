@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import CodeMirror from "@uiw/react-codemirror";
 import { markdown } from "@codemirror/lang-markdown";
+import { defaultHighlightStyle, HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { EditorView } from "@codemirror/view";
 import { cn } from "@/lib/utils";
 import { useAppTheme } from "@/hooks/use-app-theme";
@@ -12,6 +13,15 @@ interface MarkdownSourceEditorProps {
   onChange: (value: string) => void;
   className?: string;
 }
+
+// Keep CodeMirror's typography while replacing its fixed light-theme syntax ink.
+const editorSyntaxHighlighting = syntaxHighlighting(
+  HighlightStyle.define(
+    defaultHighlightStyle.specs.map((style) =>
+      style.color ? { ...style, color: "var(--muted-foreground)" } : style,
+    ),
+  ),
+);
 
 function createEditorTheme(isDark: boolean) {
   return EditorView.theme(
@@ -49,10 +59,12 @@ function createEditorTheme(isDark: boolean) {
         backgroundColor: "color-mix(in oklab, var(--foreground) 4%, transparent)",
       },
       ".cm-selectionBackground": {
-        backgroundColor: "color-mix(in oklab, var(--brand-500) 28%, transparent) !important",
+        backgroundColor:
+          "color-mix(in oklab, var(--brand-500) var(--editor-selection-opacity), transparent) !important",
       },
       "&.cm-focused .cm-selectionBackground": {
-        backgroundColor: "color-mix(in oklab, var(--brand-500) 35%, transparent) !important",
+        backgroundColor:
+          "color-mix(in oklab, var(--brand-500) var(--editor-selection-focused-opacity), transparent) !important",
       },
     },
     { dark: isDark },
@@ -70,6 +82,7 @@ export function MarkdownSourceEditor({
   const extensions = useMemo(
     () => [
       markdown(),
+      editorSyntaxHighlighting,
       EditorView.lineWrapping,
       createEditorTheme(theme === "dark"),
       EditorView.contentAttributes.of({
@@ -85,7 +98,7 @@ export function MarkdownSourceEditor({
       value={value}
       onChange={onChange}
       extensions={extensions}
-      basicSetup={{ foldGutter: false }}
+      basicSetup={{ foldGutter: false, syntaxHighlighting: false }}
       height="100%"
       className={cn("taraxaco-markdown-editor", "min-h-0 flex-1", className)}
       theme="none"

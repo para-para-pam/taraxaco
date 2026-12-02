@@ -24,6 +24,12 @@ PDF export is a first-class product feature. The on-screen preview and the downl
 - Test the generated PDF, since that file is also the preview.
 - Validate output in supported browsers.
 
+Markdown parsing and the complete pdfmake pipeline run in one lazily created
+application worker. It returns the same PDF Blob used by the preview and download,
+plus the parsed tree and metadata for the accessible preview. PDF definitions and
+their callbacks stay inside the worker. PDF.js uses its own separate worker;
+persistence does not share either processing queue.
+
 Additional libraries for pagination and PDF export must be evaluated before introduction.
 
 ## H2 section pagination

@@ -122,9 +122,11 @@
   --accent: var(--secondary);
   --accent-foreground: oklch(0.28 0.004 85);
 
-  --destructive: oklch(0.5 0.2 25);
+  --destructive: oklch(0.46 0.18 25);
   --border: oklch(0.88 0.002 85);
-  --input: oklch(0.88 0.002 85);
+  --input: oklch(0.58 0.002 85);
+  --editor-selection-opacity: 28%;
+  --editor-selection-focused-opacity: 35%;
   /* Pollen ring — ≥ 3:1 against paper and press surfaces */
   --ring: var(--brand-600);
 
@@ -181,9 +183,12 @@
   --accent: oklch(0.29 0.002 85);
   --accent-foreground: oklch(0.95 0.004 85);
 
-  --destructive: oklch(0.7 0.18 22);
+  --destructive: oklch(0.76 0.16 22);
   --border: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 16%);
+  --input: oklch(0.6 0.002 85);
+  /* Keep syntax ink readable over selections, including the active line. */
+  --editor-selection-opacity: 12%;
+  --editor-selection-focused-opacity: 18%;
   --ring: var(--brand-400);
 
   --chart-1: var(--brand-400);

@@ -16,7 +16,9 @@ interface DocumentFootnote {
 /** Common document metadata for PDF destinations and the accessible preview. */
 export function getDocumentStructure(nodes: readonly Nodes[]) {
   const definitions = new Map<string, Definition>();
-  const headingIds = new WeakMap<Heading, string>();
+  // Maps travel with the syntax tree through structured cloning. Keeping them
+  // in the same message preserves the identity of their node keys.
+  const headingIds = new Map<Heading, string>();
   const headingDestinations = new Map<string, string>();
   const usedSlugs = new Set<string>();
   const footnoteDefinitions = new Map<string, FootnoteDefinition>();
@@ -51,7 +53,7 @@ export function getDocumentStructure(nodes: readonly Nodes[]) {
 
   visit(nodes);
   const footnotes = new Map<string, DocumentFootnote>();
-  const footnoteReferences = new WeakMap<
+  const footnoteReferences = new Map<
     FootnoteReference,
     { note: DocumentFootnote; occurrence: number }
   >();

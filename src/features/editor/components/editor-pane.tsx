@@ -138,7 +138,7 @@ export function EditorPane({ inert = false }: { inert?: boolean }) {
               id="markdown-source"
               value={markdown}
               onChange={setMarkdown}
-              className="w-full overflow-hidden rounded-lg bg-card ring-1 ring-foreground/10 focus-within:ring-3 focus-within:ring-ring/50"
+              className="w-full overflow-hidden rounded-lg bg-card ring-1 ring-foreground/10 focus-within:ring-3 focus-within:ring-ring"
             />
           </Suspense>
         ) : (

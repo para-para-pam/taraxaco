@@ -1,18 +1,42 @@
 // @vitest-environment node
-import { afterEach, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { build } from "vite";
+import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { Worker } from "node:worker_threads";
+import { once } from "node:events";
+import { appConstants } from "../src/config/app-constants.ts";
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 
-afterEach(() => vi.unstubAllEnvs());
-
-it("keeps startup and deferred editor chunks within their size budgets", async () => {
+async function buildClient() {
   vi.stubEnv("NODE_ENV", "production");
   const result = await build({ logLevel: "silent", build: { write: false, watch: null } });
   const outputs = Array.isArray(result) ? result : [result];
-  const chunks = outputs.flatMap((output) => {
+  return outputs.flatMap((output) => {
     if (!("output" in output)) throw new Error("Expected a completed client build");
-    return output.output.filter((item) => item.type === "chunk");
+    return output.output;
   });
+}
+
+let files: Awaited<ReturnType<typeof buildClient>>;
+beforeAll(async () => {
+  files = await buildClient();
+}, 30_000);
+afterAll(() => vi.unstubAllEnvs());
+
+it("keeps startup and deferred editor chunks within their size budgets and document processing off the main thread", () => {
+  const chunks = files.filter((file) => file.type === "chunk");
   const byName = new Map(chunks.map((chunk) => [chunk.fileName, chunk]));
+  for (const chunk of chunks) {
+    for (const id of Object.keys(chunk.modules)) {
+      expect(
+        id,
+        "Markdown parsing and pdfmake must execute only in the application worker",
+      ).not.toMatch(/node_modules[\\/](?:pdfmake|remark-parse|remark-gfm|unified)[\\/]/);
+    }
+  }
   const editorChunks = chunks.filter((chunk) =>
     Object.keys(chunk.modules).some((id) =>
       /node_modules[\\/](?:@codemirror|@uiw[\\/]react-codemirror)[\\/]/.test(id),
@@ -47,4 +71,76 @@ it("keeps startup and deferred editor chunks within their size budgets", async (
     0,
   );
   expect(initialBytes).toBeLessThan(600_000);
+});
+
+it("runs the shipped processing worker without a DOM and returns the PDF and accessible document", async () => {
+  const entry = files.find((file) => /document-processing\.worker-.*\.js$/.test(file.fileName));
+  expect(entry, "The application must ship a dedicated processing worker").toBeDefined();
+  const directory = await mkdtemp(path.join(tmpdir(), "taraxaco-worker-"));
+  let worker: Worker | undefined;
+  try {
+    await writeFile(path.join(directory, "package.json"), '{"type":"module"}');
+    await Promise.all(
+      files.map(async (file) => {
+        const target = path.join(directory, file.fileName);
+        await mkdir(path.dirname(target), { recursive: true });
+        await writeFile(target, file.type === "chunk" ? file.code : file.source);
+      }),
+    );
+    // Run the actual emitted browser worker with no DOM. Only message transport
+    // and local font asset transport are adapted to Node's worker environment.
+    worker = new Worker(
+      `
+      const { parentPort } = require('node:worker_threads');
+      const { readFile } = require('node:fs/promises');
+      const path = require('node:path');
+      globalThis.self = globalThis;
+      globalThis.addEventListener = (_, handle) => parentPort.on('message', data => handle({ data }));
+      globalThis.postMessage = data => parentPort.postMessage(data);
+      globalThis.fetch = async url => {
+        if (!String(url).startsWith('/assets/')) throw new Error('Unexpected font URL: ' + url);
+        return new Response(await readFile(path.join(${JSON.stringify(directory)}, url)));
+      };
+      import(${JSON.stringify(pathToFileURL(path.join(directory, entry!.fileName)).href)})
+        .then(() => parentPort.postMessage({ ready: true }));
+    `,
+      { eval: true },
+    );
+    const [ready] = await once(worker, "message");
+    expect(ready).toEqual({ ready: true });
+    const response = once(worker, "message");
+    worker.postMessage({
+      id: 1,
+      input: {
+        markdown: "# Worker &amp; PDF\n\nBody[^n].\n\n[^n]: Local footnote with `code`.",
+        paperSize: "a4",
+        orientation: "portrait",
+        margins: appConstants.document.defaults.margins,
+        styles: appConstants.document.defaults.styles,
+      },
+    });
+    const [message] = await response;
+    expect(message.error).toBeUndefined();
+    expect(message.id).toBe(1);
+    expect(message.result.blob.type).toBe("application/pdf");
+    const heading = message.result.document.tree.children[0];
+    expect(message.result.document.structure.headingIds.get(heading)).toBe("heading-worker-pdf");
+    const task = getDocument({ data: new Uint8Array(await message.result.blob.arrayBuffer()) });
+    try {
+      const pdf = await task.promise;
+      const page = await pdf.getPage(1);
+      const content = await page.getTextContent();
+      const text = content.items
+        .flatMap((item) => ("str" in item ? [item.str] : []))
+        .join(" ")
+        .replace(/\s+/g, " ");
+      expect(text).toContain("Worker & PDF");
+      expect(text).toContain("Local footnote with code");
+    } finally {
+      await task.destroy();
+    }
+  } finally {
+    await worker?.terminate();
+    await rm(directory, { recursive: true, force: true });
+  }
 }, 30_000);

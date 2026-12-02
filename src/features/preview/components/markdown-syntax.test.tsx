@@ -1,3 +1,4 @@
+import { parseDocument } from "@/lib/markdown/parsed-document";
 import { readFileSync } from "node:fs";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
@@ -11,7 +12,9 @@ import { AccessibleDocumentPreview } from "./accessible-document-preview";
 const normalize = (text: string | null) => (text ?? "").replace(/\s+/g, " ").trim();
 
 function renderSyntax(markdown: string) {
-  const { container } = render(<AccessibleDocumentPreview markdown={markdown} />);
+  const { container } = render(
+    <AccessibleDocumentPreview document={structuredClone(parseDocument(markdown))} />,
+  );
   const article = screen.getByRole("article", { name: "Accessible document preview" });
   return { container, article, text: article.textContent ?? "", markdown };
 }
@@ -187,7 +190,11 @@ describe("Markdown syntax / accessible preview", () => {
   });
 
   it("D01 demo exposes content from every section to assistive technology", () => {
-    render(<AccessibleDocumentPreview markdown={readFileSync("docs/demo.md", "utf8")} />);
+    render(
+      <AccessibleDocumentPreview
+        document={structuredClone(parseDocument(readFileSync("docs/demo.md", "utf8")))}
+      />,
+    );
     const article = screen.getByRole("article", { name: "Accessible document preview" });
     const text = normalize(article.textContent);
     for (const sentinel of demoSentinels) expect(text, sentinel).toContain(sentinel);

@@ -1,5 +1,5 @@
 import type { Content } from "pdfmake/interfaces";
-import type { Definition, Heading } from "mdast";
+import type { Definition } from "mdast";
 import type { getDocumentStructure } from "@/lib/markdown/document-structure";
 
 export interface TextMarks {
@@ -27,7 +27,7 @@ export interface RenderContext {
   tableBorderColor: string;
   lineHeight: number;
   definitions: Map<string, Definition>;
-  headingIds: WeakMap<Heading, string>;
+  headingIds: ReturnType<typeof getDocumentStructure>["headingIds"];
   headingDestinations: Map<string, string>;
   footnoteReferences: ReturnType<typeof getDocumentStructure>["footnoteReferences"];
 }

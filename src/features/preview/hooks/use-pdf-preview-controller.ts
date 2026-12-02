@@ -1,5 +1,6 @@
 import { useCallback, useReducer } from "react";
 import type { DocumentStyles, PageMargins, PageOrientation, PaperSize } from "@/types/document";
+import type { ParsedDocument } from "@/lib/markdown/parsed-document";
 import { usePdfDocumentLoading, type RenderedPdfDocument } from "./use-pdf-document-loading";
 import { usePdfRenderProgress } from "./use-pdf-render-progress";
 
@@ -63,7 +64,7 @@ export function usePdfPreviewController({
       status: "idle",
       message: emptyMessage,
       isError: false,
-      displayedMarkdown: null,
+      displayedDocument: null,
       preview: null,
       requestedInput: null,
     },
@@ -90,7 +91,7 @@ export function usePdfPreviewController({
     } else {
       setViewState({
         preview: null,
-        displayedMarkdown: null,
+        displayedDocument: null,
         status: "idle",
         message: emptyMessage,
       });
@@ -102,14 +103,18 @@ export function usePdfPreviewController({
   const handleLoaded = useCallback((nextPreview: RenderedPdfDocument) => {
     setViewState({ preview: nextPreview, isError: false });
   }, []);
-  const handleReady = useCallback((markdownContent: string) => {
-    setViewState({
-      displayedMarkdown: markdownContent,
-      isError: false,
-      status: "ready",
-      message: null,
-    });
-  }, []);
+  const handleReady = useCallback(
+    (markdownContent: string) => {
+      if (!preview || preview.markdown !== markdownContent) return;
+      setViewState({
+        displayedDocument: preview.document,
+        isError: false,
+        status: "ready",
+        message: null,
+      });
+    },
+    [preview],
+  );
   const { visiblePageIndexesRef, isCurrentRender, handlePageRendered, handlePageRenderError } =
     usePdfRenderProgress(
       { ...request, onPdfBlob, onUpdatingChange, onContentHeightChange },
@@ -137,7 +142,7 @@ export function usePdfPreviewController({
 
   return {
     ...viewState,
-    accessibleMarkdown: viewState.displayedMarkdown ?? markdown,
+    accessibleDocument: viewState.displayedDocument ?? preview?.document ?? null,
     visiblePageIndexesRef,
     isCurrentRender,
     handlePageRendered,
@@ -151,5 +156,5 @@ interface PreviewViewState {
   status: PreviewStatus;
   message: string | null;
   isError: boolean;
-  displayedMarkdown: string | null;
+  displayedDocument: ParsedDocument | null;
 }

@@ -6,7 +6,8 @@ import {
   type PDFDocumentProxy,
 } from "pdfjs-dist";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import { createDocumentPdfBlob } from "@/lib/pdf/download-document-pdf";
+import { processDocument } from "@/lib/processing/document-processing-client";
+import type { ParsedDocument } from "@/lib/markdown/parsed-document";
 import { getPaperDimensionsPx } from "@/lib/document/paper";
 import { PAGE_GAP_PX } from "./use-visible-pdf-pages";
 
@@ -16,12 +17,13 @@ export interface RenderedPdfDocument {
   pdf: PDFDocumentProxy;
   loadingTask: PDFDocumentLoadingTask;
   markdown: string;
+  document: ParsedDocument;
   renderKey: object;
   pageWidthPx: number;
   pageHeightPx: number;
 }
 
-type LoadingRequest = Parameters<typeof createDocumentPdfBlob>[0] & {
+type LoadingRequest = Parameters<typeof processDocument>[0] & {
   renderKey: object;
   emptyMessage: string;
   onPdfBlob: (blob: Blob | null, renderKey: object) => void;
@@ -62,6 +64,7 @@ export function usePdfDocumentLoading(
 
   useEffect(() => {
     let cancelled = false;
+    const controller = new AbortController();
     let loadingTask: PDFDocumentLoadingTask | null = null;
 
     if (!markdown.trim()) {
@@ -89,6 +92,7 @@ export function usePdfDocumentLoading(
         onContentHeightChange,
       },
       {
+        signal: controller.signal,
         isCancelled,
         onLoadingTask: (task) => {
           loadingTask = task;
@@ -106,6 +110,7 @@ export function usePdfDocumentLoading(
 
     return () => {
       cancelled = true;
+      controller.abort();
       if (loadingTask && displayedLoadingTaskRef.current !== loadingTask) {
         void loadingTask.destroy();
       }
@@ -150,11 +155,13 @@ async function loadPdf(
     onContentHeightChange,
   }: LoadingRequest,
   {
+    signal,
     isCancelled,
     onLoadingTask,
     onLoaded,
     onError,
   }: {
+    signal: AbortSignal;
     isCancelled: () => boolean;
     onLoadingTask: (task: PDFDocumentLoadingTask) => void;
     onLoaded: (preview: RenderedPdfDocument) => void;
@@ -162,14 +169,17 @@ async function loadPdf(
   },
 ) {
   try {
-    const blob = await createDocumentPdfBlob({
-      markdown,
-      paperSize,
-      orientation,
-      startH2OnNewPage,
-      margins,
-      styles,
-    });
+    const { blob, document } = await processDocument(
+      {
+        markdown,
+        paperSize,
+        orientation,
+        startH2OnNewPage,
+        margins,
+        styles,
+      },
+      signal,
+    );
     if (isCancelled()) {
       return;
     }
@@ -194,6 +204,7 @@ async function loadPdf(
       pdf: nextPdf,
       loadingTask: nextLoadingTask,
       markdown,
+      document,
       renderKey,
       pageWidthPx: nextPageSize.widthPx,
       pageHeightPx: nextPageSize.heightPx,

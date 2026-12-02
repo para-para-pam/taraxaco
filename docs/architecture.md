@@ -132,12 +132,40 @@ bundle. Clearing the document releases the preview and resets export readiness.
 Loading and chunk-failure messages keep the workspace usable while the preview
 loads or if it cannot load.
 
-The PDF download helper stays lightweight: generation imports the converter and
-font loader on demand, while saving uses the PDF blob already shown in the
-preview. Keep CodeMirror, pdfmake, and footnote layout behind their existing lazy
+The PDF download helper stays lightweight: saving uses the PDF blob already
+shown in the preview, while the application worker owns generation and loads its
+font loader on demand. Keep CodeMirror, pdfmake, and footnote layout behind their existing lazy
 boundaries. All chunks, fonts, and the PDF.js worker are served with the app;
 document processing stays in the browser. Keep bundle-size warnings enabled so
 future growth remains visible, including in deferred library chunks.
+
+### Document processing worker
+
+`lib/processing/document-processing-client` lazily starts one dedicated module
+worker for Markdown parsing, document structure analysis, and the complete pdfmake
+pipeline, including font preparation and footnote measurement. The worker retains
+only the last parsed document, so changing settings reuses its tree and metadata.
+It returns the PDF Blob and parsed document in one response. Heading and footnote
+lookups use Maps that are structured-cloned with the tree, preserving node identity.
+The accessible preview consumes that result without parsing on the main thread.
+
+The client allows one active generation and one pending request; newer requests
+replace pending ones. Abort signals reject obsolete requests and remove queued
+work. Active synchronous pdfmake work finishes before the next request starts,
+preserving cached fonts. Stale results never replace the current preview or download.
+Worker startup, transport, and runtime failures reject outstanding requests; the
+next request creates a fresh worker. Generation errors leave the worker reusable.
+
+PDF.js retains its own worker so it can prepare existing preview pages while a
+replacement PDF is generated. Page painting, React rendering, and CodeMirror remain
+on the main thread. IndexedDB autosave and preference storage stay independent of
+document generation. Worker count does not grow with documents or edits.
+
+Vite emits ES module workers to preserve dynamic imports for pdfmake and footnote
+layout. Its resolver prefers the `worker` export condition before the usual client
+conditions, including in development: the Markdown entity decoder's browser export
+requires a DOM, while its worker export does not. No worker fetches document images
+or sends document contents anywhere; font assets are served with the application.
 
 Desktop settings forms and the mobile settings drawer load when Settings is
 opened. Their triggers remain available while loading; keyboard entry and focus

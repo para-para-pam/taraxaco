@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   getDocument: vi.fn(),
-  createDocumentPdfBlob: vi.fn(),
+  generatePdfBlob: vi.fn(),
 }));
 
 vi.mock("pdfjs-dist", () => ({
@@ -13,9 +13,15 @@ vi.mock("pdfjs-dist", () => ({
   getDocument: mocks.getDocument,
 }));
 
-vi.mock("@/lib/pdf/download-document-pdf", () => ({
-  createDocumentPdfBlob: mocks.createDocumentPdfBlob,
-}));
+vi.mock("@/lib/processing/document-processing-client", async () => {
+  const { parseDocument } = await import("@/lib/markdown/parsed-document");
+  return {
+    processDocument: async (input: { markdown: string }) => ({
+      blob: await mocks.generatePdfBlob(input),
+      document: structuredClone(parseDocument(input.markdown)),
+    }),
+  };
+});
 
 import { PdfDocumentPreview } from "./pdf-document-preview";
 
@@ -43,26 +49,26 @@ afterEach(() => {
 });
 
 it("regenerates PDF input when only H2 pagination changes", async () => {
-  mocks.createDocumentPdfBlob.mockImplementation(() => new Promise<Blob>(() => {}));
+  mocks.generatePdfBlob.mockImplementation(() => new Promise<Blob>(() => {}));
   const props = createPreviewProps({
     markdown: "## First\n\n## Second",
   });
   const { rerender } = render(<PdfDocumentPreview {...props} startH2OnNewPage={false} />);
-  expect(mocks.createDocumentPdfBlob).toHaveBeenLastCalledWith(
+  expect(mocks.generatePdfBlob).toHaveBeenLastCalledWith(
     expect.objectContaining({ startH2OnNewPage: false }),
   );
   rerender(<PdfDocumentPreview {...props} startH2OnNewPage />);
   await waitFor(() =>
-    expect(mocks.createDocumentPdfBlob).toHaveBeenLastCalledWith(
+    expect(mocks.generatePdfBlob).toHaveBeenLastCalledWith(
       expect.objectContaining({ startH2OnNewPage: true }),
     ),
   );
-  expect(mocks.createDocumentPdfBlob).toHaveBeenCalledTimes(2);
+  expect(mocks.generatePdfBlob).toHaveBeenCalledTimes(2);
 });
 
 describe("PdfDocumentPreview", () => {
   it("reports a failed PDF update and stops the loading state", async () => {
-    mocks.createDocumentPdfBlob.mockRejectedValueOnce(new Error("PDF generation failed"));
+    mocks.generatePdfBlob.mockRejectedValueOnce(new Error("PDF generation failed"));
     const onUpdatingChange = vi.fn();
 
     render(
@@ -94,7 +100,7 @@ describe("PdfDocumentPreview", () => {
       cleanup: vi.fn(),
     };
     const destroy = vi.fn();
-    mocks.createDocumentPdfBlob.mockResolvedValue(new Blob(["pdf"]));
+    mocks.generatePdfBlob.mockResolvedValue(new Blob(["pdf"]));
     mocks.getDocument.mockReturnValue({
       promise: Promise.resolve({ numPages: 1, getPage: async () => page }),
       destroy,
@@ -147,7 +153,7 @@ describe("PdfDocumentPreview", () => {
           .mockImplementationOnce(() => ({ promise: resizePromise, cancel: vi.fn() })),
         cleanup: vi.fn(),
       };
-      mocks.createDocumentPdfBlob.mockResolvedValue(new Blob(["pdf"]));
+      mocks.generatePdfBlob.mockResolvedValue(new Blob(["pdf"]));
       mocks.getDocument.mockReturnValue({
         promise: Promise.resolve({ numPages: 1, getPage: async () => page }),
         destroy: vi.fn(),
@@ -186,7 +192,7 @@ describe("PdfDocumentPreview", () => {
         expect(restoredCanvas?.width).toBeGreaterThan(0);
         expect(restoredCanvas).toHaveStyle({ visibility: "visible" });
       });
-      expect(mocks.createDocumentPdfBlob).toHaveBeenCalledTimes(1);
+      expect(mocks.generatePdfBlob).toHaveBeenCalledTimes(1);
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     },
   );
@@ -208,7 +214,7 @@ describe("PdfDocumentPreview", () => {
       numPages: 100,
       getPage: vi.fn(async (_pageNumber: number) => page),
     };
-    mocks.createDocumentPdfBlob.mockResolvedValue(new Blob(["pdf"]));
+    mocks.generatePdfBlob.mockResolvedValue(new Blob(["pdf"]));
     mocks.getDocument.mockReturnValue({
       promise: Promise.resolve(pdf),
       destroy: vi.fn(),
@@ -274,7 +280,7 @@ describe("PdfDocumentPreview", () => {
       render: vi.fn(() => ({ promise: Promise.resolve(), cancel: vi.fn() })),
       cleanup: vi.fn(),
     };
-    mocks.createDocumentPdfBlob.mockResolvedValue(new Blob(["pdf"]));
+    mocks.generatePdfBlob.mockResolvedValue(new Blob(["pdf"]));
     mocks.getDocument.mockReturnValue({
       promise: Promise.resolve({ numPages: 1, getPage: async () => page }),
       destroy: vi.fn(),
@@ -328,7 +334,7 @@ describe("PdfDocumentPreview", () => {
     const replacementBlob = new Promise<Blob>((resolve) => {
       finishReplacement = resolve;
     });
-    mocks.createDocumentPdfBlob
+    mocks.generatePdfBlob
       .mockResolvedValueOnce(new Blob(["first PDF"]))
       .mockReturnValueOnce(replacementBlob);
     mocks.getDocument
@@ -420,7 +426,7 @@ describe("PdfDocumentPreview", () => {
     };
     const firstPdf = { numPages: 1, getPage: vi.fn(async () => page) };
     const secondPdf = { numPages: 1, getPage: vi.fn(async () => page) };
-    mocks.createDocumentPdfBlob
+    mocks.generatePdfBlob
       .mockResolvedValueOnce(new Blob(["first PDF"]))
       .mockResolvedValueOnce(new Blob(["second PDF"]));
     mocks.getDocument

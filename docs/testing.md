@@ -21,6 +21,14 @@ Node environment; component tests continue to use JSDOM.
 The same test caps chunks containing CodeMirror at 500,000 bytes and checks that
 editor and PDF engines stay outside the initial static import graph.
 
+The build regression test also excludes Markdown parsing and pdfmake from every
+main-thread chunk. It runs the emitted application worker without a DOM, adapting
+only message transport and bundled-font reads to Node's worker threads, then
+inspects the real PDF and cloned heading metadata. This catches worker-incompatible
+dependency exports that JSDOM component tests cannot detect. Client tests cover
+bounded scheduling, cancellation, generation failures, transport failures, and
+worker recreation. The PDF.js worker remains separate.
+
 Never remove or weaken existing tests simply to accommodate an implementation.
 
 Use the `test-driven-development` skill for behavioral changes when appropriate.

@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import babel from "@rolldown/plugin-babel";
 import { defineConfig } from "vitest/config";
+import { defaultClientConditions } from "vite";
 import tailwindcss from "@tailwindcss/vite";
 import { loadPublicEnvironment } from "./build/environment.ts";
 import { appConstants } from "./src/config/app-constants.ts";
@@ -25,6 +26,7 @@ export default defineConfig(async ({ mode }) => {
   };
   return {
     envPrefix: [],
+    worker: { format: "es" as const },
     define: { __APP_BUILD_CONFIG__: JSON.stringify(buildConfig) },
     build: {
       rolldownOptions: {
@@ -58,6 +60,9 @@ export default defineConfig(async ({ mode }) => {
       babel({ presets: [reactCompilerPreset()] }),
     ],
     resolve: {
+      // Markdown's entity decoder provides a DOM-free worker export. Keep this
+      // condition in development too, where workers share the client resolver.
+      conditions: ["worker", ...defaultClientConditions],
       alias: {
         "@": path.resolve(import.meta.dirname, "./src"),
       },

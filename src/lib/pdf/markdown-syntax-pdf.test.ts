@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { demoSentinels } from "@/testing/markdown-syntax-cases";
 import { openPdfBlob, openSyntaxPdf, syntaxSettings } from "@/testing/pdf-syntax-harness";
-import { createDocumentPdfBlob } from "./download-document-pdf";
+import { processDocument } from "@/lib/processing/process-document";
 
 mockLocalPdfFonts();
 
@@ -96,7 +96,7 @@ describe("Markdown syntax / generated PDF", () => {
       return new Response(new Uint8Array(bytes));
     });
     try {
-      const blob = await createDocumentPdfBlob({
+      const { blob } = await processDocument({
         ...syntaxSettings,
         markdown: readFileSync("docs/demo.md", "utf8"),
       });

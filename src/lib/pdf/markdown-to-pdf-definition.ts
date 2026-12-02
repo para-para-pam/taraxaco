@@ -7,8 +7,7 @@ import {
   pdfLineHeight,
   type HeadingLevel,
 } from "@/lib/document/document-metrics";
-import { parseMarkdown } from "@/lib/markdown/parse-markdown";
-import { getDocumentStructure } from "@/lib/markdown/document-structure";
+import { parseDocument } from "@/lib/markdown/parsed-document";
 import { getPaperDimensionsMm, normalizePageMargins } from "@/lib/document/paper";
 import type { RenderContext } from "./pdf-render-context";
 import { PDF_FONT, mmToPt, pxToPt } from "./pdf-units";
@@ -25,10 +24,10 @@ export interface PdfDefinitionInput {
 
 export async function markdownToPdfDefinition(
   input: PdfDefinitionInput,
+  document = parseDocument(input.markdown),
 ): Promise<TDocumentDefinitions> {
-  const tree = parseMarkdown(input.markdown);
-  const { definitions, headingIds, headingDestinations, footnotes, footnoteReferences } =
-    getDocumentStructure(tree.children);
+  const { tree, structure } = document;
+  const { definitions, headingIds, headingDestinations, footnotes, footnoteReferences } = structure;
   const { widthMm, heightMm } = getPaperDimensionsMm(input.paperSize, input.orientation);
   const margins = normalizePageMargins(input.paperSize, input.orientation, input.margins);
   const ctx: RenderContext = {

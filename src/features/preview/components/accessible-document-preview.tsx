@@ -1,13 +1,12 @@
 import type { Heading, List, ListItem, RootContent, Table, TableCell } from "mdast";
 import { useId, type ReactNode } from "react";
-import { getDocumentStructure } from "@/lib/markdown/document-structure";
-import { parseMarkdown } from "@/lib/markdown/parse-markdown";
+import type { ParsedDocument } from "@/lib/markdown/parsed-document";
 import { renderPhrasing, type RenderContext } from "./accessible-inline-content";
 
-export function AccessibleDocumentPreview({ markdown }: { markdown: string }) {
+export function AccessibleDocumentPreview({ document }: { document: ParsedDocument }) {
   const idPrefix = useId();
-  const tree = parseMarkdown(markdown);
-  const context: RenderContext = { ...getDocumentStructure(tree.children), idPrefix };
+  const { tree, structure } = document;
+  const context: RenderContext = { ...structure, idPrefix };
 
   return (
     <article

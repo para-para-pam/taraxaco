@@ -28,7 +28,18 @@ Use shadcn/ui components by default. Do not introduce a new design system or cha
 - Preserve keyboard behavior and visible focus indicators.
 - Use semantic HTML.
 - Provide accessible labels for controls.
-- Maintain sufficient color contrast.
+- Maintain WCAG AA contrast in both app themes: at least 4.5:1 for control text,
+  labels, and placeholders, and 3:1 for meaningful control boundaries, icons, and
+  focus indicators. Check default, hover, pressed, selected, expanded, and keyboard
+  focus states. Disabled controls are exempt.
+- Use opaque semantic foreground and focus-ring tokens; reducing their opacity
+  can break contrast after compositing. Keep decorative borders separate from
+  the stronger `input` token used for form controls. Contrast regression tests
+  live in `src/testing/color-contrast.test.tsx`; also inspect rendered controls
+  because nested surfaces and simultaneous browser states affect the result.
+- Keep editor syntax colors tied to the app theme. CodeMirror's fixed default
+  syntax colors target a light surface; preserve its typography while using
+  the contrast-tested muted foreground for syntax ink.
 - Support reduced-motion preferences.
 - Provide a focusable semantic document preview that becomes visible while it or its links have keyboard focus.
 - Ensure responsive behavior across screen sizes.

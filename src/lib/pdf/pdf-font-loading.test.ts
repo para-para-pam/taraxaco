@@ -1,7 +1,7 @@
 import pdfMake from "pdfmake/build/pdfmake";
 import { readFileSync } from "node:fs";
 import { afterEach, expect, it, vi } from "vitest";
-import { createDocumentPdfBlob } from "./download-document-pdf";
+import { processDocument } from "@/lib/processing/process-document";
 import { openPdfBlob, syntaxSettings } from "@/testing/pdf-syntax-harness";
 
 afterEach(() => vi.restoreAllMocks());
@@ -18,7 +18,7 @@ it("shares font downloads between footnote measurement and final rendering", asy
     requests.push(filename);
     return new Response(new Uint8Array(readFileSync(`src/assets/fonts/${filename}`)));
   });
-  const blob = await createDocumentPdfBlob({
+  const { blob } = await processDocument({
     ...syntaxSettings,
     styles: { ...syntaxSettings.styles, font: "sans" },
     markdown:
