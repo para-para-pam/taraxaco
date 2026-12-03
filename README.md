@@ -79,8 +79,9 @@ cp .env.example .env
 
 - `VITE_CONTACT_EMAIL`: a valid contact email address.
 - `VITE_GITHUB_URL`: an absolute HTTP(S) repository URL.
-- `VITE_APP_DISPLAY_NAME`: a nonempty display name (for example, `Taraxaco`).
+- `VITE_APP_DISPLAY_NAME`: a nonempty display name (for example, `Taraxaco`), used in the UI, page title, search/social descriptions, social titles and site name, and structured data.
 - `VITE_COPYRIGHT_OWNER`: a nonempty copyright owner.
+- `VITE_SITE_URL`: public website origin for canonical and social-sharing URLs (defaults to `https://taraxaco.pages.dev/`). Use HTTP(S) without credentials, a subpath, query, or fragment.
 - `VITE_BITCOIN_ADDRESS`: optional public BTC receiving address; blank or omitted hides Bitcoin support.
 - `VITE_PREVIEW_UPDATE_INTERVAL_MS`: an integer from 1 to 2147483647 milliseconds (example: `400`).
 

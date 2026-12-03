@@ -17,6 +17,17 @@ const publicEnvironmentSchema = z.object({
   ),
   VITE_APP_DISPLAY_NAME: requiredString("a nonempty app display name"),
   VITE_COPYRIGHT_OWNER: requiredString("a nonempty copyright owner"),
+  VITE_SITE_URL: z
+    .string()
+    .trim()
+    .default("https://taraxaco.pages.dev/")
+    .pipe(z.httpUrl({ error: "provide an absolute HTTP(S) website URL" }))
+    .transform((value) => new URL(value))
+    .refine(
+      (url) => !url.username && !url.password && url.pathname === "/" && !url.search && !url.hash,
+      { error: "provide a website origin without credentials, a path, query, or fragment" },
+    )
+    .transform((url) => url.href),
   VITE_PREVIEW_UPDATE_INTERVAL_MS: requiredString("a preview update interval in milliseconds").pipe(
     z.coerce
       .number<string>({ error: "provide a numeric interval in milliseconds" })
@@ -42,6 +53,7 @@ export function parsePublicEnvironment(input: Record<string, unknown>): PublicEn
     githubUrl: result.data.VITE_GITHUB_URL,
     appDisplayName: result.data.VITE_APP_DISPLAY_NAME,
     copyrightOwner: result.data.VITE_COPYRIGHT_OWNER,
+    siteUrl: result.data.VITE_SITE_URL,
     previewUpdateIntervalMs: result.data.VITE_PREVIEW_UPDATE_INTERVAL_MS,
   };
 }

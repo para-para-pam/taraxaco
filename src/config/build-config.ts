@@ -5,6 +5,7 @@ export interface PublicEnvironment {
   readonly githubUrl: string;
   readonly appDisplayName: string;
   readonly copyrightOwner: string;
+  readonly siteUrl: string;
   readonly previewUpdateIntervalMs: number;
 }
 

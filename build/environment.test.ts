@@ -15,6 +15,27 @@ const valid = {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("public environment validation", () => {
+  it("normalizes the public site URL and supplies the existing deployment by default", () => {
+    expect(parsePublicEnvironment(valid)).toHaveProperty("siteUrl", "https://taraxaco.pages.dev/");
+    expect(
+      parsePublicEnvironment({ ...valid, VITE_SITE_URL: " https://example.com " }),
+    ).toHaveProperty("siteUrl", "https://example.com/");
+  });
+
+  it.each([
+    "",
+    "/relative",
+    "ftp://example.com",
+    "https://user:pass@example.com",
+    "https://example.com/path",
+    "https://example.com/?query=1",
+    "https://example.com/#fragment",
+  ])("rejects an invalid website origin %j", (siteUrl) => {
+    expect(() => parsePublicEnvironment({ ...valid, VITE_SITE_URL: siteUrl })).toThrow(
+      /VITE_SITE_URL/,
+    );
+  });
+
   it("trims and selects only the declared public values", () => {
     expect(
       parsePublicEnvironment({
@@ -30,6 +51,7 @@ describe("public environment validation", () => {
     ).toEqual({
       appDisplayName: "Custom display name",
       copyrightOwner: "Custom owner",
+      siteUrl: "https://taraxaco.pages.dev/",
       previewUpdateIntervalMs: 750,
       contactEmail: valid.VITE_CONTACT_EMAIL,
       githubUrl: valid.VITE_GITHUB_URL,
@@ -111,6 +133,7 @@ describe("public environment validation", () => {
     vi.stubEnv("VITE_COPYRIGHT_OWNER", undefined);
     vi.stubEnv("VITE_PREVIEW_UPDATE_INTERVAL_MS", undefined);
     vi.stubEnv("VITE_BITCOIN_ADDRESS", undefined);
+    vi.stubEnv("VITE_SITE_URL", undefined);
     try {
       writeFileSync(
         path.join(directory, ".env"),
@@ -123,6 +146,7 @@ describe("public environment validation", () => {
       expect(loadPublicEnvironment("production", directory)).toEqual({
         appDisplayName: "Base app",
         copyrightOwner: "Base owner",
+        siteUrl: "https://taraxaco.pages.dev/",
         previewUpdateIntervalMs: 800,
         contactEmail: "production@example.com",
         githubUrl: "https://example.com/base",
@@ -130,6 +154,8 @@ describe("public environment validation", () => {
       });
       vi.stubEnv("VITE_CONTACT_EMAIL", "shell@example.com");
       expect(loadPublicEnvironment("production", directory).contactEmail).toBe("shell@example.com");
+      vi.stubEnv("VITE_SITE_URL", "https://shell.example");
+      expect(loadPublicEnvironment("production", directory).siteUrl).toBe("https://shell.example/");
       vi.stubEnv("VITE_BITCOIN_ADDRESS", "shell-bitcoin-address");
       expect(loadPublicEnvironment("production", directory).bitcoinAddress).toBe(
         "shell-bitcoin-address",

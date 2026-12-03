@@ -8,6 +8,7 @@ import { defineConfig } from "vitest/config";
 import { defaultClientConditions } from "vite";
 import tailwindcss from "@tailwindcss/vite";
 import { loadPublicEnvironment, parsePublicEnvironment } from "./build/environment.ts";
+import { renderPageMetadata } from "./build/page-metadata.ts";
 import { appConstants } from "./src/config/app-constants.ts";
 import type { AppBuildConfig } from "./src/config/build-config.ts";
 
@@ -57,9 +58,12 @@ export default defineConfig(async ({ mode }) => {
     },
     plugins: [
       {
-        name: "app-theme-config",
+        name: "app-html-config",
         transformIndexHtml(html: string) {
-          return html.replace("__THEME_STORAGE_KEY__", JSON.stringify(appConstants.storage.theme));
+          return renderPageMetadata(
+            html.replace("__THEME_STORAGE_KEY__", JSON.stringify(appConstants.storage.theme)),
+            env,
+          );
         },
       },
       react(),

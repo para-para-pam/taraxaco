@@ -42,6 +42,7 @@ VITE_CONTACT_EMAIL=contact@example.com
 VITE_GITHUB_URL=https://github.com/para-para-pam/taraxaco
 VITE_APP_DISPLAY_NAME=Taraxaco
 VITE_COPYRIGHT_OWNER=Para Para Pam
+VITE_SITE_URL=https://taraxaco.pages.dev/
 VITE_PREVIEW_UPDATE_INTERVAL_MS=400
 VITE_BITCOIN_ADDRESS=
 ```
@@ -83,6 +84,26 @@ production deployment if needed.
 In the Pages project, open **Custom domains > Set up a custom domain** and follow
 Cloudflare's DNS instructions. Wait for the domain and HTTPS certificate to become
 active before using it as the public address.
+
+## Search and social sharing metadata
+
+`index.html` contains the author, canonical URL, Open Graph metadata (Facebook,
+LinkedIn, and other sharing clients), X card metadata, and WebApplication
+structured data. These are static HTML so crawlers do not need to run the editor.
+The build fills these tags from `VITE_APP_DISPLAY_NAME` (page title, search/social
+descriptions, social titles and site name, and structured-data name),
+`VITE_COPYRIGHT_OWNER` (author), and `VITE_SITE_URL`
+(canonical URL, Open Graph URL, social-image URLs, and structured-data URL).
+Change these public variables in Cloudflare's build environment for Production
+and Preview, then redeploy. No HTML edit is needed. `VITE_SITE_URL` defaults to
+`https://taraxaco.pages.dev/` when omitted; set it to your public HTTP(S) website
+origin without credentials, a subpath, query, or fragment. A trailing slash is
+added automatically. X account handles are omitted until there is an official account.
+
+The share image is `public/social-card.png` (1200 × 630); its editable source is
+`src/assets/social-card.svg`. The image artwork is static; changing the display
+name updates metadata but does not regenerate the image. After deploying metadata changes, sharing platforms
+may continue showing a cached preview until they fetch the URL again.
 
 ## Local verification
 
