@@ -111,6 +111,12 @@ pnpm build
 pnpm test
 ```
 
+### Deployment
+
+Connect Cloudflare Pages directly to GitHub for automatic deployments. Follow the
+[deployment guide](docs/deployment.md) for the build command, required public
+environment variables, previews, and custom domains.
+
 ### Verification
 
 ```bash
