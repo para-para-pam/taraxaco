@@ -1,12 +1,13 @@
 import path from "node:path";
 import QRCode from "qrcode";
 import { readFileSync } from "node:fs";
+import { parseEnv } from "node:util";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import babel from "@rolldown/plugin-babel";
 import { defineConfig } from "vitest/config";
 import { defaultClientConditions } from "vite";
 import tailwindcss from "@tailwindcss/vite";
-import { loadPublicEnvironment } from "./build/environment.ts";
+import { loadPublicEnvironment, parsePublicEnvironment } from "./build/environment.ts";
 import { appConstants } from "./src/config/app-constants.ts";
 import type { AppBuildConfig } from "./src/config/build-config.ts";
 
@@ -16,7 +17,13 @@ const { version } = JSON.parse(
 
 // https://vite.dev/config/
 export default defineConfig(async ({ mode }) => {
-  const env = loadPublicEnvironment(mode, import.meta.dirname);
+  // Deployment variables must not replace the committed application test fixtures.
+  const env =
+    mode === "test"
+      ? parsePublicEnvironment(
+          parseEnv(readFileSync(new URL("./.env.test", import.meta.url), "utf8")),
+        )
+      : loadPublicEnvironment(mode, import.meta.dirname);
   const buildConfig: AppBuildConfig = {
     version,
     env,

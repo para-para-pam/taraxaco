@@ -14,6 +14,11 @@ Run `pnpm check` for type checks, lint, all Vitest tests, and the production bui
 Run `pnpm fmt:check` for formatting. Playwright is not currently installed or configured;
 use the browser checks below for manual end-to-end verification.
 
+In test mode, the application build configuration uses only the committed
+`.env.test` fixtures, so deployment environment variables cannot change test UI
+expectations. Environment-loader tests isolate shell values separately and still
+verify that shell variables override mode-specific files in production.
+
 `build/client-bundle.test.ts` runs an in-memory production build and checks both
 the entry-chunk budget and the total initial JavaScript import graph. It also
 includes shared runtime chunks in the startup total. This build test runs in a

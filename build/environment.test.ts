@@ -110,6 +110,7 @@ describe("public environment validation", () => {
     vi.stubEnv("VITE_APP_DISPLAY_NAME", undefined);
     vi.stubEnv("VITE_COPYRIGHT_OWNER", undefined);
     vi.stubEnv("VITE_PREVIEW_UPDATE_INTERVAL_MS", undefined);
+    vi.stubEnv("VITE_BITCOIN_ADDRESS", undefined);
     try {
       writeFileSync(
         path.join(directory, ".env"),
@@ -129,6 +130,10 @@ describe("public environment validation", () => {
       });
       vi.stubEnv("VITE_CONTACT_EMAIL", "shell@example.com");
       expect(loadPublicEnvironment("production", directory).contactEmail).toBe("shell@example.com");
+      vi.stubEnv("VITE_BITCOIN_ADDRESS", "shell-bitcoin-address");
+      expect(loadPublicEnvironment("production", directory).bitcoinAddress).toBe(
+        "shell-bitcoin-address",
+      );
       vi.stubEnv("VITE_CONTACT_EMAIL", "");
       expect(() => loadPublicEnvironment("production", directory)).toThrow(/VITE_CONTACT_EMAIL/);
     } finally {
