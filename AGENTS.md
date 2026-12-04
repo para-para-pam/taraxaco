@@ -1,86 +1,55 @@
-# Project Instructions
+# Agent Instructions
 
-Taraxaco is a free, browser-based Markdown editor and PDF converter (static SPA). Write or import Markdown (file picker or drag and drop), preview professionally formatted documents, customize appearance, and export PDFs — all locally in the browser.
+## Product constraints
 
-**Primary objective:** reliable, privacy-focused Markdown-to-PDF with excellent output and maintainable engineering. Quality over feature quantity.
+- Taraxaco is a free/MIT static Markdown-to-PDF SPA; prioritize reliable PDF output, privacy, and maintainable engineering over new features.
+- Keep document processing and PDF generation in the browser; never send document contents to external services.
+- Do not introduce backend services, databases, tracking, or cloud storage without explicit user approval.
+- Do not introduce authentication.
+- Preserve local Markdown import through both the file picker and drag-and-drop.
+- Treat typed and imported Markdown as untrusted; omit raw HTML and validate links as specified in [privacy-security.md](docs/privacy-security.md).
+- Keep donations optional; never gate features or add in-app payment processing.
+- Do not expand the app into general document management.
 
-## Core principles
+## Repository conventions
 
-- Privacy first: all document processing happens locally in the browser.
-- No backend, databases, server-side APIs, or authentication.
-- Prefer simple, maintainable solutions.
-- PDF rendering and document typography are first-class features.
-- Support reasonably large Markdown without blocking the UI.
-- Preserve accessibility; keep business logic separate from presentation.
+- Use pnpm only; inspect `package.json`, `pnpm-lock.yaml`, and `components.json` before choosing commands or libraries.
+- Preserve the Vite/React/TypeScript and Tailwind/shadcn/Base UI stack; do not use Next.js APIs or substitute Radix primitives.
+- Evaluate Markdown, PDF, and syntax-highlighting libraries before adding dependencies.
+- Do not add third-party integrations without approval.
+- Follow [architecture.md](docs/architecture.md) for directory ownership, import boundaries, and lazy loading.
+- Keep Markdown/PDF engines independent of React and stores; preview and export must use the same PDF blob.
+- Preserve accessibility and keep expensive document processing off the UI thread.
+- Do not overwrite unrelated user changes or disable type, lint, or test checks to pass.
 
-## Technology stack
+## Commands
 
-Source of truth: existing project configuration (`package.json`, `components.json`).
+| Task                        | Command                                  |
+| --------------------------- | ---------------------------------------- |
+| Install locked dependencies | `pnpm install --frozen-lockfile`         |
+| Development server          | `pnpm dev`                               |
+| Focused tests               | `pnpm exec vitest run <path/to/test.ts>` |
+| Format changed docs         | `pnpm exec oxfmt <path/to/file.md>`      |
+| Check formatting            | `pnpm fmt:check`                         |
+| Full verification           | `pnpm check`                             |
 
-Vite · React · TypeScript (strict) · pnpm · Tailwind CSS · shadcn/ui with Base UI · `@base-ui/react` · Vitest · React Testing Library · Playwright
+- Configure public build values from `.env.example` before serving or building; see [README.md](README.md#getting-started).
+- Choose checks using [testing.md](docs/testing.md); report only verification actually run.
 
-**Constraints:** pnpm only · no Next.js APIs · do not replace the UI stack · inspect config before using a library · evaluate Markdown/PDF/syntax-highlighting libs before adding them.
+## Task-specific references
 
-## Hard rules (every task)
+| Topic                                     | Read before changing                                 |
+| ----------------------------------------- | ---------------------------------------------------- |
+| Architecture, state, React, performance   | [docs/architecture.md](docs/architecture.md)         |
+| UI, Base UI, accessibility                | [docs/ui.md](docs/ui.md)                             |
+| Markdown syntax, import, rendering        | [docs/markdown.md](docs/markdown.md)                 |
+| PDF generation, pagination, fonts         | [docs/pdf-export.md](docs/pdf-export.md)             |
+| Privacy, raw HTML, URL handling           | [docs/privacy-security.md](docs/privacy-security.md) |
+| Tests and browser verification            | [docs/testing.md](docs/testing.md)                   |
+| Implementation and documentation workflow | [docs/workflow.md](docs/workflow.md)                 |
+| Build environment and deployment          | [docs/deployment.md](docs/deployment.md)             |
 
-- Never send user documents to external services; never introduce backend, auth, tracking, or cloud storage without explicit approval.
-- Local Markdown import is required (file picker and drag-and-drop); reading a file in the browser is not a remote upload.
-- Sanitize Markdown HTML; treat typed and imported Markdown as untrusted input.
-- No server-side PDF generation.
-- Do not expand into a general document-management platform.
-- Free/MIT; donations optional only — never gate features or add payment processing in-app.
-- Do not invent package scripts, APIs, or dependencies; do not disable type/lint/test checks to pass.
-- Never claim verification passed without running it.
+## Conflicts
 
-## Directory layout
-
-- `src/app/` — application composition, workspace layout, and app-wide controls
-- `src/components/ui/` — shared shadcn/ui
-- `src/components/custom/` — custom Base UI primitives
-- `src/features/` — editor, preview, and support components, hooks, and utilities
-- `src/hooks/`, `src/stores/`, `src/types/` — shared hooks, document state, and dependency-free types
-- `src/lib/document/`, `src/lib/markdown/`, `src/lib/pdf/` — shared document infrastructure and rendering engines
-- `src/testing/` — shared test setup, fixtures, harnesses, and architecture checks
-
-Dependencies flow from app to features to shared modules. Features must not import one
-another; shared modules must not import features or app. Markdown/PDF engines remain
-independent of React and stores. Use direct imports, preserve lazy-loading boundaries,
-and colocate tests; cross-feature workflow tests belong in `src/app/`.
-
-## Specialized docs (read when relevant)
-
-| Topic                                               | Doc                                                    |
-| --------------------------------------------------- | ------------------------------------------------------ |
-| Architecture, state, TypeScript, React, performance | [docs/architecture.md](./docs/architecture.md)         |
-| UI, Base UI, accessibility, visual design           | [docs/ui.md](./docs/ui.md)                             |
-| Markdown processing                                 | [docs/markdown.md](./docs/markdown.md)                 |
-| Document rendering and PDF export                   | [docs/pdf-export.md](./docs/pdf-export.md)             |
-| Privacy and security details                        | [docs/privacy-security.md](./docs/privacy-security.md) |
-| Testing priorities and E2E workflow                 | [docs/testing.md](./docs/testing.md)                   |
-| Implementation workflow and agent collaboration     | [docs/workflow.md](./docs/workflow.md)                 |
-
-## AI skills
-
-Skills live under `.agents/skills/`. Use the most relevant skill for the task; do not invoke every skill every time. Skills support project constraints — they do not override them.
-
-| Skill                            | Use for                           |
-| -------------------------------- | --------------------------------- |
-| `shadcn`                         | Component install/customization   |
-| `web-ui-base-ui`                 | Custom Base UI primitives         |
-| `frontend-design`                | Visual design / UI implementation |
-| `vercel-react-best-practices`    | React performance                 |
-| `vercel-composition-patterns`    | Component composition             |
-| `web-design-guidelines`          | UI / a11y review                  |
-| `systematic-debugging`           | Root-cause debugging              |
-| `test-driven-development`        | Behavior-driven changes           |
-| `verification-before-completion` | Final validation                  |
-
-## Conflict resolution
-
-1. Explicit user instructions for the current task
-2. Project docs under `docs/`
-3. This file
-4. Existing code conventions
-5. General best practices
-
-Ask before irreversible architectural choices.
+- Apply explicit task instructions, then topic-specific project docs, then this file, then existing conventions, then general best practices, within higher-priority system and developer instructions.
+- Ask before irreversible architectural choices; report conflicts between documentation and code instead of silently treating either as the intended behavior.

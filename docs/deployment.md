@@ -5,10 +5,11 @@ commit and publishes `dist/` after the checks pass. No GitHub Actions workflow,
 Cloudflare API token, Wrangler dependency, or application server is needed.
 Document processing continues to happen in the visitor's browser.
 
-## 1. Push the deployment files
+## 1. Prepare the repository
 
-Commit `scripts/cloudflare-build.sh` and this guide, then push them to
-`para-para-pam/taraxaco` on GitHub. The repository's production branch is `main`.
+The repository already includes `scripts/cloudflare-build.sh`. Push reviewed changes
+to `para-para-pam/taraxaco` on GitHub; use `main` as the production branch in the
+configuration below.
 
 ## 2. Connect Cloudflare to GitHub
 
@@ -52,7 +53,7 @@ values do not need quotes in dashboard fields. Replace `contact@example.com`
 with your real public contact email and adjust the display metadata as needed.
 The Bitcoin address is optional; blank or omitted hides Bitcoin support.
 
-The runtime versions above match the environment used to verify this setup.
+The runtime versions above are example deployment pins, not declarations in `package.json`.
 Keep `NODE_VERSION` compatible with the repository's `.nvmrc` (currently `v26`)
 and update these pins deliberately when updating the toolchain.
 

@@ -32,8 +32,8 @@ const publicEnvironmentSchema = z.object({
     z.coerce
       .number<string>({ error: "provide a numeric interval in milliseconds" })
       .int({ error: "use a whole number of milliseconds" })
-      .min(50, { error: "use at least 1 millisecond" })
-      .max(1000, { error: "use at most 2147483647 milliseconds" }),
+      .min(50, { error: "use at least 50 milliseconds" })
+      .max(1000, { error: "use at most 1000 milliseconds" }),
   ),
 });
 

@@ -11,16 +11,13 @@ PDF export is a first-class product feature. The on-screen preview and the downl
 - Handle long tables and wide content.
 - Handle images that exceed page dimensions.
 - Preserve clickable links.
-- Support page numbering and headers/footers.
 - Ensure fonts are loaded before export.
 - Avoid unnecessary blank pages.
 
 ## Implementation guidelines
 
 - Build one pdfmake document and use that same PDF blob for the on-screen preview and the download.
-- Render the preview from the blob in the browser so the pages on screen are the file the user saves.
-- Do not introduce server-side PDF generation.
-- Keep PDF generation in the browser. The downloaded file is the blob already shown in the preview.
+- Render that blob locally with PDF.js; preserve the browser-only processing constraints in [privacy-security.md](privacy-security.md).
 - Test the generated PDF, since that file is also the preview.
 - Validate output in supported browsers.
 
@@ -31,6 +28,11 @@ their callbacks stay inside the worker. PDF.js uses its own separate worker;
 persistence does not share either processing queue.
 
 Additional libraries for pagination and PDF export must be evaluated before introduction.
+
+## Current limitations
+
+Page numbering, headers/footers, generated tables of contents, and syntax-highlighted
+PDF code blocks are not implemented. They are not requirements to add during unrelated work.
 
 ## H2 section pagination
 

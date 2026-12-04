@@ -13,25 +13,27 @@ Built with React and TypeScript, Taraxaco focuses on simplicity, privacy, and hi
 - Markdown editor with syntax highlighting.
 - Real-time document preview.
 - GitHub Flavored Markdown (GFM) support.
-- Headings, lists, tables, links, ~~images~~, blockquotes, and code blocks.
-- Import Markdown files (`.md`) via file picker or drag and drop.
+- Headings, lists, tables, links, embedded PNG/JPEG images, blockquotes, and code blocks.
+- Import Markdown and text files (`.md`, `.markdown`, `.txt`) via file picker or drag and drop.
+- Remote images use a local placeholder; document images are never fetched.
 
 ### Document customization
 
 - Typography and layout customization.
 - A4 and Letter page sizes.
 - Configurable page margins.
-- ~~Document title and metadata.~~
-- ~~Professional document themes.~~
-- ~~Automatically generated table of contents.~~
+- Portrait and landscape orientation.
+- Optional page breaks before H2 sections.
 
 ### PDF export
 
 - Client-side PDF export.
 - Consistent document formatting.
 - Print-friendly layouts.
-- ~~Page numbering and headers/footers.~~
-- ~~Syntax-highlighted code blocks.~~
+- Page-bottom footnotes with document-wide numbering.
+
+Page numbering, headers/footers, and syntax highlighting in exported code blocks
+are not implemented. Editor syntax highlighting is separate.
 
 ### Privacy
 
@@ -43,28 +45,28 @@ Built with React and TypeScript, Taraxaco focuses on simplicity, privacy, and hi
 
 ## Technology Stack
 
-| Area              | Technology                                |
-| ----------------- | ----------------------------------------- |
-| Framework         | React                                     |
-| Language          | TypeScript (strict mode)                  |
-| Build tool        | Vite                                      |
-| Package manager   | pnpm                                      |
-| Styling           | Tailwind CSS                              |
-| UI components     | shadcn/ui with Base UI                    |
-| Custom primitives | @base-ui/react                            |
-| Testing           | Vitest, React Testing Library, Playwright |
+| Area              | Technology                    |
+| ----------------- | ----------------------------- |
+| Framework         | React                         |
+| Language          | TypeScript (strict mode)      |
+| Build tool        | Vite                          |
+| Package manager   | pnpm                          |
+| Styling           | Tailwind CSS                  |
+| UI components     | shadcn/ui with Base UI        |
+| Custom primitives | @base-ui/react                |
+| Testing           | Vitest, React Testing Library |
 
 ## Getting Started
 
 ### Requirements
 
-- Node.js (LTS)
+- Node.js matching [`.nvmrc`](.nvmrc)
 - pnpm
 
 ### Installation
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/taraxaco.git
+git clone https://github.com/para-para-pam/taraxaco.git
 cd taraxaco
 pnpm install
 ```
@@ -83,7 +85,7 @@ cp .env.example .env
 - `VITE_COPYRIGHT_OWNER`: a nonempty copyright owner.
 - `VITE_SITE_URL`: public website origin for canonical and social-sharing URLs (defaults to `https://taraxaco.pages.dev/`). Use HTTP(S) without credentials, a subpath, query, or fragment.
 - `VITE_BITCOIN_ADDRESS`: optional public BTC receiving address; blank or omitted hides Bitcoin support.
-- `VITE_PREVIEW_UPDATE_INTERVAL_MS`: an integer from 1 to 2147483647 milliseconds (example: `400`).
+- `VITE_PREVIEW_UPDATE_INTERVAL_MS`: an integer from 50 to 1000 milliseconds (example: `400`).
 
 Bitcoin support is available from the desktop footer and mobile About & support dialog.
 Its QR code is generated locally at build time; no wallet API or external QR service is used.
@@ -176,7 +178,8 @@ with cross-feature tests in `app/`. Import boundaries are checked by Vitest as p
 - ✅ Responsive application layout.
 - ✅ Automated tests.
 - [ ] Public deployment.
-- ~~[ ] Syntax-highlighted code blocks.~~
+- [ ] Syntax-highlighted PDF code blocks.
+- [ ] Page numbering and headers/footers.
 
 ### Future possibilities
 
@@ -196,7 +199,8 @@ If you find it useful, consider supporting its development through a voluntary d
 
 Donations are completely optional and do not unlock features or change application functionality.
 
-<!-- Add a donation link when a provider has been selected. -->
+Bitcoin support appears when the optional public address is configured; see
+[Development](#development).
 
 ## Contributing
 

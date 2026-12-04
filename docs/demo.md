@@ -49,7 +49,7 @@ Autolinks wrap a URL or address in angle brackets: <https://example.com/docs> an
 
 ## Images
 
-Images use the same shapes as links. The preview draws a placeholder for the picture rather than fetching it.
+Images use the same shapes as links. The remote examples below use a local placeholder rather than fetching the pictures. Embedded base64 PNG/JPEG images render locally.
 
 ![Dandelion field](https://example.com/dandelion.png "A field of dandelions")
 
@@ -125,8 +125,8 @@ plain
 
 An indented code block uses four spaces:
 
-    npm install
-    npm test
+    pnpm install
+    pnpm test
 
 ## Tables
 

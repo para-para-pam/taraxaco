@@ -14,6 +14,7 @@ Keep application composition, feature ownership, and shared infrastructure separ
 - `src/types/` — dependency-free shared document types
 - `src/lib/document/` — document persistence, geometry, metrics, and image placeholder
 - `src/lib/markdown/` and `src/lib/pdf/` — React-independent processing and rendering engines
+- `src/lib/processing/` — document worker, protocol, and scheduling client
 - `src/config/` — application configuration and build-safe constants
 - `src/testing/` — test setup, Markdown fixtures, PDF harness, and architecture checks
 
@@ -69,8 +70,8 @@ Document types live in `types/document`; rendering metrics, assets, conversion f
 labels, and implementation constants stay with their owning modules.
 
 Vite loads and validates the required display name, copyright owner, contact email, repository
-URL, and preview update interval using Zod before serving or bundling. The interval is converted
-to a positive integer in milliseconds within the browser timer range. It injects an explicitly selected public build object containing those
+URL, and preview update interval using Zod before serving or bundling. The interval is validated
+as an integer from 50 to 1000 milliseconds. It injects an explicitly selected public build object containing those
 values and the package version. Display metadata and the update interval remain available at
 `appConfig.app.name`, `appConfig.app.copyrightOwner`, and `appConfig.preview.updateIntervalMs`. Automatic environment exposure is disabled; application
 code consumes `appConfig.env`, rather than reading environment variables directly. Zod
@@ -81,7 +82,7 @@ stable across React renders and remounts until the page reloads (or development 
 the module). The build never calculates this year. The pre-paint inline theme script receives
 the same configured storage key through Vite's HTML transform, preserving theme startup.
 
-- Keep editor state local to the application.
+- The shared Zustand document store owns editor content and document preferences; keep transient UI state in its owning component or hook.
 - Use localStorage for lightweight preferences; document autosave uses IndexedDB through `lib/document/document-persistence`.
 - Never persist document content unnecessarily.
 - Handle unavailable storage and storage quota errors gracefully.
@@ -121,7 +122,7 @@ Follow the `vercel-react-best-practices` and `vercel-composition-patterns` skill
 - Lazy-load optional heavy functionality.
 - Avoid loading unnecessary syntax-highlighting languages.
 - Avoid blocking the main thread with expensive operations.
-- Consider Web Workers for expensive processing.
+- Keep Markdown parsing and PDF generation in the existing application worker.
 - Avoid unnecessary parsing and rendering.
 - Handle large documents without freezing the editor.
 - Measure before introducing complex optimizations.

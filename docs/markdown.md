@@ -25,13 +25,13 @@ The Markdown source pane uses CodeMirror 6 via `@uiw/react-codemirror` and `@cod
 
 Users must be able to open local Markdown into the editor without leaving the browser.
 
-- Support importing `.md` (and related text Markdown) files via a file picker.
+- Support importing `.md`, `.markdown`, and `.txt` files via a file picker.
 - Support drag-and-drop import onto the editor / drop target.
 - Read files with browser File APIs only — never send file contents to a server.
 - Replace or load the imported source into editor state after a successful read.
 - Reject unsupported file types with a clear, accessible error.
 - Handle read failures and empty files gracefully.
-- Treat imported content as untrusted input (same sanitization path as typed Markdown).
+- Treat imported content as untrusted input (the same raw-HTML omission and URL validation as typed Markdown).
 
 Keep file-reading / import logic independent of React UI where practical so it stays unit-testable.
 
@@ -46,4 +46,4 @@ Keep file-reading / import logic independent of React UI where practical so it s
 
 ## Security
 
-Markdown content is untrusted input. See [privacy-security.md](./privacy-security.md) for sanitization and URL handling rules.
+Markdown content is untrusted input. See [privacy-security.md](./privacy-security.md) for raw-HTML omission and URL handling rules.

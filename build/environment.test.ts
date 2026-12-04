@@ -88,7 +88,7 @@ describe("public environment validation", () => {
     }
   });
 
-  it.each([undefined, "", "  ", "abc", "0", "-1", "1.5", "Infinity", "2147483648"])(
+  it.each([undefined, "", "  ", "abc", "0", "-1", "1.5", "Infinity", "49", "1001", "2147483648"])(
     "rejects invalid preview interval %j",
     (value) => {
       expect(() =>
@@ -96,6 +96,15 @@ describe("public environment validation", () => {
       ).toThrow(/VITE_PREVIEW_UPDATE_INTERVAL_MS/);
     },
   );
+
+  it.each([
+    ["50", 50],
+    ["1000", 1000],
+  ] as const)("accepts preview interval boundary %s ms", (value, expected) => {
+    expect(
+      parsePublicEnvironment({ ...valid, VITE_PREVIEW_UPDATE_INTERVAL_MS: value }),
+    ).toHaveProperty("previewUpdateIntervalMs", expected);
+  });
 
   it("reports all invalid names without echoing supplied values", () => {
     expect(() =>
@@ -117,8 +126,8 @@ describe("public environment validation", () => {
   it.each([
     ["abc", "provide a numeric interval in milliseconds"],
     ["1.5", "use a whole number of milliseconds"],
-    ["0", "use at least 1 millisecond"],
-    ["2147483648", "use at most 2147483647 milliseconds"],
+    ["49", "use at least 50 milliseconds"],
+    ["1001", "use at most 1000 milliseconds"],
   ])("explains the failed interval constraint for %j", (value, message) => {
     expect(() =>
       parsePublicEnvironment({ ...valid, VITE_PREVIEW_UPDATE_INTERVAL_MS: value }),
