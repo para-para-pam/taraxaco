@@ -1,7 +1,7 @@
 import { MailIcon } from "lucide-react";
 import { appConfig } from "@/config/app-config";
 import { AppVersion } from "@/components/app-version";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import {
   DialogContent,
   DialogDescription,
@@ -27,23 +27,21 @@ export function AboutDialogContent() {
       </p>
       <BitcoinSupport />
       <div className="flex flex-wrap gap-2">
-        <Button
-          variant="outline"
-          nativeButton={false}
-          role="link"
-          render={<a href={appConfig.env.githubUrl} target="_blank" rel="noreferrer" />}
+        <a
+          className={buttonVariants({ variant: "outline" })}
+          href={appConfig.env.githubUrl}
+          target="_blank"
+          rel="noreferrer"
         >
           GitHub<span className="sr-only"> (opens in a new tab)</span>
-        </Button>
-        <Button
-          variant="outline"
-          nativeButton={false}
-          role="link"
-          render={<a href={`mailto:${appConfig.env.contactEmail}`} />}
+        </a>
+        <a
+          className={buttonVariants({ variant: "outline" })}
+          href={`mailto:${appConfig.env.contactEmail}`}
         >
           <MailIcon data-icon="inline-start" />
           Contact
-        </Button>
+        </a>
       </div>
       <p className="text-xs text-muted-foreground">
         © {appConfig.runtime.currentYear} {appConfig.app.copyrightOwner}{" "}

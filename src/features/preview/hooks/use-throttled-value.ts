@@ -2,33 +2,32 @@ import { useEffect, useRef, useState } from "react";
 
 export function useThrottledValue<T>(value: T, intervalMs: number): T {
   const [throttled, setThrottled] = useState(value);
-  const latestRef = useRef(value);
-  const timeoutRef = useRef<number | null>(null);
   const lastEmitRef = useRef(0);
+  const deadlineRef = useRef<number | null>(null);
 
   useEffect(() => {
     lastEmitRef.current = Date.now();
-    return () => {
-      if (timeoutRef.current != null) {
-        window.clearTimeout(timeoutRef.current);
-        timeoutRef.current = null;
-      }
-    };
+    deadlineRef.current = null;
   }, []);
 
   useEffect(() => {
-    latestRef.current = value;
-    if (Object.is(value, throttled) || timeoutRef.current != null) {
-      return;
-    }
+    if (Object.is(value, throttled) && deadlineRef.current === null) return;
 
-    const elapsed = Date.now() - lastEmitRef.current;
-    const wait = Math.max(intervalMs - elapsed, 0);
-    timeoutRef.current = window.setTimeout(() => {
-      timeoutRef.current = null;
-      lastEmitRef.current = Date.now();
-      setThrottled(latestRef.current);
-    }, wait);
+    // Replacing a committed value keeps the existing deadline, rather than
+    // debouncing continuous edits or changing an already scheduled interval.
+    if (deadlineRef.current === null) {
+      deadlineRef.current = Math.max(lastEmitRef.current + intervalMs, Date.now());
+    }
+    const timeout = window.setTimeout(
+      () => {
+        deadlineRef.current = null;
+        lastEmitRef.current = Date.now();
+        setThrottled(value);
+      },
+      Math.max(deadlineRef.current - Date.now(), 0),
+    );
+
+    return () => window.clearTimeout(timeout);
   }, [intervalMs, throttled, value]);
 
   return throttled;

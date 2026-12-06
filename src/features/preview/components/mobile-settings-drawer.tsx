@@ -4,6 +4,10 @@ import { Button } from "@/components/ui/button";
 import type { PreviewZoomMode } from "@/features/preview/hooks/use-preview-zoom";
 import type { MobileSettingsContent } from "./mobile-settings-content";
 
+function loadMobileSettingsContent() {
+  return import("./mobile-settings-content");
+}
+
 export function MobileSettingsDrawer({
   zoomMode,
   onZoomChange,
@@ -24,7 +28,7 @@ export function MobileSettingsDrawer({
     setOpen(true);
     if (Content) return;
     try {
-      const module = await import("./mobile-settings-content");
+      const module = await loadMobileSettingsContent();
       setContent(() => module.MobileSettingsContent);
     } catch {
       setError(true);

@@ -58,8 +58,8 @@ Keep `NODE_VERSION` compatible with the repository's `.nvmrc` (currently `v26`)
 and update these pins deliberately when updating the toolchain.
 
 `SKIP_DEPENDENCY_INSTALL=1` lets the script own installation and enforce the
-committed lockfile. `pnpm check` then runs type checking, linting, tests, and the
-production build. A failure stops deployment.
+committed lockfile. `pnpm check` then runs type checking, linting, React Doctor, tests, and the
+production build. React Doctor warnings or errors also stop deployment.
 
 The ignored local `.env` is not present in Cloudflare. Required public values
 must be supplied there or the build will fail validation. Every `VITE_*` value

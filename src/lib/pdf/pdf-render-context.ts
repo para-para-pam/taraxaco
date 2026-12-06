@@ -20,7 +20,7 @@ export interface RenderContext {
   paragraphSizePx: number;
   contentWidthPt: number;
   contentHeightPt: number;
-  embeddedImages: Map<string, Promise<Content | null>>;
+  embeddedImages: Map<string, Content | null>;
   ruleColor: string;
   quoteBorderColor: string;
   codeBackground: string;

@@ -4,6 +4,10 @@ import { readMarkdownFile } from "@/features/editor/utils/read-markdown-file";
 
 let latestImportRequest = 0;
 
+function nextImportRequest() {
+  return ++latestImportRequest;
+}
+
 export function useMarkdownImport(onDocumentOpened?: () => void) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [statusMessage, setStatusMessage] = useState("");
@@ -14,7 +18,7 @@ export function useMarkdownImport(onDocumentOpened?: () => void) {
   async function importFile(file: File | undefined) {
     if (!file) return;
     setErrorMessage(null);
-    const request = ++latestImportRequest;
+    const request = nextImportRequest();
     const startingRevision = useDocumentStore.getState().documentRevision;
     const result = await readMarkdownFile(file);
     if (

@@ -126,6 +126,9 @@ environment variables, previews, and custom domains.
 pnpm check
 ```
 
+Runs type checking, linting, React Doctor, tests, and the production build.
+Use `pnpm check:react` for React Doctor alone; warnings and errors fail the check.
+
 ## Project Principles
 
 1. **Privacy first:** Documents must never leave the user's device.

@@ -13,17 +13,17 @@ import type { RenderContext } from "./pdf-render-context";
 import { pxToPt } from "./pdf-units";
 import { phrasingToContent } from "./pdf-inline-content";
 import { asRecord, withBlankLineSpacing } from "./pdf-content-spacing";
-import { loadSymbolFont, SYMBOL_FONT } from "./pdf-symbol-font";
+import { SYMBOL_FONT } from "./pdf-symbol-font";
 
-export async function blocksToContent(
+export function blocksToContent(
   nodes: RootContent[],
   ctx: RenderContext,
   tight: boolean,
-): Promise<Content[]> {
+): Content[] {
   const content: Content[] = [];
   let previous: RootContent | undefined;
   for (const node of nodes) {
-    const rendered = await blockToContent(node, ctx, tight);
+    const rendered = blockToContent(node, ctx, tight);
     const previousNode = previous;
     previous = node;
     if (rendered == null) {
@@ -38,11 +38,11 @@ export async function blocksToContent(
   return content;
 }
 
-async function blockToContent(
+function blockToContent(
   node: RootContent,
   ctx: RenderContext,
   tight: boolean,
-): Promise<Content | Content[] | null> {
+): Content | Content[] | null {
   switch (node.type) {
     case "heading":
       return headingToContent(node, ctx);
@@ -57,11 +57,11 @@ async function blockToContent(
   }
 }
 
-async function leafBlockToContent(
+function leafBlockToContent(
   node: RootContent,
   ctx: RenderContext,
   tight: boolean,
-): Promise<Content | Content[] | null> {
+): Content | Content[] | null {
   switch (node.type) {
     case "code":
       return codeToContent(node, ctx);
@@ -93,22 +93,18 @@ async function leafBlockToContent(
   }
 }
 
-async function headingToContent(node: Heading, ctx: RenderContext): Promise<Content> {
+function headingToContent(node: Heading, ctx: RenderContext): Content {
   const style = `h${node.depth}` as HeadingLevel;
   return {
-    text: await phrasingToContent(node.children, {}, ctx),
+    text: phrasingToContent(node.children, {}, ctx),
     style,
     headlineLevel: node.depth,
     id: ctx.headingIds.get(node),
   } as Content;
 }
 
-async function paragraphToContent(
-  node: Paragraph,
-  ctx: RenderContext,
-  tight: boolean,
-): Promise<Content> {
-  const parts = await phrasingToContent(node.children, {}, ctx);
+function paragraphToContent(node: Paragraph, ctx: RenderContext, tight: boolean): Content {
+  const parts = phrasingToContent(node.children, {}, ctx);
   const gap = tight ? 0 : pxToPt(PARAGRAPH_GAP_PX);
   const onlyImage = parts.length === 1 && isImageBlock(parts[0]);
   const onlyImageRecord = onlyImage ? asRecord(parts[0]!) : null;
@@ -132,8 +128,8 @@ function isImageBlock(part: Content | undefined): boolean {
   return record !== null && typeof record.image === "string";
 }
 
-async function blockquoteToContent(node: Blockquote, ctx: RenderContext): Promise<Content> {
-  const inner = await blocksToContent(node.children, ctx, true);
+function blockquoteToContent(node: Blockquote, ctx: RenderContext): Content {
+  const inner = blocksToContent(node.children, ctx, true);
   return {
     table: {
       widths: [pxToPt(BLOCKQUOTE_BORDER_PX), "*"],
@@ -153,16 +149,14 @@ async function blockquoteToContent(node: Blockquote, ctx: RenderContext): Promis
   };
 }
 
-async function listToContent(node: List, ctx: RenderContext, nested: boolean): Promise<Content> {
-  const items = await Promise.all(
-    node.children.map(async (item, index) =>
-      withBlankLineSpacing(
-        await listItemToContent(item, node, index, ctx),
-        node.children[index - 1],
-        item,
-        ctx,
-        true,
-      ),
+function listToContent(node: List, ctx: RenderContext, nested: boolean): Content {
+  const items = node.children.map((item, index) =>
+    withBlankLineSpacing(
+      listItemToContent(item, node, index, ctx),
+      node.children[index - 1],
+      item,
+      ctx,
+      true,
     ),
   );
   return {
@@ -171,15 +165,9 @@ async function listToContent(node: List, ctx: RenderContext, nested: boolean): P
   };
 }
 
-async function listItemToContent(
-  node: ListItem,
-  list: List,
-  index: number,
-  ctx: RenderContext,
-): Promise<Content> {
-  if (node.checked !== null && node.checked !== undefined) await loadSymbolFont();
+function listItemToContent(node: ListItem, list: List, index: number, ctx: RenderContext): Content {
   const marker = listMarker(node, list, index);
-  const parts = await listItemBlocks(node, list, ctx);
+  const parts = listItemBlocks(node, list, ctx);
   if (parts.length === 0) return { text: marker };
   parts[0] = prependMarker(parts[0]!, marker);
   if (parts.length === 1) {
@@ -189,14 +177,14 @@ async function listItemToContent(
   return { stack: parts };
 }
 
-async function listItemBlocks(node: ListItem, list: List, ctx: RenderContext): Promise<Content[]> {
+function listItemBlocks(node: ListItem, list: List, ctx: RenderContext): Content[] {
   const parts: Content[] = [];
   let previous: RootContent | undefined;
   for (const child of node.children) {
     const rendered =
       child.type === "list"
-        ? await listToContent(child, ctx, true)
-        : await blockToContent(child, ctx, !list.spread && !node.spread);
+        ? listToContent(child, ctx, true)
+        : blockToContent(child, ctx, !list.spread && !node.spread);
     const previousNode = previous;
     previous = child;
     if (rendered == null) {

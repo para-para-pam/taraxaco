@@ -12,6 +12,7 @@ import { getPaperDimensionsMm, normalizePageMargins } from "@/lib/document/paper
 import type { RenderContext } from "./pdf-render-context";
 import { PDF_FONT, mmToPt, pxToPt } from "./pdf-units";
 import { blocksToContent } from "./pdf-block-content";
+import { preparePdfAssets } from "./pdf-assets";
 
 export interface PdfDefinitionInput {
   markdown: string;
@@ -46,7 +47,11 @@ export async function markdownToPdfDefinition(
     headingDestinations,
     footnoteReferences,
   };
-  const content = await blocksToContent(tree.children, ctx, false);
+  ctx.embeddedImages = await preparePdfAssets(
+    [...tree.children, ...[...footnotes.values()].flatMap((note) => note.definition.children)],
+    ctx,
+  );
+  const content = blocksToContent(tree.children, ctx, false);
   const paragraphSize = pxToPt(input.styles.paragraphSize);
   const heading3Size = pxToPt(input.styles.heading3Size);
   const headingMargin = (level: HeadingLevel) =>
@@ -132,12 +137,10 @@ export async function markdownToPdfDefinition(
       : undefined,
   };
   if (footnotes.size === 0) return definition;
-  const notes = await Promise.all(
-    [...footnotes.values()].map(async (note) => ({
-      number: note.number,
-      content: await blocksToContent(note.definition.children, ctx, false),
-    })),
-  );
+  const notes = [...footnotes.values()].map((note) => ({
+    number: note.number,
+    content: blocksToContent(note.definition.children, ctx, false),
+  }));
   const { composeFootnotes } = await import("./pdf-footnotes");
   return composeFootnotes(definition, notes, {
     width: mmToPt(widthMm),

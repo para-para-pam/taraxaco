@@ -2,6 +2,8 @@ import { useState } from "react";
 import { CopyIcon, HeartIcon } from "lucide-react";
 import { appConfig } from "@/config/app-config";
 import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
+import { cn } from "@/lib/utils";
 import {
   Dialog,
   DialogContent,
@@ -56,15 +58,12 @@ export function BitcoinSupport() {
             <CopyIcon data-icon="inline-start" />
             Copy address
           </Button>
-          <Button
-            variant="outline"
-            nativeButton={false}
-            role="link"
-            render={<a href={`bitcoin:${address}`} />}
-            className="min-h-11"
+          <a
+            href={`bitcoin:${address}`}
+            className={cn(buttonVariants({ variant: "outline" }), "min-h-11")}
           >
             Open Bitcoin wallet
-          </Button>
+          </a>
         </div>
         <p role="status" className="text-sm text-muted-foreground" aria-live="polite">
           {message}

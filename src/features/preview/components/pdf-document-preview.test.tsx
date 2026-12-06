@@ -164,7 +164,9 @@ describe("PdfDocumentPreview", () => {
       const props = createPreviewProps({
         scrollElement,
       });
-      const { container, rerender } = render(<PdfDocumentPreview {...props} displayScale={1} />);
+      const { container, rerender, unmount } = render(
+        <PdfDocumentPreview {...props} displayScale={1} />,
+      );
       await waitFor(() =>
         expect(container.querySelector('canvas[data-active="true"]')).not.toBeNull(),
       );
@@ -194,6 +196,12 @@ describe("PdfDocumentPreview", () => {
       });
       expect(mocks.generatePdfBlob).toHaveBeenCalledTimes(1);
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+      const owner = container.querySelector(".pdf-page-slot")!;
+      const removeListener = vi.spyOn(owner, "removeEventListener");
+      unmount();
+      expect(removeListener).toHaveBeenCalledWith("contextlost", expect.any(Function), true);
+      expect(removeListener).toHaveBeenCalledWith("contextrestored", expect.any(Function), true);
     },
   );
 

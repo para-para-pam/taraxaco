@@ -1,5 +1,5 @@
 import { appConfig } from "@/config/app-config";
-import { useEffect, useState } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 import { getPaperDimensionsPx } from "@/lib/document/paper";
 import type { PageOrientation, PaperSize } from "@/types/document";
 
@@ -39,23 +39,19 @@ export function usePreviewZoom(
   scrollContainer: HTMLElement | null,
 ) {
   const [zoomMode, setZoomMode] = useState<PreviewZoomMode>(appConfig.preview.initialZoomMode);
-  const [containerWidth, setContainerWidth] = useState(0);
   const { widthPx: paperWidthPx } = getPaperDimensionsPx(paperSize, orientation);
 
-  useEffect(() => {
-    if (!scrollContainer) {
-      return;
-    }
-
-    const update = () => {
-      setContainerWidth(scrollContainer.clientWidth);
-    };
-
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(scrollContainer);
-    return () => observer.disconnect();
-  }, [scrollContainer]);
+  const subscribe = useCallback(
+    (onResize: () => void) => {
+      if (!scrollContainer) return () => {};
+      const observer = new ResizeObserver(onResize);
+      observer.observe(scrollContainer);
+      return () => observer.disconnect();
+    },
+    [scrollContainer],
+  );
+  const getWidth = useCallback(() => scrollContainer?.clientWidth ?? 0, [scrollContainer]);
+  const containerWidth = useSyncExternalStore(subscribe, getWidth);
 
   const scale = computePreviewScale(zoomMode, containerWidth, paperWidthPx);
 

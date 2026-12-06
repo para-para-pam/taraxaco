@@ -2,10 +2,13 @@ import { useMemo } from "react";
 import CodeMirror from "@uiw/react-codemirror";
 import { markdown } from "@codemirror/lang-markdown";
 import { defaultHighlightStyle, HighlightStyle, syntaxHighlighting } from "@codemirror/language";
-import { EditorView } from "@codemirror/view";
 import { cn } from "@/lib/utils";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import "./editor-styles.css";
+
+// EditorPane imports this module lazily. Resolve the engine before exposing the
+// component so its first render has all extensions, without a second UI effect.
+const { EditorView } = await import("@codemirror/view");
 
 interface MarkdownSourceEditorProps {
   id: string;

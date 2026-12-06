@@ -42,6 +42,18 @@ describe("useThrottledValue", () => {
     expect(result.current).toBe("b");
   });
 
+  it("clears a pending update when unmounted", () => {
+    const { rerender, unmount } = renderHook(({ value }) => useThrottledValue(value, 400), {
+      initialProps: { value: "a" },
+    });
+    rerender({ value: "b" });
+    expect(vi.getTimerCount()).toBe(1);
+
+    unmount();
+
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it("holds a change until the interval elapses", () => {
     const { result, rerender } = renderHook(({ value }) => useThrottledValue(value, 400), {
       initialProps: { value: "hello" },
@@ -72,6 +84,55 @@ describe("useThrottledValue", () => {
     rerender({ value: "c" });
     act(() => {
       vi.advanceTimersByTime(199);
+    });
+    expect(result.current).toBe("a");
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(result.current).toBe("c");
+  });
+
+  it("preserves a pending deadline when the interval changes", () => {
+    const { result, rerender } = renderHook(
+      ({ value, interval }) => useThrottledValue(value, interval),
+      { initialProps: { value: "a", interval: 400 } },
+    );
+    rerender({ value: "b", interval: 400 });
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    rerender({ value: "c", interval: 1000 });
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    expect(result.current).toBe("c");
+
+    rerender({ value: "d", interval: 1000 });
+    act(() => {
+      vi.advanceTimersByTime(999);
+    });
+    expect(result.current).toBe("c");
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(result.current).toBe("d");
+  });
+
+  it("keeps the cadence after an edit returns to the published value", () => {
+    const { result, rerender } = renderHook(({ value }) => useThrottledValue(value, 400), {
+      initialProps: { value: "a" },
+    });
+    rerender({ value: "b" });
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    rerender({ value: "a" });
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    rerender({ value: "c" });
+    act(() => {
+      vi.advanceTimersByTime(399);
     });
     expect(result.current).toBe("a");
     act(() => {

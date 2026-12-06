@@ -27,6 +27,13 @@ plus the parsed tree and metadata for the accessible preview. PDF definitions an
 their callbacks stay inside the worker. PDF.js uses its own separate worker;
 persistence does not share either processing queue.
 
+Before converting the Markdown tree, `pdf-assets.ts` prepares the task-marker font
+and validates each unique embedded image once. Image decoding is capped at four
+concurrent operations across the document, including referenced footnotes; unused
+footnote definitions are skipped. Block, list, table, and inline conversion then
+run synchronously in source order inside the application worker. Remote images
+continue to use the local placeholder without network requests.
+
 Additional libraries for pagination and PDF export must be evaluated before introduction.
 
 ## Current limitations

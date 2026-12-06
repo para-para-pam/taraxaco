@@ -5,6 +5,10 @@ import type {
   DesktopSettingsSection,
 } from "@/features/preview/components/desktop-settings-panel";
 
+function loadDesktopSettingsPanel() {
+  return import("@/features/preview/components/desktop-settings-panel");
+}
+
 export function useDesktopSettings(isWide: boolean) {
   const [Panel, setPanel] = useState<typeof DesktopSettingsPanel | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -25,7 +29,7 @@ export function useDesktopSettings(isWide: boolean) {
     setSettingsSection((current) => (current ? null : "page"));
     if (!Panel && !settingsSection) {
       setLoadError(false);
-      void import("@/features/preview/components/desktop-settings-panel").then(
+      void loadDesktopSettingsPanel().then(
         (module) => {
           setFocusSettingsOnOpen(
             shouldFocusLoadedPanel(loadingPanel.current, trigger, fromKeyboard),

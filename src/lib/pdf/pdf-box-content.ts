@@ -36,24 +36,20 @@ export function codeToContent(node: Code, ctx: RenderContext): Content {
   };
 }
 
-export async function tableToContent(node: Table, ctx: RenderContext): Promise<Content> {
+export function tableToContent(node: Table, ctx: RenderContext): Content {
   const columnCount = node.children[0]?.children.length ?? 1;
-  const body = await Promise.all(
-    node.children.map(async (row, rowIndex) => {
-      const cells = row.children.slice(0, columnCount);
-      return Promise.all(
-        Array.from({ length: columnCount }, async (_, cellIndex) => {
-          const cell = cells[cellIndex];
-          return cell
-            ? {
-                ...(await tableCellToContent(cell, rowIndex === 0, ctx)),
-                alignment: node.align?.[cellIndex] ?? "left",
-              }
-            : ({ text: "", alignment: node.align?.[cellIndex] ?? "left" } satisfies Content);
-        }),
-      );
-    }),
-  );
+  const body = node.children.map((row, rowIndex) => {
+    const cells = row.children.slice(0, columnCount);
+    return Array.from({ length: columnCount }, (_, cellIndex) => {
+      const cell = cells[cellIndex];
+      return cell
+        ? {
+            ...tableCellToContent(cell, rowIndex === 0, ctx),
+            alignment: node.align?.[cellIndex] ?? "left",
+          }
+        : ({ text: "", alignment: node.align?.[cellIndex] ?? "left" } satisfies Content);
+    });
+  });
 
   return {
     table: {
@@ -66,12 +62,8 @@ export async function tableToContent(node: Table, ctx: RenderContext): Promise<C
   };
 }
 
-async function tableCellToContent(
-  cell: TableCell,
-  header: boolean,
-  ctx: RenderContext,
-): Promise<ContentText> {
-  const text = await phrasingToContent(cell.children, header ? { bold: true } : {}, ctx);
+function tableCellToContent(cell: TableCell, header: boolean, ctx: RenderContext): ContentText {
+  const text = phrasingToContent(cell.children, header ? { bold: true } : {}, ctx);
   return { text };
 }
 

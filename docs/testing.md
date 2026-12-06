@@ -10,7 +10,10 @@ Colocate tests with their modules; application workflow tests spanning features 
 in `src/app/`. `src/testing/architecture.test.ts` verifies production import boundaries,
 including aliases, relative paths, re-exports, and literal dynamic imports.
 
-Run `pnpm check` for type checks, lint, all Vitest tests, and the production build.
+Run `pnpm check` for type checks, lint, React Doctor, all Vitest tests, and the production build.
+Run `pnpm check:react` to check React Doctor diagnostics independently. It scans the full
+project and fails on warnings or errors. The CLI is pinned in development dependencies;
+telemetry and the remote score request are disabled, while diagnostic checks remain enabled.
 Run `pnpm fmt:check` for formatting. Playwright is not currently installed or configured;
 use the browser checks below for manual end-to-end verification.
 
