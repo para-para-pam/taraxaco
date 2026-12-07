@@ -42,7 +42,9 @@ describe("usePreviewZoom", () => {
       width = 600;
       observers[0]!.notify();
     });
-    act(() => vi.advanceTimersToNextFrame());
+    act(() => {
+      vi.advanceTimersToNextFrame();
+    });
     expect(result.current.scale).toBeCloseTo(568 / result.current.paperWidthPx);
 
     act(() => {
@@ -79,7 +81,9 @@ describe("usePreviewZoom", () => {
     // Zoom must not write new layout during ResizeObserver delivery.
     expect(result.current.scale).toBeCloseTo(468 / result.current.paperWidthPx);
     expect(vi.getTimerCount()).toBe(1);
-    act(() => vi.advanceTimersToNextFrame());
+    act(() => {
+      vi.advanceTimersToNextFrame();
+    });
     expect(result.current.scale).toBeCloseTo(618 / result.current.paperWidthPx);
     expect(vi.getTimerCount()).toBe(0);
   });

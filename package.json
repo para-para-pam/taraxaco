@@ -13,7 +13,8 @@
     "fmt:check": "oxfmt --check",
     "test": "vitest",
     "test:run": "vitest run",
-    "check": "pnpm typecheck && pnpm lint && pnpm check:react && pnpm test:run && pnpm build",
+    "check": "pnpm typecheck && pnpm lint && pnpm check:fallow && pnpm check:react && pnpm test:run && pnpm build",
+    "check:fallow": "fallow --summary",
     "check:react": "CI=true react-doctor --no-telemetry --blocking warning"
   },
   "dependencies": {
@@ -57,6 +58,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "babel-plugin-react-compiler": "^1.0.0",
+    "fallow": "3.54.0",
     "jsdom": "^31.0.1",
     "oxfmt": "^0.81.0",
     "oxlint": "^1.96.0",

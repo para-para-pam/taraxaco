@@ -25,7 +25,7 @@ viewport replacement, detachment, or unmount. JSDOM cannot reproduce native resi
 delivery loops; also check settings toggles, pane resizing, and responsive layout
 changes in a browser, including Vite's forwarded window-error log.
 
-Run `pnpm check` for type checks, lint, React Doctor, all Vitest tests, and the production build.
+Run `pnpm check` for type checks, lint, Fallow, React Doctor, all Vitest tests, and the production build.
 Run `pnpm check:react` to check React Doctor diagnostics independently. It scans the full
 project and fails on warnings or errors. The script sets `CI=true` for React Doctor
 so interactive terminals print the report and exit instead of waiting at its
@@ -34,7 +34,26 @@ telemetry and the remote score request are disabled, while diagnostic checks rem
 Run `pnpm fmt:check` for formatting. Playwright is not currently installed or configured;
 use the browser checks below for manual end-to-end verification.
 
-Run `pnpm dlx fallow` for unused code, duplication, and complexity checks.
+Run `pnpm check:fallow` for the Fallow gate alone, or `pnpm exec fallow` for
+the detailed report. Fallow is pinned in development dependencies so local and CI
+checks use the same analyzer version. Its policy lives in `.fallowrc.json`:
+
+- Fail on unused files, exports, types, or runtime dependencies; unresolved
+  imports, unlisted dependencies, import cycles, and boundary violations. Parser
+  failures also fail the check rather than silently skipping source.
+- Fail when a function exceeds cyclomatic complexity 20 or cognitive complexity 15.
+- Fail when duplication exceeds 1%. A clone must span at least 10 lines and
+  100 tokens to count. Fallow's default test/mock exclusions remain enabled.
+- Report unused development/optional dependencies and CRAP risk scores of 30 or
+  higher as warnings. CRAP uses estimated coverage unless coverage data is supplied.
+- Keep function-length suggestions above 60 lines, historical coupling, health
+  scores, and refactoring targets advisory. A target count alone never fails the check.
+
+Other rule severities retain Fallow's defaults. Do not add `--fail-on-issues` or
+`--ci` to this command: those switches would turn advisory findings below the
+configured gates into failures. Use explicit rule severities and thresholds to
+change this policy; no baseline hides the remaining refactoring recommendations.
+
 The `.fallowrc.json` configuration includes `build/`, which contains maintained
 build-tooling source rather than generated output; Fallow excludes that directory
 by default. Keep it included so build-only dependencies and type consumers are

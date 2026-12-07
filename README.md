@@ -130,7 +130,9 @@ environment variables, previews, and custom domains.
 pnpm check
 ```
 
-Runs type checking, linting, React Doctor, tests, and the production build.
+Runs type checking, linting, Fallow, React Doctor, tests, and the production build.
+Use `pnpm check:fallow` for Fallow alone; see [Testing](docs/testing.md) for its
+failure limits and advisory findings.
 Use `pnpm check:react` for React Doctor alone; warnings and errors fail the check.
 It runs non-interactively so a clean scan exits without waiting for input.
 

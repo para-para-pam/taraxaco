@@ -1,3 +1,33 @@
 {
-  "ignorePatterns": ["!build/**"]
+  "minimumVersion": "3.54.0",
+  "ignorePatterns": ["!build/**"],
+  "failOnParseError": true,
+  "rules": {
+    "unused-files": "error",
+    "unused-exports": "error",
+    "unused-types": "error",
+    "unused-dependencies": "error",
+    "unused-dev-dependencies": "warn",
+    "unused-optional-dependencies": "warn",
+    "unresolved-imports": "error",
+    "unlisted-dependencies": "error",
+    "circular-dependencies": "error",
+    "re-export-cycle": "error",
+    "package-cycle": "error",
+    "boundary-violation": "error",
+    "complexity-cyclomatic": "error",
+    "complexity-cognitive": "error",
+    "complexity-crap": "warn"
+  },
+  "health": {
+    "maxCyclomatic": 20,
+    "maxCognitive": 15,
+    "maxCrap": 30,
+    "maxUnitSize": 60
+  },
+  "duplicates": {
+    "threshold": 1,
+    "minLines": 10,
+    "minTokens": 100
+  }
 }
