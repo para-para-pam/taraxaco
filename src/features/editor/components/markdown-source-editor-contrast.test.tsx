@@ -1,5 +1,6 @@
 import { render, waitFor } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
+import { EditorView } from "@codemirror/view";
 import { MarkdownSourceEditor } from "./markdown-source-editor";
 
 afterEach(() => {
@@ -31,5 +32,11 @@ it.each([
       expect(getComputedStyle(marker!).color).toBe(expected);
       expect(getComputedStyle(destination!).color).toBe(expected);
     });
+    // Exercise text measurement even when this test finishes before the next frame.
+    const editorElement = container.querySelector<HTMLElement>(".cm-editor");
+    if (!editorElement) throw new Error("CodeMirror editor was not mounted.");
+    const view = EditorView.findFromDOM(editorElement);
+    if (!view) throw new Error("CodeMirror view was not mounted.");
+    expect(() => view.coordsAtPos(1)).not.toThrow();
   },
 );

@@ -6,6 +6,16 @@ let restoreMeasurements: (() => void) | undefined;
 
 beforeEach(() => {
   if (typeof HTMLElement === "undefined") return;
+  // JSDOM has no text layout. Match its empty element geometry for Range APIs
+  // used by CodeMirror's cursor and selection measurements.
+  if (typeof Range !== "undefined") {
+    if (typeof Range.prototype.getClientRects !== "function") {
+      Range.prototype.getClientRects = () => Object.assign([], { item: () => null });
+    }
+    if (typeof Range.prototype.getBoundingClientRect !== "function") {
+      Range.prototype.getBoundingClientRect = () => new DOMRect();
+    }
+  }
   if (typeof ResizeObserver === "undefined") {
     vi.stubGlobal(
       "ResizeObserver",

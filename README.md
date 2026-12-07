@@ -132,6 +132,7 @@ pnpm check
 
 Runs type checking, linting, React Doctor, tests, and the production build.
 Use `pnpm check:react` for React Doctor alone; warnings and errors fail the check.
+It runs non-interactively so a clean scan exits without waiting for input.
 
 ## Project Principles
 

@@ -14,7 +14,7 @@
     "test": "vitest",
     "test:run": "vitest run",
     "check": "pnpm typecheck && pnpm lint && pnpm check:react && pnpm test:run && pnpm build",
-    "check:react": "react-doctor --no-telemetry --blocking warning"
+    "check:react": "CI=true react-doctor --no-telemetry --blocking warning"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

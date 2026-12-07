@@ -10,9 +10,17 @@ Colocate tests with their modules; application workflow tests spanning features 
 in `src/app/`. `src/testing/architecture.test.ts` verifies production import boundaries,
 including aliases, relative paths, re-exports, and literal dynamic imports.
 
+The JSDOM setup supplies missing Range geometry methods with empty client rects
+and a zero bounding rect so CodeMirror can measure text without throwing. These
+fallbacks do not simulate browser layout. The real-editor contrast tests explicitly
+exercise text-coordinate measurement rather than relying on an animation frame
+to run before cleanup; actual cursor placement still requires a browser check.
+
 Run `pnpm check` for type checks, lint, React Doctor, all Vitest tests, and the production build.
 Run `pnpm check:react` to check React Doctor diagnostics independently. It scans the full
-project and fails on warnings or errors. The CLI is pinned in development dependencies;
+project and fails on warnings or errors. The script sets `CI=true` for React Doctor
+so interactive terminals print the report and exit instead of waiting at its
+post-scan menu. The CLI is pinned in development dependencies;
 telemetry and the remote score request are disabled, while diagnostic checks remain enabled.
 Run `pnpm fmt:check` for formatting. Playwright is not currently installed or configured;
 use the browser checks below for manual end-to-end verification.
