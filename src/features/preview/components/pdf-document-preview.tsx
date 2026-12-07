@@ -131,7 +131,7 @@ function previewDimensions(
     return {
       pageWidthPx: preview.pageWidthPx,
       pageHeightPx: preview.pageHeightPx,
-      pageCount: preview.pdf.numPages,
+      pageCount: preview.pdf.pageCount,
     };
   const { widthPx, heightPx } = getPaperDimensionsPx(paperSize, orientation);
   return { pageWidthPx: widthPx, pageHeightPx: heightPx, pageCount: 0 };

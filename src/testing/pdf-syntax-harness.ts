@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import pdfMake from "pdfmake/build/pdfmake";
-import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { openPdfInspection } from "./pdf-inspection";
 import { appConfig } from "@/config/app-config";
 import { markdownToPdfDefinition } from "@/lib/pdf/markdown-to-pdf-definition";
 import type { PdfDefinitionInput } from "@/lib/pdf/markdown-to-pdf-definition";
@@ -94,36 +94,16 @@ export async function openSyntaxPdf(
 }
 
 export async function openPdfBlob(blob: Blob) {
-  const task = getDocument({
-    data: new Uint8Array(await blob.arrayBuffer()),
-    useSystemFonts: false,
-    fontExtraProperties: true,
-  });
+  const pdf = await openPdfInspection(new Uint8Array(await blob.arrayBuffer()));
   try {
-    const pdf = await task.promise;
     const pages = await mapInBatches(
-      Array.from({ length: pdf.numPages }, (_, index) => index + 1),
+      Array.from({ length: pdf.pageCount }, (_, index) => index + 1),
       2,
-      async (pageNumber) => {
-        const page = await pdf.getPage(pageNumber);
-        // Font inspection needs the display objects, which text extraction
-        // alone does not populate in PDF.js 6.
-        await page.getOperatorList();
-        const content = await page.getTextContent();
-        return {
-          page,
-          text: normalizeText(
-            content.items.flatMap((item) => ("str" in item ? [item.str] : [])).join(" "),
-          ),
-          items: content.items.flatMap((item) => ("str" in item ? [item] : [])),
-          annotations: await page.getAnnotations(),
-        };
-      },
+      (pageNumber) => pdf.readPage(pageNumber),
     );
-    return { pdf, pages, destroy: () => task.destroy() };
+    return { pdf, pages, destroy: () => pdf.destroy() };
   } catch (error) {
-    // A teardown failure must not replace the original loading or inspection error.
-    await task.destroy().catch(() => undefined);
+    await pdf.destroy().catch(() => undefined);
     throw error;
   }
 }

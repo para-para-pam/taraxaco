@@ -74,7 +74,7 @@ describe("Markdown syntax / generated PDF", () => {
           annotations.some((annotation) => annotation.url === url),
           url,
         ).toBe(true);
-      const destinations = await result.pdf.getDestinations();
+      const destinations = result.pdf.destinations;
       expect(destinations.has("heading-meadow")).toBe(true);
       expect(annotations.some((annotation) => annotation.dest === "heading-meadow")).toBe(true);
     } finally {
@@ -129,16 +129,16 @@ describe("Markdown syntax / generated PDF", () => {
       expect(a).toBeDefined();
       expect(b).toBeDefined();
       expect(c).toBeDefined();
-      const pageWidth = page.page.getViewport({ scale: 1 }).width;
+      const pageWidth = page.width;
       const contentWidth =
         pageWidth - ((syntaxSettings.margins.left + syntaxSettings.margins.right) * 72) / 25.4;
       const columnWidth = contentWidth / 3;
       expect(
-        b!.transform[4] - a!.transform[4],
+        b!.x - a!.x,
         "centered B must move beyond the next column's left edge",
       ).toBeGreaterThan(columnWidth + 30);
       expect(
-        c!.transform[4] - a!.transform[4],
+        c!.x - a!.x,
         "right-aligned C must reach the third column's right edge",
       ).toBeGreaterThan(columnWidth * 2 + 60);
     } finally {

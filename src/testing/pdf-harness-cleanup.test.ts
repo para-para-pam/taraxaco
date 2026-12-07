@@ -3,55 +3,51 @@ import { createDeferred } from "./deferred";
 import { renderPdfPages } from "./pdf-definition-harness";
 import { openPdfBlob } from "./pdf-syntax-harness";
 
-const pdfJs = vi.hoisted(() => ({ getDocument: vi.fn() }));
-vi.mock("pdfjs-dist/legacy/build/pdf.mjs", () => pdfJs);
+const inspection = vi.hoisted(() => ({ openPdfInspection: vi.fn() }));
+vi.mock("./pdf-inspection", () => inspection);
 afterEach(() => vi.resetAllMocks());
 
 describe.each([
   { name: "definition harness", open: () => renderPdfPages("# Cleanup") },
   { name: "syntax harness", open: () => openPdfBlob(new Blob()) },
 ])("$name cleanup", ({ open }) => {
-  it.each(["loading", "inspection"])(
-    "preserves the original %s error if destruction also fails",
-    async (phase) => {
-      const error = new Error("Original PDF failure");
-      const events: string[] = [];
-      pdfJs.getDocument.mockReturnValue({
-        promise:
-          phase === "loading"
-            ? Promise.reject(error)
-            : Promise.resolve({
-                numPages: 1,
-                getPage: async () => {
-                  throw error;
-                },
-              }),
-        destroy: async () => {
-          events.push("destroyed");
-          throw new Error("Teardown failed");
-        },
-      });
-      await expect(open()).rejects.toBe(error);
-      expect(events).toEqual(["destroyed"]);
-    },
-  );
+  it("preserves a PDF opening error", async () => {
+    const error = new Error("Original PDF failure");
+    inspection.openPdfInspection.mockRejectedValue(error);
+    await expect(open()).rejects.toBe(error);
+  });
+
+  it("preserves the original inspection error if destruction also fails", async () => {
+    const error = new Error("Original PDF failure");
+    const events: string[] = [];
+    inspection.openPdfInspection.mockResolvedValue({
+      pageCount: 1,
+      readPage: async () => {
+        throw error;
+      },
+      destroy: async () => {
+        events.push("destroyed");
+        throw new Error("Teardown failed");
+      },
+    });
+    await expect(open()).rejects.toBe(error);
+    expect(events).toEqual(["destroyed"]);
+  });
 
   it("destroys the PDF only after the failed batch settles, without starting later pages", async () => {
     const gate = createDeferred<void>();
     const error = new Error("First page failed");
     const events: string[] = [];
     const started: number[] = [];
-    pdfJs.getDocument.mockReturnValue({
-      promise: Promise.resolve({
-        numPages: 3,
-        getPage: async (pageNumber: number) => {
-          started.push(pageNumber);
-          if (pageNumber === 1) throw error;
-          await gate.promise;
-          events.push("page settled");
-          throw new Error("Other page failed");
-        },
-      }),
+    inspection.openPdfInspection.mockResolvedValue({
+      pageCount: 3,
+      readPage: async (pageNumber: number) => {
+        started.push(pageNumber);
+        if (pageNumber === 1) throw error;
+        await gate.promise;
+        events.push("page settled");
+        throw new Error("Other page failed");
+      },
       destroy: async () => {
         events.push("destroyed");
       },
@@ -60,7 +56,6 @@ describe.each([
       events.push("rejected");
       return reason;
     });
-
     try {
       await vi.waitFor(() => expect(started).toEqual([1, 2]));
       expect(events).toEqual([]);

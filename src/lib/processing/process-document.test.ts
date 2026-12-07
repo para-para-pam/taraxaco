@@ -21,8 +21,8 @@ it("reuses parsed Markdown across settings changes while regenerating the PDF", 
   const pdf = await openPdfBlob(second.blob);
   try {
     expect(pdf.pages[0].text).toContain("Note");
-    const page = await pdf.pdf.getPage(1);
-    const viewport = page.getViewport({ scale: 1 });
+    const page = await pdf.pdf.readPage(1);
+    const viewport = page;
     expect(viewport.width).toBeGreaterThan(viewport.height);
   } finally {
     await pdf.destroy();

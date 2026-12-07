@@ -17,15 +17,19 @@ PDF export is a first-class product feature. The on-screen preview and the downl
 ## Implementation guidelines
 
 - Build one pdfmake document and use that same PDF blob for the on-screen preview and the download.
-- Render that blob locally with PDF.js; preserve the browser-only processing constraints in [privacy-security.md](privacy-security.md).
+- Render that blob locally with `@embedpdf/engine` (PDFium WASM); preserve the browser-only processing constraints in [privacy-security.md](privacy-security.md).
 - Test the generated PDF, since that file is also the preview.
 - Validate output in supported browsers.
 
 Markdown parsing and the complete pdfmake pipeline run in one lazily created
 application worker. It returns the same PDF Blob used by the preview and download,
 plus the parsed tree and metadata for the accessible preview. PDF definitions and
-their callbacks stay inside the worker. PDF.js uses its own separate worker;
-persistence does not share either processing queue.
+their callbacks stay inside the worker. EmbedPDF uses a separate local worker
+for parsing and rasterizing that blob; persistence does not share either processing
+queue. Vite emits both the worker script and the matching WASM binary. Their
+explicit asset URLs prevent worker-relative WASM lookups from reaching an HTML
+fallback. The app supplies bytes directly to the local engine and uses raw RGBA
+rasters, with no cloud engine, CDN, or remote font requests.
 
 Before converting the Markdown tree, `pdf-assets.ts` prepares the task-marker font
 and validates each unique embedded image once. Image decoding is capped at four

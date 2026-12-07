@@ -228,8 +228,7 @@ describe("Markdown syntax / PDF definition", () => {
         const page = result.pages.find((page) => page.items.some((item) => item.str === "bold"));
         const bold = page?.items.find((item) => item.str === "bold");
         expect(bold).toBeDefined();
-        const font = record(page!.page.commonObjs.get(bold!.fontName));
-        expect(font?.name).toMatch(/bold/i);
+        expect(bold!.fontName).toMatch(/bold/i);
       }
     } finally {
       await result.destroy();

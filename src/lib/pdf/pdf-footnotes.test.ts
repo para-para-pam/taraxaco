@@ -14,20 +14,18 @@ describe("Markdown syntax / generated PDF footnotes", () => {
       const note = page.items.find((item) => item.str.includes("NoteSentinel"));
       const body = page.items.find((item) => item.str.includes("BodySentinel"))!;
       expect(note, "note text must appear on the reference page").toBeDefined();
-      const height = page.page.getViewport({ scale: 1 }).height;
-      expect(note!.transform[5], "note must sit in the bottom quarter of the page").toBeLessThan(
+      const height = page.height;
+      expect(note!.y, "note must sit in the bottom quarter of the page").toBeLessThan(
         height * 0.25,
       );
-      expect(note!.transform[5]).toBeGreaterThanOrEqual(
-        (syntaxSettings.margins.bottom * 72) / 25.4,
-      );
-      expect(note!.transform[5] + note!.height).toBeLessThan(body.transform[5] - body.height);
+      expect(note!.y).toBeGreaterThanOrEqual((syntaxSettings.margins.bottom * 72) / 25.4);
+      expect(note!.y + note!.height).toBeLessThan(body.y - body.height);
       const internalLinks = page.annotations.filter((annotation) => annotation.dest);
       expect(page.text).not.toMatch(/\bBack\b/);
       expect(internalLinks, "one forward reference annotation").toHaveLength(1);
       for (const link of internalLinks) {
         const destination =
-          typeof link.dest === "string" ? await result.pdf.getDestination(link.dest) : link.dest;
+          typeof link.dest === "string" ? result.pdf.destinations.get(link.dest) : link.dest;
         expect(destination).toBeTruthy();
       }
     } finally {
@@ -56,11 +54,11 @@ describe("Markdown syntax / generated PDF footnotes", () => {
         /BodyLine|BoundaryReference/.test(item.str),
       );
       const notes = referencePage!.items.filter((item) => item.str.includes("NoteLine"));
-      expect(Math.max(...notes.map((item) => item.transform[5] + item.height))).toBeLessThan(
-        Math.min(...body.map((item) => item.transform[5] - item.height)),
+      expect(Math.max(...notes.map((item) => item.y + item.height))).toBeLessThan(
+        Math.min(...body.map((item) => item.y - item.height)),
       );
       expect(
-        Math.min(...notes.map((item) => item.transform[5])),
+        Math.min(...notes.map((item) => item.y)),
         "reserved footnote area must end near the bottom margin",
       ).toBeLessThan((syntaxSettings.margins.bottom * 72) / 25.4 + 24);
       expect(
@@ -93,7 +91,7 @@ describe("Markdown syntax / generated PDF footnotes", () => {
         const links = result.pages[index]!.annotations.filter((annotation) => annotation.dest);
         expect(links).toHaveLength(1);
       }
-      const destinations = await result.pdf.getDestinations();
+      const destinations = result.pdf.destinations;
       expect(destinations.size).toBeGreaterThanOrEqual(3);
     } finally {
       await result.destroy();
@@ -124,13 +122,10 @@ describe("Markdown syntax / generated PDF footnotes", () => {
         previous = index;
       }
       for (const page of notePages) {
-        const height = page.page.getViewport({ scale: 1 }).height;
+        const height = page.height;
         for (const item of page.items.filter((item) => item.str.includes("LongNote"))) {
-          expect(item.transform[5]).toBeGreaterThanOrEqual(
-            (syntaxSettings.margins.bottom * 72) / 25.4,
-          );
-          // PDF.js font boxes include ascent beyond the baseline layout box.
-          expect(item.transform[5] + item.height).toBeLessThanOrEqual(
+          expect(item.y).toBeGreaterThanOrEqual((syntaxSettings.margins.bottom * 72) / 25.4);
+          expect(item.y + item.height).toBeLessThanOrEqual(
             height - (syntaxSettings.margins.top * 72) / 25.4 + 2,
           );
         }

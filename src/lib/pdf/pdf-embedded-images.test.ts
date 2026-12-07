@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { mockLocalPdfFonts } from "@/testing/local-pdf-fonts";
 import { openSyntaxPdf, records, syntaxSettings } from "@/testing/pdf-syntax-harness";
 import { IMAGE_PLACEHOLDER_DATA_URL } from "@/lib/document/image-placeholder";
@@ -29,10 +28,7 @@ describe("embedded Markdown images", () => {
   it("embeds the actual PNG in the generated preview/export PDF", async () => {
     const result = await openSyntaxPdf(`![quite](${png})\n\nText[^n].\n\n[^n]: A note.`);
     try {
-      const operators = await result.pages[0]!.page.getOperatorList();
-      const index = operators.fnArray.indexOf(OPS.paintImageXObject);
-      expect(index).toBeGreaterThanOrEqual(0);
-      expect(operators.argsArray[index]!.slice(1)).toEqual([2, 1]);
+      expect(result.pages[0]!.images).toContainEqual({ width: 2, height: 1 });
     } finally {
       await result.destroy();
     }

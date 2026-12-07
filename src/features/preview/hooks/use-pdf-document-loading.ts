@@ -1,21 +1,18 @@
 import { useEffect, useRef } from "react";
 import {
-  getDocument,
-  GlobalWorkerOptions,
-  type PDFDocumentLoadingTask,
-  type PDFDocumentProxy,
-} from "pdfjs-dist";
-import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+  openPreviewPdf,
+  warmPreviewPdf,
+  type PreviewPdfTask,
+  type PreviewPdfDocument,
+} from "@/lib/pdf/pdf-preview-engine";
 import { processDocument } from "@/lib/processing/document-processing-client";
 import type { ParsedDocument } from "@/lib/markdown/parsed-document";
 import { getPaperDimensionsPx } from "@/lib/document/paper";
 import { PAGE_GAP_PX } from "./use-visible-pdf-pages";
 
-GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
-
 export interface RenderedPdfDocument {
-  pdf: PDFDocumentProxy;
-  loadingTask: PDFDocumentLoadingTask;
+  pdf: PreviewPdfDocument;
+  loadingTask: PreviewPdfTask;
   markdown: string;
   document: ParsedDocument;
   renderKey: object;
@@ -50,7 +47,7 @@ export function usePdfDocumentLoading(
     onUpdatingChange,
     onContentHeightChange,
   } = request;
-  const displayedLoadingTaskRef = useRef<PDFDocumentLoadingTask | null>(null);
+  const displayedLoadingTaskRef = useRef<PreviewPdfTask | null>(null);
   const hasPreviewRef = useRef(false);
   useEffect(() => {
     const nextTask = preview?.loadingTask ?? null;
@@ -58,14 +55,14 @@ export function usePdfDocumentLoading(
     displayedLoadingTaskRef.current = nextTask;
     hasPreviewRef.current = preview !== null;
     if (previousTask && previousTask !== nextTask) {
-      void previousTask.destroy();
+      void previousTask.destroy().catch(() => undefined);
     }
   }, [preview]);
 
   useEffect(() => {
     let cancelled = false;
     const controller = new AbortController();
-    let loadingTask: PDFDocumentLoadingTask | null = null;
+    let loadingTask: PreviewPdfTask | null = null;
 
     if (!markdown.trim()) {
       onContentHeightChange(0);
@@ -112,7 +109,7 @@ export function usePdfDocumentLoading(
       cancelled = true;
       controller.abort();
       if (loadingTask && displayedLoadingTaskRef.current !== loadingTask) {
-        void loadingTask.destroy();
+        void loadingTask.destroy().catch(() => undefined);
       }
     };
   }, [
@@ -135,7 +132,7 @@ export function usePdfDocumentLoading(
     () => () => {
       const loadingTask = displayedLoadingTaskRef.current;
       displayedLoadingTaskRef.current = null;
-      void loadingTask?.destroy();
+      void loadingTask?.destroy().catch(() => undefined);
     },
     [],
   );
@@ -163,11 +160,17 @@ async function loadPdf(
   }: {
     signal: AbortSignal;
     isCancelled: () => boolean;
-    onLoadingTask: (task: PDFDocumentLoadingTask) => void;
+    onLoadingTask: (task: PreviewPdfTask) => void;
     onLoaded: (preview: RenderedPdfDocument) => void;
     onError: (text: string) => void;
   },
 ) {
+  let loadingTask: PreviewPdfTask | undefined;
+  const releaseWarmup = warmPreviewPdf();
+  const stopWarmup = () => {
+    void releaseWarmup().catch(() => undefined);
+  };
+  signal.addEventListener("abort", stopWarmup, { once: true });
   try {
     const { blob, document } = await processDocument(
       {
@@ -189,13 +192,13 @@ async function loadPdf(
       return;
     }
 
-    const nextLoadingTask = getDocument({
-      data,
-      disableWorkerRendering: true,
-    });
+    const nextLoadingTask = openPreviewPdf(data);
+    loadingTask = nextLoadingTask;
+    stopWarmup();
     onLoadingTask(nextLoadingTask);
     const nextPdf = await nextLoadingTask.promise;
     if (isCancelled()) {
+      await nextLoadingTask.destroy();
       return;
     }
 
@@ -211,9 +214,10 @@ async function loadPdf(
     });
     onPdfBlob(blob, renderKey);
     onContentHeightChange(
-      nextPdf.numPages * nextPageSize.heightPx + Math.max(0, nextPdf.numPages - 1) * PAGE_GAP_PX,
+      nextPdf.pageCount * nextPageSize.heightPx + Math.max(0, nextPdf.pageCount - 1) * PAGE_GAP_PX,
     );
   } catch (error) {
+    await loadingTask?.destroy().catch(() => undefined);
     if (isCancelled()) {
       return;
     }
@@ -221,5 +225,8 @@ async function loadPdf(
     onPdfBlob(null, renderKey);
     onUpdatingChange(false);
     onError(text);
+  } finally {
+    signal.removeEventListener("abort", stopWarmup);
+    stopWarmup();
   }
 }

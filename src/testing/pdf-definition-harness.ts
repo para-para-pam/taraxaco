@@ -1,7 +1,7 @@
 import { appConfig } from "@/config/app-config";
 import pdfMake from "pdfmake/build/pdfmake";
 import vfs from "pdfmake/build/vfs_fonts";
-import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { openPdfInspection } from "./pdf-inspection";
 import type { TDocumentDefinitions } from "pdfmake/interfaces";
 import { markdownToPdfDefinition } from "@/lib/pdf/markdown-to-pdf-definition";
 import { mapInBatches } from "./map-in-batches";
@@ -63,22 +63,16 @@ export async function renderPdfPages(markdown: string) {
     defaultStyle: { ...definition.defaultStyle, font: "Roboto" },
   }) as TDocumentDefinitions;
   const blob = await pdfMake.createPdf(pdfDefinition).getBlob();
-  const task = getDocument({ data: new Uint8Array(await blob.arrayBuffer()) });
+  const pdf = await openPdfInspection(new Uint8Array(await blob.arrayBuffer()));
   try {
-    const pdf = await task.promise;
     const pages = await mapInBatches(
-      Array.from({ length: pdf.numPages }, (_, index) => index + 1),
+      Array.from({ length: pdf.pageCount }, (_, index) => index + 1),
       2,
-      async (pageNumber) => {
-        const page = await pdf.getPage(pageNumber);
-        const content = await page.getTextContent();
-        return content.items.flatMap((item) => ("str" in item ? [item.str] : []));
-      },
+      async (pageNumber) => [(await pdf.readPage(pageNumber)).text],
     );
-    return { pages, pdf, destroy: () => task.destroy() };
+    return { pages, pdf, destroy: () => pdf.destroy() };
   } catch (error) {
-    // A teardown failure must not replace the original loading or inspection error.
-    await task.destroy().catch(() => undefined);
+    await pdf.destroy().catch(() => undefined);
     throw error;
   }
 }

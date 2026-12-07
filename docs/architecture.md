@@ -127,7 +127,7 @@ Follow the `vercel-react-best-practices` and `vercel-composition-patterns` skill
 - Handle large documents without freezing the editor.
 - Measure before introducing complex optimizations.
 
-The PDF preview is imported only when there is nonempty Markdown. Its PDF.js
+The PDF preview is imported only when there is nonempty Markdown. Its EmbedPDF/PDFium
 renderer and accessible Markdown preview stay outside the initial workspace
 bundle. Clearing the document releases the preview and resets export readiness.
 Loading and chunk-failure messages keep the workspace usable while the preview
@@ -136,7 +136,7 @@ loads or if it cannot load.
 The PDF download helper stays lightweight: saving uses the PDF blob already
 shown in the preview, while the application worker owns generation and loads its
 font loader on demand. Keep CodeMirror, pdfmake, and footnote layout behind their existing lazy
-boundaries. All chunks, fonts, and the PDF.js worker are served with the app;
+boundaries. All chunks, fonts, the PDFium WASM binary, and its worker are served with the app;
 document processing stays in the browser. Keep bundle-size warnings enabled so
 future growth remains visible, including in deferred library chunks.
 
@@ -157,10 +157,19 @@ preserving cached fonts. Stale results never replace the current preview or down
 Worker startup, transport, and runtime failures reject outstanding requests; the
 next request creates a fresh worker. Generation errors leave the worker reusable.
 
-PDF.js retains its own worker so it can prepare existing preview pages while a
-replacement PDF is generated. Page painting, React rendering, and CodeMirror remain
-on the main thread. IndexedDB autosave and preference storage stay independent of
-document generation. Worker count does not grow with documents or edits.
+`lib/pdf/pdf-preview-engine` owns one shared EmbedPDF local engine while preview
+PDFs are open or generation holds a warm-up lease. For nonempty Markdown,
+the loading hook starts renderer warm-up before awaiting PDF generation, so both
+workers initialize in parallel. The warm-up lease transfers to the opened PDF;
+cancellation, generation failure, and unmount release it even if generation has
+not settled. Empty workspaces do not warm the renderer. Its dedicated worker loads the explicitly bundled PDFium WASM
+binary, parses the generated PDF bytes and rasterizes only nearby pages. The main
+thread copies the returned RGBA pixels into double-buffered canvases. No cloud
+engine, remote font fallback, or image-encoder service is used. Cancelling a render
+aborts its worker job and prevents late pixels from painting. Replacing a document
+keeps the previous one until the new PDF is available; closing the last document
+releases the engine and worker. IndexedDB autosave and preference storage stay
+independent of document generation. Worker count does not grow with edits.
 
 Vite emits ES module workers to preserve dynamic imports for pdfmake and footnote
 layout. Its resolver prefers the `worker` export condition before the usual client

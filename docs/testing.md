@@ -46,14 +46,18 @@ only message transport and bundled-font reads to Node's worker threads, then
 inspects the real PDF and cloned heading metadata. This catches worker-incompatible
 dependency exports that JSDOM component tests cannot detect. Client tests cover
 bounded scheduling, cancellation, generation failures, transport failures, and
-worker recreation. The PDF.js worker remains separate.
+worker recreation. The EmbedPDF/PDFium renderer worker remains separate. The build test also verifies
+that the deferred preview references its emitted worker and a valid WASM asset.
 
-PDF test helpers inspect pages in batches of two, including text, operators,
-fonts, and annotations. The build regression test writes emitted files in batches
+PDF test helpers inspect the actual generated PDFs through EmbedPDF's matching
+WASM runtime, including text positions, fonts, image dimensions, named destinations,
+and link annotations. The test-only `pdf-inspection` adapter closes native page and
+text handles after every read and frees document memory on destruction. Page reads
+are scheduled in batches of two. The build regression test writes emitted files in batches
 of sixteen. Both use the test-only ordered `mapInBatches` helper, which waits for
 the active batch to settle before reporting a failure and never starts another
 batch after a failure. This lets callers safely destroy PDF tasks or remove
-temporary build files. Returned page data and PDF.js caches still grow with the
+temporary build files. Returned page data and PDFium document state still grow with the
 document; batching limits in-flight work, not total retained results.
 
 These limits were selected from local performance and memory measurements against
@@ -111,3 +115,40 @@ Main workflow:
 6. Verify the resulting PDF
 
 Edge cases: empty documents, large documents, malformed Markdown, long code blocks, wide tables, missing images, special characters and Unicode, unsupported dropped files.
+
+## First-preview performance check (2026-12-07)
+
+Compared sequential initialization with parallel renderer warm-up using production
+builds of the same EmbedPDF migration. Three interleaved trials per build used six
+fresh loopback origins (ports 5320–5325), empty workspace storage, and cold HTTP
+asset caches in the in-app browser at its default 1280 × 720 viewport. The temporary
+static server served both builds with Brotli quality 4; there was no network or CPU
+throttling. OS caches and browser process/JIT state were not reset between trials.
+
+The fixed one-page Markdown fixture included headings, bold/italic text, an HTTPS
+link, a two-column table, a footnote, and a JavaScript code block. After opening a
+new empty document, the fixture was filled into the editor. Temporary HTML-only
+instrumentation started on the first nonempty editor DOM mutation and stopped two
+animation frames after the first active raster canvas appeared. This measures an
+input-to-first-paint opportunity, including application debounce and preview lazy
+loading, rather than navigation time or a browser paint trace. It emits timings
+locally into an output element; no document data leaves the browser.
+
+- Sequential trials: 721, 776, 816 ms; median 776 ms.
+- Parallel warm-up trials: 648, 683, 675 ms; median 675 ms.
+- Median reduction: 101 ms (13%). This small local sample is not a WAN benchmark
+  or a production performance guarantee.
+- Worker resource timing confirmed renderer startup moved from 248–347 ms after
+  generation worker startup to within 1–5 ms of it.
+- All six previews rendered with Download PDF enabled and no console warnings or
+  errors. A PDF download and clearing the editor were checked on the parallel build.
+- Both builds emitted identical PDFium WASM bytes (SHA-256
+  `dde08fd23e7852d8b83748feffb10c806106eb2f4be883733789a996f12dd01c`).
+
+Production delivery was checked at `https://taraxaco.pages.dev/`: HTML and deployed
+JavaScript responses returned `Content-Encoding: br`; hashed assets returned
+`Cache-Control: public, max-age=31536000, immutable`. That deployment still uses
+PDF.js, so delivery of the new EmbedPDF WASM cannot be verified until a build with
+the migration is deployed. Recheck the emitted WASM URL for `Content-Encoding: br`,
+`Content-Type: application/wasm`, and immutable caching after deployment. No
+production deployment or persistent performance instrumentation was added.

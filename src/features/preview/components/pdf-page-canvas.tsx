@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
+import type { PreviewPdfDocument, PdfRenderTask } from "@/lib/pdf/pdf-preview-engine";
 import { getPreviewPixelRatio } from "@/features/preview/utils/pdf-preview-raster";
 
 export function PdfPageCanvas({
@@ -14,7 +14,7 @@ export function PdfPageCanvas({
   onRendered,
   onRenderError,
 }: {
-  pdf: PDFDocumentProxy;
+  pdf: PreviewPdfDocument;
   pageNumber: number;
   pageWidthPx: number;
   pageHeightPx: number;
@@ -51,8 +51,7 @@ export function PdfPageCanvas({
 
     let cancelled = false;
     let completed = false;
-    let renderTask: RenderTask | null = null;
-    let pageProxy: Awaited<ReturnType<PDFDocumentProxy["getPage"]>> | null = null;
+    let renderTask: PdfRenderTask | null = null;
 
     const isRenderValid = () =>
       !cancelled && contextGeneration === contextGenerationsRef.current[targetIndex];
@@ -62,22 +61,16 @@ export function PdfPageCanvas({
       if (cancelled || lostCanvases.has(renderCanvas)) {
         return;
       }
-      const page = await pdf.getPage(pageNumber);
-      pageProxy = page;
-      if (cancelled) {
-        return;
-      }
-
-      const unscaled = page.getViewport({ scale: 1 });
       const pixelRatio = getPreviewPixelRatio(window.devicePixelRatio || 1, rasterScale);
-      const viewport = page.getViewport({
-        scale: (pageWidthPx / unscaled.width) * pixelRatio,
-      });
-      renderCanvas.width = Math.floor(viewport.width);
-      renderCanvas.height = Math.floor(viewport.height);
+      renderCanvas.width = Math.max(1, Math.floor(pageWidthPx * pixelRatio));
+      renderCanvas.height = Math.max(1, Math.floor(pageHeightPx * pixelRatio));
       renderCanvas.style.width = `${pageWidthPx}px`;
       renderCanvas.style.height = `${pageHeightPx}px`;
-      renderTask = page.render({ canvas: renderCanvas, viewport });
+      renderTask = pdf.renderPage({
+        canvas: renderCanvas,
+        pageNumber,
+        width: Math.max(1, Math.floor(pageWidthPx * pixelRatio)),
+      });
       await renderTask.promise;
       if (isRenderValid()) {
         completed = true;
@@ -92,15 +85,11 @@ export function PdfPageCanvas({
       }
     }
 
-    void renderPage()
-      .catch(() => {
-        if (isRenderValid()) {
-          onRenderError(renderKey, pageNumber);
-        }
-      })
-      .finally(() => {
-        pageProxy?.cleanup();
-      });
+    void renderPage().catch(() => {
+      if (isRenderValid()) {
+        onRenderError(renderKey, pageNumber);
+      }
+    });
 
     return () => {
       cancelled = true;

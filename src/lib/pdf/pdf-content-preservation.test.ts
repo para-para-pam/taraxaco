@@ -19,8 +19,8 @@ describe("Generated PDF content preservation", () => {
   it("generates a PDF when explicit heading suffixes collide with duplicate headings", async () => {
     const { pdf, destroy } = await renderPdfPages("# Foo\n\n# Foo\n\n# Foo-1\n\n[jump](#foo-1-1)");
     try {
-      expect((await pdf.getDestinations()).has("heading-foo-1-1")).toBe(true);
-      const annotations = await (await pdf.getPage(1)).getAnnotations();
+      expect(pdf.destinations.has("heading-foo-1-1")).toBe(true);
+      const annotations = await pdf.readPage(1).then((page) => page.annotations);
       expect(annotations.some((annotation) => annotation.dest === "heading-foo-1-1")).toBe(true);
     } finally {
       await destroy();
@@ -55,10 +55,10 @@ describe("Generated PDF content preservation", () => {
     );
     try {
       const annotations = await mapInBatches(
-        Array.from({ length: pdf.numPages }, (_, index) => index + 1),
+        Array.from({ length: pdf.pageCount }, (_, index) => index + 1),
         2,
         async (pageNumber) =>
-          (await (await pdf.getPage(pageNumber)).getAnnotations()).filter(
+          (await pdf.readPage(pageNumber)).annotations.filter(
             (annotation) => annotation.subtype === "Link",
           ),
       );

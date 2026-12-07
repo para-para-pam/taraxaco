@@ -8,7 +8,7 @@ import { pathToFileURL } from "node:url";
 import { Worker } from "node:worker_threads";
 import { once } from "node:events";
 import { appConstants } from "../src/config/app-constants.ts";
-import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { openPdfInspection } from "../src/testing/pdf-inspection.ts";
 import { mapInBatches } from "../src/testing/map-in-batches.ts";
 
 async function buildClient() {
@@ -63,7 +63,7 @@ it("keeps startup and deferred editor chunks within their size budgets and docum
   for (const name of initialFiles) {
     for (const id of Object.keys(byName.get(name)!.modules)) {
       expect(id, "Document engines must remain lazy").not.toMatch(
-        /node_modules[\\/](?:@codemirror[\\/]|@uiw[\\/]react-codemirror[\\/]|pdfmake[\\/]|pdfjs-dist[\\/])/,
+        /node_modules[\\/](?:@codemirror[\\/]|@uiw[\\/]react-codemirror[\\/]|pdfmake[\\/]|@embedpdf[\\/])/,
       );
     }
   }
@@ -72,6 +72,22 @@ it("keeps startup and deferred editor chunks within their size budgets and docum
     0,
   );
   expect(initialBytes).toBeLessThan(600_000);
+});
+
+it("ships the local PDFium worker and a valid WASM binary referenced by the preview", () => {
+  const worker = files.find((file) => /embedpdf-worker-.*\.js$/.test(file.fileName));
+  const wasm = files.find((file) => /embedpdf-.*\.wasm$/.test(file.fileName));
+  expect(worker, "The preview worker must be served by this build").toBeDefined();
+  expect(wasm, "PDFium WASM must be served by this build").toBeDefined();
+  if (!wasm || wasm.type !== "asset") throw new Error("Missing local WASM asset");
+  const bytes = typeof wasm.source === "string" ? Buffer.from(wasm.source) : wasm.source;
+  expect([...bytes.slice(0, 4)]).toEqual([0, 97, 115, 109]);
+  const preview = files.find(
+    (file) => file.type === "chunk" && file.fileName.includes("pdf-document-preview-"),
+  );
+  if (!preview || preview.type !== "chunk") throw new Error("Missing deferred preview");
+  expect(preview.code).toContain(path.basename(worker!.fileName));
+  expect(preview.code).toContain(path.basename(wasm.fileName));
 });
 
 it("runs the shipped processing worker without a DOM and returns the PDF and accessible document", async () => {
@@ -124,19 +140,13 @@ it("runs the shipped processing worker without a DOM and returns the PDF and acc
     expect(message.result.blob.type).toBe("application/pdf");
     const heading = message.result.document.tree.children[0];
     expect(message.result.document.structure.headingIds.get(heading)).toBe("heading-worker-pdf");
-    const task = getDocument({ data: new Uint8Array(await message.result.blob.arrayBuffer()) });
+    const pdf = await openPdfInspection(new Uint8Array(await message.result.blob.arrayBuffer()));
     try {
-      const pdf = await task.promise;
-      const page = await pdf.getPage(1);
-      const content = await page.getTextContent();
-      const text = content.items
-        .flatMap((item) => ("str" in item ? [item.str] : []))
-        .join(" ")
-        .replace(/\s+/g, " ");
-      expect(text).toContain("Worker & PDF");
-      expect(text).toContain("Local footnote with code");
+      const page = await pdf.readPage(1);
+      expect(page.text).toContain("Worker & PDF");
+      expect(page.text).toContain("Local footnote with code");
     } finally {
-      await task.destroy();
+      await pdf.destroy();
     }
   } finally {
     await worker?.terminate();
