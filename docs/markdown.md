@@ -35,6 +35,13 @@ Users must be able to open local Markdown into the editor without leaving the br
 
 Keep file-reading / import logic independent of React UI where practical so it stays unit-testable.
 
+All import controls share one active file read and at most one pending import.
+New requests replace the pending file without reading it; the latest pending file
+starts after the active read settles. Superseded reads cannot replace the document
+or report stale errors. Editing or starting a new document also invalidates pending
+imports, which are skipped before reading. An active browser `File.text()` read
+finishes normally; its stale result is discarded.
+
 ## Implementation guidelines
 
 - Prefer established Markdown processing libraries.

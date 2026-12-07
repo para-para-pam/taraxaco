@@ -4,6 +4,7 @@ import vfs from "pdfmake/build/vfs_fonts";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import type { TDocumentDefinitions } from "pdfmake/interfaces";
 import { markdownToPdfDefinition } from "@/lib/pdf/markdown-to-pdf-definition";
+import { mapInBatches } from "./map-in-batches";
 
 export const settings = {
   paperSize: "a4" as const,
@@ -63,13 +64,21 @@ export async function renderPdfPages(markdown: string) {
   }) as TDocumentDefinitions;
   const blob = await pdfMake.createPdf(pdfDefinition).getBlob();
   const task = getDocument({ data: new Uint8Array(await blob.arrayBuffer()) });
-  const pdf = await task.promise;
-  const pages = await Promise.all(
-    Array.from({ length: pdf.numPages }, async (_, index) => {
-      const page = await pdf.getPage(index + 1);
-      const content = await page.getTextContent();
-      return content.items.flatMap((item) => ("str" in item ? [item.str] : []));
-    }),
-  );
-  return { pages, pdf, destroy: () => task.destroy() };
+  try {
+    const pdf = await task.promise;
+    const pages = await mapInBatches(
+      Array.from({ length: pdf.numPages }, (_, index) => index + 1),
+      2,
+      async (pageNumber) => {
+        const page = await pdf.getPage(pageNumber);
+        const content = await page.getTextContent();
+        return content.items.flatMap((item) => ("str" in item ? [item.str] : []));
+      },
+    );
+    return { pages, pdf, destroy: () => task.destroy() };
+  } catch (error) {
+    // A teardown failure must not replace the original loading or inspection error.
+    await task.destroy().catch(() => undefined);
+    throw error;
+  }
 }

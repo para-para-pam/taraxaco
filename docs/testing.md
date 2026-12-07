@@ -37,6 +37,27 @@ dependency exports that JSDOM component tests cannot detect. Client tests cover
 bounded scheduling, cancellation, generation failures, transport failures, and
 worker recreation. The PDF.js worker remains separate.
 
+PDF test helpers inspect pages in batches of two, including text, operators,
+fonts, and annotations. The build regression test writes emitted files in batches
+of sixteen. Both use the test-only ordered `mapInBatches` helper, which waits for
+the active batch to settle before reporting a failure and never starts another
+batch after a failure. This lets callers safely destroy PDF tasks or remove
+temporary build files. Returned page data and PDF.js caches still grow with the
+document; batching limits in-flight work, not total retained results.
+
+These limits were selected from local performance and memory measurements against
+unbounded execution and p-limit at limits 1, 2, 4, 8, 16, and 32. Two-page batches
+stayed within 10% of the fastest measured PDF inspection while substantially
+reducing memory for operator/font inspection; sixteen-file batches were the
+smallest file-write batch within that threshold. These are workload-specific
+defaults, not universal optima. Benchmark scripts and generated fixtures are not
+retained; correctness regressions cover ordering, concurrency, and cleanup.
+
+Import regressions cover the shared single-read queue, replacement of pending
+files, invalidation by edits or a new document, and recovery after failed reads.
+PDF helper regressions verify that an active failed batch settles before task
+destruction and that a teardown failure cannot mask the original PDF error.
+
 Never remove or weaken existing tests simply to accommodate an implementation.
 
 Use the `test-driven-development` skill for behavioral changes when appropriate.

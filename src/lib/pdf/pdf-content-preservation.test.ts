@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderPdfPages, renderPdfText } from "@/testing/pdf-definition-harness";
+import { mapInBatches } from "@/testing/map-in-batches";
 
 function expectLinesInOrder(renderedLines: string[], sourceLines: string[]) {
   const renderedText = renderedLines.join("");
@@ -33,36 +34,43 @@ describe("Generated PDF content preservation", () => {
     );
     const markdown = "```text\n" + sourceLines.join("\n") + "\n```";
     const { pages, destroy } = await renderPdfPages(markdown);
-    const text = pages.flat().join(" ");
+    try {
+      const text = pages.flat().join(" ");
 
-    expect(pages.length).toBeGreaterThan(1);
-    let previousIndex = -1;
-    for (const line of sourceLines) {
-      const index = text.indexOf(line);
-      expect(index, `Expected generated PDF to contain ${line}`).toBeGreaterThan(previousIndex);
-      previousIndex = index;
+      expect(pages.length).toBeGreaterThan(1);
+      let previousIndex = -1;
+      for (const line of sourceLines) {
+        const index = text.indexOf(line);
+        expect(index, `Expected generated PDF to contain ${line}`).toBeGreaterThan(previousIndex);
+        previousIndex = index;
+      }
+    } finally {
+      await destroy();
     }
-    await destroy();
   });
 
   it("writes external and internal reference links into PDF annotations", async () => {
     const { pdf, destroy } = await renderPdfPages(
       "[external][ref] and [section][]\n\n# Section\n\n[ref]: https://example.com/reference\n[section]: #section",
     );
-    const annotations = await Promise.all(
-      Array.from({ length: pdf.numPages }, async (_, index) =>
-        (await (await pdf.getPage(index + 1)).getAnnotations()).filter(
-          (annotation) => annotation.subtype === "Link",
-        ),
-      ),
-    );
-    const links = annotations.flat();
+    try {
+      const annotations = await mapInBatches(
+        Array.from({ length: pdf.numPages }, (_, index) => index + 1),
+        2,
+        async (pageNumber) =>
+          (await (await pdf.getPage(pageNumber)).getAnnotations()).filter(
+            (annotation) => annotation.subtype === "Link",
+          ),
+      );
+      const links = annotations.flat();
 
-    expect(links.some((annotation) => annotation.url === "https://example.com/reference")).toBe(
-      true,
-    );
-    expect(links.some((annotation) => annotation.dest === "heading-section")).toBe(true);
-    await destroy();
+      expect(links.some((annotation) => annotation.url === "https://example.com/reference")).toBe(
+        true,
+      );
+      expect(links.some((annotation) => annotation.dest === "heading-section")).toBe(true);
+    } finally {
+      await destroy();
+    }
   });
 
   it("keeps every line from a code block that spans pages", async () => {

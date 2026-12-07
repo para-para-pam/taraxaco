@@ -9,6 +9,7 @@ import { Worker } from "node:worker_threads";
 import { once } from "node:events";
 import { appConstants } from "../src/config/app-constants.ts";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { mapInBatches } from "../src/testing/map-in-batches.ts";
 
 async function buildClient() {
   vi.stubEnv("NODE_ENV", "production");
@@ -80,13 +81,11 @@ it("runs the shipped processing worker without a DOM and returns the PDF and acc
   let worker: Worker | undefined;
   try {
     await writeFile(path.join(directory, "package.json"), '{"type":"module"}');
-    await Promise.all(
-      files.map(async (file) => {
-        const target = path.join(directory, file.fileName);
-        await mkdir(path.dirname(target), { recursive: true });
-        await writeFile(target, file.type === "chunk" ? file.code : file.source);
-      }),
-    );
+    await mapInBatches(files, 16, async (file) => {
+      const target = path.join(directory, file.fileName);
+      await mkdir(path.dirname(target), { recursive: true });
+      await writeFile(target, file.type === "chunk" ? file.code : file.source);
+    });
     // Run the actual emitted browser worker with no DOM. Only message transport
     // and local font asset transport are adapted to Node's worker environment.
     worker = new Worker(

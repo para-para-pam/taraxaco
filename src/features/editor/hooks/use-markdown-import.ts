@@ -1,6 +1,6 @@
 import { useRef, useState, type ChangeEvent } from "react";
 import { useDocumentStore } from "@/stores/document-store";
-import { readMarkdownFile } from "@/features/editor/utils/read-markdown-file";
+import { readLatestMarkdownImport } from "@/features/editor/utils/markdown-import-reader";
 
 let latestImportRequest = 0;
 
@@ -20,11 +20,11 @@ export function useMarkdownImport(onDocumentOpened?: () => void) {
     setErrorMessage(null);
     const request = nextImportRequest();
     const startingRevision = useDocumentStore.getState().documentRevision;
-    const result = await readMarkdownFile(file);
-    if (
-      request !== latestImportRequest ||
-      startingRevision !== useDocumentStore.getState().documentRevision
-    ) {
+    const isCurrent = () =>
+      request === latestImportRequest &&
+      startingRevision === useDocumentStore.getState().documentRevision;
+    const result = await readLatestMarkdownImport(file, isCurrent);
+    if (!result || !isCurrent()) {
       return;
     }
     if (!result.ok) {

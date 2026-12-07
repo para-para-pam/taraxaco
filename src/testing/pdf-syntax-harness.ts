@@ -4,6 +4,7 @@ import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { appConfig } from "@/config/app-config";
 import { markdownToPdfDefinition } from "@/lib/pdf/markdown-to-pdf-definition";
 import type { PdfDefinitionInput } from "@/lib/pdf/markdown-to-pdf-definition";
+import { mapInBatches } from "./map-in-batches";
 
 export const syntaxSettings = {
   paperSize: "a4",
@@ -100,9 +101,11 @@ export async function openPdfBlob(blob: Blob) {
   });
   try {
     const pdf = await task.promise;
-    const pages = await Promise.all(
-      Array.from({ length: pdf.numPages }, async (_, index) => {
-        const page = await pdf.getPage(index + 1);
+    const pages = await mapInBatches(
+      Array.from({ length: pdf.numPages }, (_, index) => index + 1),
+      2,
+      async (pageNumber) => {
+        const page = await pdf.getPage(pageNumber);
         // Font inspection needs the display objects, which text extraction
         // alone does not populate in PDF.js 6.
         await page.getOperatorList();
@@ -115,11 +118,12 @@ export async function openPdfBlob(blob: Blob) {
           items: content.items.flatMap((item) => ("str" in item ? [item] : [])),
           annotations: await page.getAnnotations(),
         };
-      }),
+      },
     );
     return { pdf, pages, destroy: () => task.destroy() };
   } catch (error) {
-    await task.destroy();
+    // A teardown failure must not replace the original loading or inspection error.
+    await task.destroy().catch(() => undefined);
     throw error;
   }
 }
