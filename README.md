@@ -2,6 +2,8 @@
 
 **Markdown to beautifully crafted PDF documents.**
 
+[Open Taraxaco](https://taraxaco.pages.dev/) — free to use in your browser, no installation required.
+
 Taraxaco is a free, browser-based Markdown editor and PDF converter. Write Markdown, import a `.md` file (file picker or drag and drop), preview your document in real time, customize its appearance, and export professional-looking PDFs — without creating an account or sending your documents to a server.
 
 Built with React and TypeScript, Taraxaco focuses on simplicity, privacy, and high-quality document rendering.
@@ -116,6 +118,8 @@ pnpm test
 
 ### Deployment
 
+The production app is live at [taraxaco.pages.dev](https://taraxaco.pages.dev/).
+
 Connect Cloudflare Pages directly to GitHub for automatic deployments. Follow the
 [deployment guide](docs/deployment.md) for the build command, required public
 environment variables, previews, and custom domains.
@@ -180,7 +184,7 @@ with cross-feature tests in `app/`. Import boundaries are checked by Vitest as p
 - ✅ Local document autosave.
 - ✅ Responsive application layout.
 - ✅ Automated tests.
-- [ ] Public deployment.
+- ✅ [Public deployment](https://taraxaco.pages.dev/).
 - [ ] Syntax-highlighted PDF code blocks.
 - [ ] Page numbering and headers/footers.
 

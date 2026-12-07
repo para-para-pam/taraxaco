@@ -1,5 +1,8 @@
 # Cloudflare Pages deployment
 
+The production app is live at [taraxaco.pages.dev](https://taraxaco.pages.dev/).
+The Pages project is `taraxaco`, with `main` as its production branch.
+
 Use Cloudflare Pages' native GitHub integration. Cloudflare builds each pushed
 commit and publishes `dist/` after the checks pass. No GitHub Actions workflow,
 Cloudflare API token, Wrangler dependency, or application server is needed.
@@ -70,7 +73,8 @@ Changing a build variable requires a new deployment.
 
 1. Select **Save and Deploy**.
 2. Check the build logs for the successful install, checks, and Vite build.
-3. Open the assigned `*.pages.dev` URL.
+3. Open [taraxaco.pages.dev](https://taraxaco.pages.dev/) for production, or the
+   deployment-specific `*.pages.dev` URL for a preview.
 4. Type Markdown, import a local `.md` file using the picker and drag and drop,
    check the preview, and export a PDF. Confirm fonts and page layout look right.
 5. Push another commit to `main` and confirm a new production deployment appears.
