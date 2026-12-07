@@ -1,10 +1,11 @@
 import path from "node:path";
 import QRCode from "qrcode";
 import { readFileSync } from "node:fs";
+import { availableParallelism } from "node:os";
 import { parseEnv } from "node:util";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import babel from "@rolldown/plugin-babel";
-import { defineConfig } from "vitest/config";
+import { defineConfig, type TestProjectConfiguration } from "vitest/config";
 import { defaultClientConditions } from "vite";
 import tailwindcss from "@tailwindcss/vite";
 import { loadPublicEnvironment, parsePublicEnvironment } from "./build/environment.ts";
@@ -15,6 +16,31 @@ import type { AppBuildConfig } from "./src/config/build-config.ts";
 const { version } = JSON.parse(
   readFileSync(new URL("./package.json", import.meta.url), "utf8"),
 ) as { version: string };
+
+const testExclude = ["**/node_modules/**", "**/dist/**"];
+const buildTestFile = "build/client-bundle.test.ts";
+const testProjects: TestProjectConfiguration[] = [
+  {
+    extends: true,
+    test: {
+      name: "unit",
+      pool: "vmThreads",
+      // Recycle long-lived VM workers without sharing test-file state.
+      vmMemoryLimit: "512MB",
+      exclude: [...testExclude, buildTestFile],
+    },
+  },
+  {
+    extends: true,
+    test: {
+      name: "build",
+      // Rolldown's native plugin bindings reject options from a VM realm.
+      pool: "forks",
+      environment: "node",
+      include: [buildTestFile],
+    },
+  },
+];
 
 // https://vite.dev/config/
 export default defineConfig(async ({ mode }) => {
@@ -69,8 +95,12 @@ export default defineConfig(async ({ mode }) => {
     test: {
       environment: "jsdom",
       globals: false,
+      isolate: true,
+      // Local full-suite benchmarks favor four workers for consistent throughput.
+      maxWorkers: Math.min(availableParallelism(), 4),
       setupFiles: ["./src/testing/setup.ts"],
-      exclude: ["**/node_modules/**", "**/dist/**"],
+      exclude: testExclude,
+      projects: testProjects,
     },
   };
 });

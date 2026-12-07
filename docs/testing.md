@@ -5,6 +5,25 @@ Use the existing testing stack:
 - Vitest for unit tests
 - React Testing Library for component tests
 
+Test files run in parallel through two projects in `vite.config.ts`:
+
+- `unit` uses `vmThreads` for unit and component tests. Worker and JSDOM setup
+  can be reused while test files keep isolated module, global, and DOM state.
+  Vitest recycles VM workers after a 512 MB JavaScript-heap threshold; this is
+  not a hard cap on total process memory or PDFium WASM allocations.
+- `build` runs `build/client-bundle.test.ts` in an isolated `forks` worker with
+  the Node environment. Vite/Rolldown's native plugin bindings reject options
+  created inside a VM realm, so this test needs a normal Node process.
+
+Keep `isolate: true`; VM pools inherently isolate files, while the fork project
+uses this setting explicitly. Tests within a file remain sequential because
+many share mocks, fake timers, storage, or PDF runtime state. Both projects run
+through `pnpm test:run` and `pnpm check`. The default concurrency is four workers,
+limited to the number of available CPUs on smaller machines, shared across both
+projects. Override it for comparisons with `pnpm test:run --maxWorkers=5`.
+Avoid forcing `--pool=vmThreads` across the whole
+suite, since that also overrides the build project's required fork pool.
+
 Test setup, shared Markdown fixtures, and the PDF harness live in `src/testing/`.
 Colocate tests with their modules; application workflow tests spanning features live
 in `src/app/`. `src/testing/architecture.test.ts` verifies production import boundaries,
@@ -113,6 +132,53 @@ their assertions.
 Never remove or weaken existing tests simply to accommodate an implementation.
 
 Use the `test-driven-development` skill for behavioral changes when appropriate.
+
+## Test pool benchmark (2026-12-07)
+
+Compared the previous all-forks configuration with the mixed VM/fork projects
+on Node 26.13.1, eight available logical CPUs, and 16 GiB RAM. Three full-suite
+runs per configuration used `--maxWorkers=4`, in forks/mixed/mixed/forks/forks/mixed
+order, without overlapping runs. Vitest reported 67 files and 481 passing tests
+in every run. OS caches were not cleared between runs.
+
+- Forks: 19.72, 20.69, 19.39 seconds; median 19.72 seconds.
+- Mixed: 7.49, 7.18, 7.62 seconds; median 7.49 seconds, a 62% reduction.
+
+A temporary two-file probe used the same process and thread with one VM worker.
+Both files started with fresh module state, DOM, localStorage, a custom global,
+and an unmocked `Date.now`, despite the preceding file mutating all five.
+The probe files were removed after verification. These local timings are not a
+CI performance guarantee; rerun the comparison when changing pools or upgrading
+Vitest, JSDOM, Node, or the native PDF/build dependencies.
+
+## Worker limit benchmark (2026-12-07)
+
+Using the mixed VM/fork projects on the same Node 26.13.1 machine with eight
+available logical CPUs and 16 GiB RAM, compared `--maxWorkers=1` through `8`.
+Three interleaved sweeps ran every setting, followed by four additional runs
+each for the two fastest candidates, four and five workers. Runs were sequential,
+OS caches were not cleared, and isolation and the VM memory threshold stayed
+unchanged. All 32 full-suite runs passed all 67 files and 481 tests.
+
+Vitest-reported duration, median (minimum–maximum), in seconds:
+
+- 1 worker: 21.53 (21.41–23.62), three runs.
+- 2 workers: 11.94 (11.68–12.00), three runs.
+- 3 workers: 8.84 (8.77–9.67), three runs.
+- 4 workers: 7.98 (7.82–8.74), seven runs.
+- 5 workers: 7.85 (7.65–9.26), seven runs.
+- 6 workers: 8.35 (7.23–10.06), three runs.
+- 7 workers: 8.28 (7.97–9.17), three runs.
+- 8 workers: 10.27 (8.62–10.48), three runs.
+
+Selected four workers: its median was within 1.7% of the fastest setting, five,
+with a smaller range and median absolute deviation (0.03 versus 0.20 seconds).
+This favors consistent throughput and lower concurrency when timings are close.
+Its median was about 4% faster than the previous automatic seven-worker default
+on this machine. `vite.config.ts` caps the default at four or the available CPU
+count, whichever is smaller; CLI overrides remain available. These local samples
+do not establish the optimum for CI hardware. Repeat the sweep when the test
+workload, hardware, runtime, or test dependencies change substantially.
 
 ## Unit tests
 
