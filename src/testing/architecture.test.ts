@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
-import { transformSync, type PluginObj } from "@babel/core";
+import { transformSync, type PluginObject } from "@babel/core";
 import { describe, expect, it } from "vitest";
 
 const sourceRoot = path.resolve(import.meta.dirname, "..");
@@ -12,7 +12,7 @@ function importsIn(source: string): string[] {
     babelrc: false,
     parserOpts: { plugins: ["typescript", "jsx"] },
     plugins: [
-      {
+      (): PluginObject => ({
         visitor: {
           ImportDeclaration({ node }) {
             imports.push(node.source.value);
@@ -23,13 +23,13 @@ function importsIn(source: string): string[] {
           ExportAllDeclaration({ node }) {
             imports.push(node.source.value);
           },
-          CallExpression({ node }) {
-            if (node.callee.type === "Import" && node.arguments[0]?.type === "StringLiteral") {
-              imports.push(node.arguments[0].value);
+          ImportExpression({ node }) {
+            if (node.source.type === "StringLiteral") {
+              imports.push(node.source.value);
             }
           },
         },
-      } satisfies PluginObj,
+      }),
     ],
   });
   return imports;

@@ -63,8 +63,10 @@ export async function measure(definition: TDocumentDefinitions): Promise<LayoutP
   for (const page of pages) {
     for (const entry of page.items) {
       if (entry.type === "image") {
-        const source = measuredDefinition.images[entry.item.image];
-        if (typeof source !== "string") throw new Error("Measured PDF image is unavailable.");
+        // pdfmake 0.3.16 retains inline data URLs instead of assigning dictionary keys.
+        const source = measuredDefinition.images[entry.item.image] ?? entry.item.image;
+        if (typeof source !== "string" || !source.startsWith("data:image/"))
+          throw new Error("Measured PDF image is unavailable.");
         entry.item.image = source;
       }
     }
