@@ -14,7 +14,10 @@ The JSDOM setup supplies missing Range geometry methods with empty client rects
 and a zero bounding rect so CodeMirror can measure text without throwing. These
 fallbacks do not simulate browser layout. The real-editor contrast tests explicitly
 exercise text-coordinate measurement rather than relying on an animation frame
-to run before cleanup; actual cursor placement still requires a browser check.
+to run before cleanup. Those editor tests monitor logged errors through rendering,
+measurement, and cleanup, then restore the console. An injected measurement failure
+verifies that CodeMirror's internally caught exceptions still fail the error check.
+Actual cursor placement still requires a browser check.
 
 Run `pnpm check` for type checks, lint, React Doctor, all Vitest tests, and the production build.
 Run `pnpm check:react` to check React Doctor diagnostics independently. It scans the full
