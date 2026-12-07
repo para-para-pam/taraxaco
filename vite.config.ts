@@ -18,20 +18,8 @@ const { version } = JSON.parse(
 
 // https://vite.dev/config/
 export default defineConfig(async ({ mode }) => {
-  // Deployment variables must not replace the committed application test fixtures.
-  const env =
-    mode === "test"
-      ? parsePublicEnvironment(
-          parseEnv(readFileSync(new URL("./.env.test", import.meta.url), "utf8")),
-        )
-      : loadPublicEnvironment(mode, import.meta.dirname);
-  const buildConfig: AppBuildConfig = {
-    version,
-    env,
-    bitcoinQrCode: env.bitcoinAddress
-      ? await QRCode.toDataURL(`bitcoin:${env.bitcoinAddress}`, { width: 256, margin: 4 })
-      : "",
-  };
+  const buildConfig = await loadAppBuildConfig(mode);
+  const { env } = buildConfig;
   return {
     envPrefix: [],
     worker: { format: "es" as const },
@@ -86,3 +74,20 @@ export default defineConfig(async ({ mode }) => {
     },
   };
 });
+
+async function loadAppBuildConfig(mode: string): Promise<AppBuildConfig> {
+  // Deployment variables must not replace the committed application test fixtures.
+  const env =
+    mode === "test"
+      ? parsePublicEnvironment(
+          parseEnv(readFileSync(new URL("./.env.test", import.meta.url), "utf8")),
+        )
+      : loadPublicEnvironment(mode, import.meta.dirname);
+  return {
+    version,
+    env,
+    bitcoinQrCode: env.bitcoinAddress
+      ? await QRCode.toDataURL(`bitcoin:${env.bitcoinAddress}`, { width: 256, margin: 4 })
+      : "",
+  };
+}

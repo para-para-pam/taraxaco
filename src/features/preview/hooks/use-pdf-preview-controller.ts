@@ -45,24 +45,29 @@ function hasPreviewRequestChanged(previous: PreviewRequest | null, next: Preview
   );
 }
 
-export function usePdfPreviewController({
-  markdown,
-  paperSize,
-  orientation,
-  startH2OnNewPage = false,
-  margins,
-  styles,
-  renderKey,
-  emptyMessage,
-  onPdfBlob,
-  onUpdatingChange,
-  onContentHeightChange,
-}: PdfPreviewInput) {
+export function usePdfPreviewController(input: PdfPreviewInput) {
+  const request = { ...input, startH2OnNewPage: input.startH2OnNewPage ?? false };
+  const { viewState, handleLoadError, handleLoaded, handleReady } = usePreviewViewState(request);
+  const { preview } = viewState;
+  const { visiblePageIndexesRef, isCurrentRender, handlePageRendered, handlePageRenderError } =
+    usePdfRenderProgress(request, handleReady, handleLoadError);
+  usePdfDocumentLoading(request, preview, handleLoaded, handleLoadError);
+  return {
+    ...viewState,
+    accessibleDocument: viewState.displayedDocument ?? preview?.document ?? null,
+    visiblePageIndexesRef,
+    isCurrentRender,
+    handlePageRendered,
+    handlePageRenderError,
+  };
+}
+
+function usePreviewViewState(request: PreviewRequest) {
   const [viewState, setViewState] = useReducer(
     (state: PreviewViewState, patch: Partial<PreviewViewState>) => ({ ...state, ...patch }),
     {
       status: "idle",
-      message: emptyMessage,
+      message: request.emptyMessage,
       isError: false,
       displayedDocument: null,
       preview: null,
@@ -73,29 +78,8 @@ export function usePdfPreviewController({
 
   // Reset request-dependent UI before committing children. Keep the previous
   // PDF visible while its replacement is generated, but clear it for empty input.
-  const request: PreviewRequest = {
-    renderKey,
-    markdown,
-    paperSize,
-    orientation,
-    startH2OnNewPage,
-    margins,
-    styles,
-    emptyMessage,
-  };
   if (hasPreviewRequestChanged(requestedInput, request)) {
-    setViewState({ requestedInput: request });
-    setViewState({ isError: false });
-    if (markdown.trim()) {
-      setViewState({ status: "loading", message: preview ? null : "Rendering preview…" });
-    } else {
-      setViewState({
-        preview: null,
-        displayedDocument: null,
-        status: "idle",
-        message: emptyMessage,
-      });
-    }
+    setViewState(resetPreviewRequest(request, preview));
   }
   const handleLoadError = useCallback((text: string) => {
     setViewState({ isError: true, status: "error", message: text });
@@ -115,38 +99,29 @@ export function usePdfPreviewController({
     },
     [preview],
   );
-  const { visiblePageIndexesRef, isCurrentRender, handlePageRendered, handlePageRenderError } =
-    usePdfRenderProgress(
-      { ...request, onPdfBlob, onUpdatingChange, onContentHeightChange },
-      handleReady,
-      handleLoadError,
-    );
-  usePdfDocumentLoading(
-    {
-      markdown,
-      paperSize,
-      orientation,
-      startH2OnNewPage,
-      margins,
-      styles,
-      renderKey,
-      emptyMessage,
-      onPdfBlob,
-      onUpdatingChange,
-      onContentHeightChange,
-    },
-    preview,
-    handleLoaded,
-    handleLoadError,
-  );
 
+  return { viewState, handleLoadError, handleLoaded, handleReady };
+}
+
+function resetPreviewRequest(
+  request: PreviewRequest,
+  preview: RenderedPdfDocument | null,
+): Partial<PreviewViewState> {
+  if (request.markdown.trim()) {
+    return {
+      requestedInput: request,
+      isError: false,
+      status: "loading",
+      message: preview ? null : "Rendering preview…",
+    };
+  }
   return {
-    ...viewState,
-    accessibleDocument: viewState.displayedDocument ?? preview?.document ?? null,
-    visiblePageIndexesRef,
-    isCurrentRender,
-    handlePageRendered,
-    handlePageRenderError,
+    requestedInput: request,
+    isError: false,
+    preview: null,
+    displayedDocument: null,
+    status: "idle",
+    message: request.emptyMessage,
   };
 }
 

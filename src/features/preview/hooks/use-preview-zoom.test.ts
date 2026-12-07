@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { computePreviewScale, usePreviewZoom } from "./use-preview-zoom";
 
 describe("computePreviewScale", () => {
@@ -20,20 +20,14 @@ describe("computePreviewScale", () => {
 });
 
 describe("usePreviewZoom", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  beforeEach(() => vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] }));
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
 
   it("tracks the current container, disconnects old observers, and resets when detached", () => {
-    const observers: ResizeObserverStub[] = [];
-    class ResizeObserverStub {
-      observe = vi.fn();
-      disconnect = vi.fn();
-      readonly notify: () => void;
-      constructor(notify: () => void) {
-        this.notify = notify;
-        observers.push(this);
-      }
-    }
-    vi.stubGlobal("ResizeObserver", ResizeObserverStub);
+    const observers = mockResizeObservers();
     const container = document.createElement("div");
     let width = 500;
     Object.defineProperty(container, "clientWidth", { get: () => width });
@@ -48,15 +42,71 @@ describe("usePreviewZoom", () => {
       width = 600;
       observers[0]!.notify();
     });
+    act(() => vi.advanceTimersToNextFrame());
     expect(result.current.scale).toBeCloseTo(568 / result.current.paperWidthPx);
+
+    act(() => {
+      width = 600;
+      observers[0]!.notify();
+    });
 
     rerender({ element: replacement });
     expect(result.current.scale).toBeCloseTo(668 / result.current.paperWidthPx);
     expect(observers[0]!.disconnect).toHaveBeenCalledOnce();
+    expect(vi.getTimerCount()).toBe(0);
+
+    act(() => observers[1]!.notify());
 
     rerender({ element: null });
     expect(result.current.scale).toBeCloseTo(1 / result.current.paperWidthPx);
     expect(observers[1]!.disconnect).toHaveBeenCalledOnce();
+    expect(vi.getTimerCount()).toBe(0);
     unmount();
   });
+
+  it("coalesces resize notifications and publishes the latest width after delivery", () => {
+    const observers = mockResizeObservers();
+    const container = document.createElement("div");
+    let width = 500;
+    Object.defineProperty(container, "clientWidth", { get: () => width });
+    const { result } = renderHook(() => usePreviewZoom("a4", "portrait", container));
+    act(() => {
+      width = 600;
+      observers[0]!.notify();
+      width = 650;
+      observers[0]!.notify();
+    });
+    // Zoom must not write new layout during ResizeObserver delivery.
+    expect(result.current.scale).toBeCloseTo(468 / result.current.paperWidthPx);
+    expect(vi.getTimerCount()).toBe(1);
+    act(() => vi.advanceTimersToNextFrame());
+    expect(result.current.scale).toBeCloseTo(618 / result.current.paperWidthPx);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("cancels a pending resize when unmounted", () => {
+    const observers = mockResizeObservers();
+    const container = document.createElement("div");
+    const { unmount } = renderHook(() => usePreviewZoom("a4", "portrait", container));
+    act(() => observers[0]!.notify());
+    expect(vi.getTimerCount()).toBe(1);
+    unmount();
+    expect(observers[0]!.disconnect).toHaveBeenCalledOnce();
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });
+
+function mockResizeObservers() {
+  const observers: ResizeObserverStub[] = [];
+  class ResizeObserverStub {
+    observe = vi.fn();
+    disconnect = vi.fn();
+    readonly notify: () => void;
+    constructor(notify: () => void) {
+      this.notify = notify;
+      observers.push(this);
+    }
+  }
+  vi.stubGlobal("ResizeObserver", ResizeObserverStub);
+  return observers;
+}

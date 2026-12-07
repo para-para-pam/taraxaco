@@ -31,11 +31,7 @@ function normalizeHex(value: string): string | null {
 }
 
 export function StyleSettingsFields() {
-  const [sizeDrafts, setSizeDrafts] = useState<
-    Partial<Record<"heading1Size" | "heading2Size" | "heading3Size" | "paragraphSize", string>>
-  >({});
   const styles = useDocumentStore((state) => state.styles);
-  const setStyles = useDocumentStore((state) => state.setStyles);
   const resetStyles = useDocumentStore((state) => state.resetStyles);
   const stylesAreDefault =
     styles.background === appConfig.document.defaults.styles.background &&
@@ -49,149 +45,12 @@ export function StyleSettingsFields() {
   return (
     <>
       <FieldGroup>
-        <Field>
-          <FieldLabel htmlFor="style-background">Background</FieldLabel>
-          <div className="flex items-center gap-2">
-            <input
-              id="style-background-swatch"
-              type="color"
-              value={styles.background}
-              aria-label="Background color"
-              className="size-8 shrink-0 cursor-pointer rounded-lg border border-input bg-transparent p-0.5 outline-none focus-visible:ring-3 focus-visible:ring-ring max-lg:size-11"
-              onChange={(event) => setStyles({ background: event.target.value })}
-            />
-            <Input
-              id="style-background"
-              value={styles.background}
-              onChange={(event) => {
-                const hex = normalizeHex(event.target.value);
-                if (hex) {
-                  setStyles({ background: hex });
-                } else {
-                  setStyles({ background: event.target.value });
-                }
-              }}
-              onBlur={(event) => {
-                const hex = normalizeHex(event.target.value);
-                if (hex) {
-                  setStyles({ background: hex });
-                } else {
-                  setStyles({ background: "#ffffff" });
-                }
-              }}
-            />
-          </div>
-        </Field>
+        <StyleColorField name="background" label="Background" fallback="#ffffff" />
+        <StyleColorField name="foreground" label="Foreground" fallback="#000000" />
 
-        <Field>
-          <FieldLabel htmlFor="style-foreground">Foreground</FieldLabel>
-          <div className="flex items-center gap-2">
-            <input
-              id="style-foreground-swatch"
-              type="color"
-              value={styles.foreground}
-              aria-label="Foreground color"
-              className="size-8 shrink-0 cursor-pointer rounded-lg border border-input bg-transparent p-0.5 outline-none focus-visible:ring-3 focus-visible:ring-ring max-lg:size-11"
-              onChange={(event) => setStyles({ foreground: event.target.value })}
-            />
-            <Input
-              id="style-foreground"
-              value={styles.foreground}
-              onChange={(event) => {
-                const hex = normalizeHex(event.target.value);
-                if (hex) {
-                  setStyles({ foreground: hex });
-                } else {
-                  setStyles({ foreground: event.target.value });
-                }
-              }}
-              onBlur={(event) => {
-                const hex = normalizeHex(event.target.value);
-                if (hex) {
-                  setStyles({ foreground: hex });
-                } else {
-                  setStyles({ foreground: "#000000" });
-                }
-              }}
-            />
-          </div>
-        </Field>
+        <StyleFontField />
 
-        <Field>
-          <FieldLabel id="document-font-label">Font</FieldLabel>
-          <Select
-            value={styles.font}
-            onValueChange={(value) => {
-              if (value === "serif" || value === "sans" || value === "mono") {
-                setStyles({ font: value });
-              }
-            }}
-          >
-            <SelectTrigger
-              id="document-font"
-              aria-labelledby="document-font-label"
-              className="w-full"
-            >
-              <SelectValue>
-                {(value: DocumentFont | null) => {
-                  if (value === "sans") return "Sans";
-                  if (value === "mono") return "Mono";
-                  return "Serif";
-                }}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="serif">Serif</SelectItem>
-                <SelectItem value="sans">Sans</SelectItem>
-                <SelectItem value="mono">Mono</SelectItem>
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        </Field>
-
-        <div className="grid grid-cols-2 gap-3">
-          {(
-            [
-              ["heading1Size", "Heading 1 (px)"],
-              ["heading2Size", "Heading 2 (px)"],
-              ["heading3Size", "Heading 3 (px)"],
-              ["paragraphSize", "Paragraph (px)"],
-            ] as const
-          ).map(([key, label]) => (
-            <Field key={key}>
-              <FieldLabel htmlFor={`style-${key}`}>{label}</FieldLabel>
-              <Input
-                id={`style-${key}`}
-                type="number"
-                min={8}
-                max={96}
-                step={1}
-                value={sizeDrafts[key] ?? String(styles[key])}
-                onChange={(event) => {
-                  const value = event.target.value;
-                  setSizeDrafts((current) => ({ ...current, [key]: value }));
-                  const next = parseSize(value);
-                  if (next !== null) {
-                    setStyles({ [key]: next });
-                  }
-                }}
-                onBlur={(event) => {
-                  const value = event.target.value.trim();
-                  const parsed = value === "" ? null : Number(value);
-                  if (parsed !== null && Number.isFinite(parsed)) {
-                    setStyles({ [key]: Math.min(96, Math.max(8, parsed)) });
-                  }
-                  setSizeDrafts((current) => {
-                    const next = { ...current };
-                    delete next[key];
-                    return next;
-                  });
-                }}
-              />
-            </Field>
-          ))}
-        </div>
+        <StyleSizeFields />
       </FieldGroup>
       <Button
         type="button"
@@ -203,5 +62,140 @@ export function StyleSettingsFields() {
         Reset to defaults
       </Button>
     </>
+  );
+}
+
+function StyleColorField({
+  name,
+  label,
+  fallback,
+}: {
+  name: "background" | "foreground";
+  label: string;
+  fallback: string;
+}) {
+  const styles = useDocumentStore((state) => state.styles);
+  const setStyles = useDocumentStore((state) => state.setStyles);
+  return (
+    <Field>
+      <FieldLabel htmlFor={`style-${name}`}>{label}</FieldLabel>
+      <div className="flex items-center gap-2">
+        <input
+          id={`style-${name}-swatch`}
+          type="color"
+          value={styles[name]}
+          aria-label={`${label} color`}
+          className="size-8 shrink-0 cursor-pointer rounded-lg border border-input bg-transparent p-0.5 outline-none focus-visible:ring-3 focus-visible:ring-ring max-lg:size-11"
+          onChange={(event) => setStyles({ [name]: event.target.value })}
+        />
+        <Input
+          id={`style-${name}`}
+          value={styles[name]}
+          onChange={(event) => {
+            const hex = normalizeHex(event.target.value);
+            if (hex) {
+              setStyles({ [name]: hex });
+            } else {
+              setStyles({ [name]: event.target.value });
+            }
+          }}
+          onBlur={(event) => {
+            const hex = normalizeHex(event.target.value);
+            if (hex) {
+              setStyles({ [name]: hex });
+            } else {
+              setStyles({ [name]: fallback });
+            }
+          }}
+        />
+      </div>
+    </Field>
+  );
+}
+
+function StyleFontField() {
+  const styles = useDocumentStore((state) => state.styles);
+  const setStyles = useDocumentStore((state) => state.setStyles);
+  return (
+    <Field>
+      <FieldLabel id="document-font-label">Font</FieldLabel>
+      <Select
+        value={styles.font}
+        onValueChange={(value) => {
+          if (value === "serif" || value === "sans" || value === "mono") {
+            setStyles({ font: value });
+          }
+        }}
+      >
+        <SelectTrigger id="document-font" aria-labelledby="document-font-label" className="w-full">
+          <SelectValue>
+            {(value: DocumentFont | null) => {
+              if (value === "sans") return "Sans";
+              if (value === "mono") return "Mono";
+              return "Serif";
+            }}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectGroup>
+            <SelectItem value="serif">Serif</SelectItem>
+            <SelectItem value="sans">Sans</SelectItem>
+            <SelectItem value="mono">Mono</SelectItem>
+          </SelectGroup>
+        </SelectContent>
+      </Select>
+    </Field>
+  );
+}
+
+function StyleSizeFields() {
+  const [sizeDrafts, setSizeDrafts] = useState<
+    Partial<Record<"heading1Size" | "heading2Size" | "heading3Size" | "paragraphSize", string>>
+  >({});
+  const styles = useDocumentStore((state) => state.styles);
+  const setStyles = useDocumentStore((state) => state.setStyles);
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      {(
+        [
+          ["heading1Size", "Heading 1 (px)"],
+          ["heading2Size", "Heading 2 (px)"],
+          ["heading3Size", "Heading 3 (px)"],
+          ["paragraphSize", "Paragraph (px)"],
+        ] as const
+      ).map(([key, label]) => (
+        <Field key={key}>
+          <FieldLabel htmlFor={`style-${key}`}>{label}</FieldLabel>
+          <Input
+            id={`style-${key}`}
+            type="number"
+            min={8}
+            max={96}
+            step={1}
+            value={sizeDrafts[key] ?? String(styles[key])}
+            onChange={(event) => {
+              const value = event.target.value;
+              setSizeDrafts((current) => ({ ...current, [key]: value }));
+              const next = parseSize(value);
+              if (next !== null) {
+                setStyles({ [key]: next });
+              }
+            }}
+            onBlur={(event) => {
+              const value = event.target.value.trim();
+              const parsed = value === "" ? null : Number(value);
+              if (parsed !== null && Number.isFinite(parsed)) {
+                setStyles({ [key]: Math.min(96, Math.max(8, parsed)) });
+              }
+              setSizeDrafts((current) => {
+                const next = { ...current };
+                delete next[key];
+                return next;
+              });
+            }}
+          />
+        </Field>
+      ))}
+    </div>
   );
 }

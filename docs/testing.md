@@ -19,6 +19,12 @@ measurement, and cleanup, then restore the console. An injected measurement fail
 verifies that CodeMirror's internally caught exceptions still fail the error check.
 Actual cursor placement still requires a browser check.
 
+Zoom regressions control animation frames to verify that resize notifications
+publish after observer delivery, coalesce to the latest width, and cancel on
+viewport replacement, detachment, or unmount. JSDOM cannot reproduce native resize
+delivery loops; also check settings toggles, pane resizing, and responsive layout
+changes in a browser, including Vite's forwarded window-error log.
+
 Run `pnpm check` for type checks, lint, React Doctor, all Vitest tests, and the production build.
 Run `pnpm check:react` to check React Doctor diagnostics independently. It scans the full
 project and fails on warnings or errors. The script sets `CI=true` for React Doctor
@@ -27,6 +33,12 @@ post-scan menu. The CLI is pinned in development dependencies;
 telemetry and the remote score request are disabled, while diagnostic checks remain enabled.
 Run `pnpm fmt:check` for formatting. Playwright is not currently installed or configured;
 use the browser checks below for manual end-to-end verification.
+
+Run `pnpm dlx fallow` for unused code, duplication, and complexity checks.
+The `.fallowrc.json` configuration includes `build/`, which contains maintained
+build-tooling source rather than generated output; Fallow excludes that directory
+by default. Keep it included so build-only dependencies and type consumers are
+analyzed.
 
 In test mode, the application build configuration uses only the committed
 `.env.test` fixtures, so deployment environment variables cannot change test UI
@@ -57,7 +69,8 @@ are scheduled in batches of two. The build regression test writes emitted files 
 of sixteen. Both use the test-only ordered `mapInBatches` helper, which waits for
 the active batch to settle before reporting a failure and never starts another
 batch after a failure. This lets callers safely destroy PDF tasks or remove
-temporary build files. Returned page data and PDFium document state still grow with the
+temporary build files. The PDF harnesses share `readPdfPages` for batched reads
+and cleanup on inspection failure. Returned page data and PDFium document state still grow with the
 document; batching limits in-flight work, not total retained results.
 
 These limits were selected from local performance and memory measurements against
@@ -72,6 +85,11 @@ Import regressions cover the shared single-read queue, replacement of pending
 files, invalidation by edits or a new document, and recovery after failed reads.
 PDF helper regressions verify that an active failed batch settles before task
 destruction and that a teardown failure cannot mask the original PDF error.
+The inspection adapter separates destination, text, annotation, and image reads
+while keeping native page/text handle cleanup inside each page read. Preview
+rendering tests use shared document/viewport fixtures and explicitly controlled
+promises so cancellation, context loss, and replacement ordering stay visible in
+their assertions.
 
 Never remove or weaken existing tests simply to accommodate an implementation.
 

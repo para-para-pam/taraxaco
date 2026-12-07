@@ -52,26 +52,28 @@ function theme(isDark: boolean) {
     });
     return [channels[0], channels[1], channels[2], match[4] ? Number(match[4]) / 100 : 1];
   }
+  function utilityColor(name: string, start: string): Color | undefined {
+    if (name.startsWith(`${start}[`)) {
+      const mix = name
+        .slice(start.length)
+        .match(/^\[color-mix\(in_oklch,var\(--([\w-]+)\),var\(--([\w-]+)\)_(\d+)%\)\]$/);
+      if (!mix) throw new Error(`Unsupported contrast-test color: ${name}`);
+      return color(mix[1], { with: mix[2], weight: Number(mix[3]) / 100 });
+    }
+    if (!name.startsWith(start)) return undefined;
+    const match = name.slice(start.length).match(/^([\w-]+)(?:\/(\d+))?$/);
+    if (!match || !tokens[match[1]]) return undefined;
+    const result = color(match[1]);
+    if (match[2]) result[3] *= Number(match[2]) / 100;
+    return result;
+  }
   function utility(classes: string, property: string, state = ""): Color | undefined {
     let result: Color | undefined;
     // Dark variants override the corresponding base utility regardless of class order.
     for (const prefix of ["", ...(isDark ? ["dark:"] : [])]) {
+      const start = `${prefix}${state ? `${state}:` : ""}${property}-`;
       for (const name of classes.split(/\s+/)) {
-        const start = `${prefix}${state ? `${state}:` : ""}${property}-`;
-        if (name.startsWith(`${start}[`)) {
-          const mix = name
-            .slice(start.length)
-            .match(/^\[color-mix\(in_oklch,var\(--([\w-]+)\),var\(--([\w-]+)\)_(\d+)%\)\]$/);
-          if (!mix) throw new Error(`Unsupported contrast-test color: ${name}`);
-          result = color(mix[1], { with: mix[2], weight: Number(mix[3]) / 100 });
-        }
-        const match = name.match(
-          new RegExp(`^${prefix}${state ? `${state}:` : ""}${property}-([\\w-]+)(?:/(\\d+))?$`),
-        );
-        if (match && tokens[match[1]]) {
-          result = color(match[1]);
-          if (match[2]) result[3] *= Number(match[2]) / 100;
-        }
+        result = utilityColor(name, start) ?? result;
       }
     }
     return result;

@@ -21,7 +21,6 @@ export function AppHeader({
 }) {
   const fileName = useDocumentStore((state) => state.fileName);
   const hasDocument = useDocumentStore((state) => state.hasDocument);
-  const [theme, setAppTheme] = useAppTheme();
   return (
     <div className="shrink-0 bg-background">
       <header className="relative flex h-12 shrink-0 flex-nowrap items-center justify-between gap-2 border-b border-border px-3 sm:px-4 lg:h-header">
@@ -44,35 +43,42 @@ export function AppHeader({
             <MobileDocumentMenu onDocumentOpened={onDocumentOpened} />
           </>
         )}
-        <div className="hidden shrink-0 flex-nowrap items-center gap-0.5 sm:gap-2 lg:flex">
-          <a
-            href={appConfig.env.githubUrl}
-            target="_blank"
-            rel="noreferrer"
-            className={headerLinkClassName}
-          >
-            <GitHubMarkIcon />
-            <span className="max-sm:sr-only">GitHub</span>
-            <span className="sr-only"> (opens in a new tab)</span>
-          </a>
-          <Dialog>
-            <DialogTrigger render={<Button variant="ghost" size="sm" />}>
-              <InfoIcon data-icon="inline-start" aria-hidden="true" />
-              About
-            </DialogTrigger>
-            <AboutDialogContent />
-          </Dialog>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={() => setAppTheme()}
-            aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
-          >
-            {theme === "dark" ? <SunIcon /> : <MoonIcon />}
-          </Button>
-        </div>
+        <DesktopHeaderActions />
       </header>
+    </div>
+  );
+}
+
+function DesktopHeaderActions() {
+  const [theme, setAppTheme] = useAppTheme();
+  return (
+    <div className="hidden shrink-0 flex-nowrap items-center gap-0.5 sm:gap-2 lg:flex">
+      <a
+        href={appConfig.env.githubUrl}
+        target="_blank"
+        rel="noreferrer"
+        className={headerLinkClassName}
+      >
+        <GitHubMarkIcon />
+        <span className="max-sm:sr-only">GitHub</span>
+        <span className="sr-only"> (opens in a new tab)</span>
+      </a>
+      <Dialog>
+        <DialogTrigger render={<Button variant="ghost" size="sm" />}>
+          <InfoIcon data-icon="inline-start" aria-hidden="true" />
+          About
+        </DialogTrigger>
+        <AboutDialogContent />
+      </Dialog>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        onClick={() => setAppTheme()}
+        aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+      >
+        {theme === "dark" ? <SunIcon /> : <MoonIcon />}
+      </Button>
     </div>
   );
 }

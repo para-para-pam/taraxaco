@@ -16,34 +16,18 @@ interface PdfRenderProgressInput {
 }
 
 export function usePdfRenderProgress(
-  {
-    renderKey,
-    markdown,
-    paperSize,
-    orientation,
-    startH2OnNewPage,
-    margins,
-    styles,
-    emptyMessage,
-    onPdfBlob,
-    onUpdatingChange,
-    onContentHeightChange,
-  }: PdfRenderProgressInput,
+  input: PdfRenderProgressInput,
   onReady: (markdown: string) => void,
   onError: (text: string) => void,
 ) {
-  const latestRenderKeyRef = useRef(renderKey);
-  useLayoutEffect(() => {
-    latestRenderKeyRef.current = renderKey;
-  }, [renderKey]);
-  const isCurrentRender = useCallback(
-    (candidateRenderKey: object) => latestRenderKeyRef.current === candidateRenderKey,
-    [],
-  );
-  const visiblePageIndexesRef = useRef<number[]>([]);
-  const pendingRenderKeyRef = useRef<object | null>(null);
-  const renderedPageNumbersRef = useRef(new Set<number>());
-
+  const { onUpdatingChange } = input;
+  const {
+    latestRenderKeyRef,
+    visiblePageIndexesRef,
+    pendingRenderKeyRef,
+    renderedPageNumbersRef,
+    isCurrentRender,
+  } = usePdfRenderTracking(input);
   const handlePageRendered = useCallback(
     (completedRenderKey: object, markdownContent: string, pageNumber: number) => {
       if (latestRenderKeyRef.current !== completedRenderKey) {
@@ -64,7 +48,14 @@ export function usePdfRenderProgress(
       onReady(markdownContent);
       onUpdatingChange(false);
     },
-    [onUpdatingChange, onReady],
+    [
+      latestRenderKeyRef,
+      pendingRenderKeyRef,
+      renderedPageNumbersRef,
+      visiblePageIndexesRef,
+      onUpdatingChange,
+      onReady,
+    ],
   );
   const handlePageRenderError = useCallback(
     (failedRenderKey: object, pageNumber: number) => {
@@ -75,8 +66,37 @@ export function usePdfRenderProgress(
       onError(`Could not render page ${pageNumber}.`);
       onUpdatingChange(false);
     },
-    [onUpdatingChange, onError],
+    [latestRenderKeyRef, pendingRenderKeyRef, onUpdatingChange, onError],
   );
+
+  return { visiblePageIndexesRef, isCurrentRender, handlePageRendered, handlePageRenderError };
+}
+
+function usePdfRenderTracking(input: PdfRenderProgressInput) {
+  const {
+    renderKey,
+    markdown,
+    paperSize,
+    orientation,
+    startH2OnNewPage,
+    margins,
+    styles,
+    emptyMessage,
+    onPdfBlob,
+    onUpdatingChange,
+    onContentHeightChange,
+  } = input;
+  const latestRenderKeyRef = useRef(renderKey);
+  useLayoutEffect(() => {
+    latestRenderKeyRef.current = renderKey;
+  }, [renderKey]);
+  const isCurrentRender = useCallback(
+    (candidateRenderKey: object) => latestRenderKeyRef.current === candidateRenderKey,
+    [],
+  );
+  const visiblePageIndexesRef = useRef<number[]>([]);
+  const pendingRenderKeyRef = useRef<object | null>(null);
+  const renderedPageNumbersRef = useRef(new Set<number>());
 
   useEffect(() => {
     renderedPageNumbersRef.current.clear();
@@ -95,5 +115,11 @@ export function usePdfRenderProgress(
     startH2OnNewPage,
   ]);
 
-  return { visiblePageIndexesRef, isCurrentRender, handlePageRendered, handlePageRenderError };
+  return {
+    latestRenderKeyRef,
+    visiblePageIndexesRef,
+    pendingRenderKeyRef,
+    renderedPageNumbersRef,
+    isCurrentRender,
+  };
 }

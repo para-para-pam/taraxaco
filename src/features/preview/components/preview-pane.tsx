@@ -15,17 +15,49 @@ import { useDebouncedValue } from "@/features/preview/hooks/use-debounced-value"
 
 const RASTER_SCALE_SETTLE_MS = 160;
 
+interface PreviewPaneProps {
+  inert?: boolean;
+  mobileActionsContainer?: HTMLElement | null;
+  settingsPanel?: ReactNode;
+  onSettingsToggle?: (trigger: HTMLElement, fromKeyboard: boolean) => void;
+}
+
 export function PreviewPane({
   inert = false,
   mobileActionsContainer,
   settingsPanel,
   onSettingsToggle,
-}: {
-  inert?: boolean;
-  mobileActionsContainer?: HTMLElement | null;
-  settingsPanel?: ReactNode;
-  onSettingsToggle?: (trigger: HTMLElement, fromKeyboard: boolean) => void;
-}) {
+}: PreviewPaneProps) {
+  const workspace = usePreviewWorkspace();
+  return (
+    <section
+      id="preview-pane"
+      aria-labelledby="preview-heading"
+      inert={inert || undefined}
+      aria-hidden={inert || undefined}
+      className="flex h-full min-h-0 w-full min-w-0 shrink-0 flex-col bg-muted/40"
+    >
+      <PreviewToolbar
+        workspace={workspace}
+        settingsPanel={settingsPanel}
+        onSettingsToggle={onSettingsToggle}
+      />
+      {mobileActionsContainer
+        ? createPortal(<MobilePreviewActions workspace={workspace} />, mobileActionsContainer)
+        : null}
+      {workspace.exportError ? (
+        <p role="alert" className="border-b border-border px-4 py-2 text-xs text-destructive">
+          {workspace.exportError}
+        </p>
+      ) : null}
+      <PreviewBody workspace={workspace} settingsPanel={settingsPanel} />
+    </section>
+  );
+}
+
+type PreviewWorkspace = ReturnType<typeof usePreviewWorkspace>;
+
+function usePreviewWorkspace() {
   const {
     markdown,
     fileName,
@@ -59,105 +91,132 @@ export function PreviewPane({
     handleDownloadPdf,
   } = usePreviewExport({ previewInput, throttledPreview, hasDocument, markdown, fileName });
 
+  return {
+    throttledPreview,
+    scrollEl,
+    setScrollEl,
+    contentHeightPx,
+    setContentHeightPx,
+    zoomMode,
+    setZoomMode,
+    scale,
+    paperWidthPx,
+    paperHeightPx,
+    rasterScale,
+    emptyMessage,
+    exportError,
+    isUpdating,
+    canExport,
+    handlePdfBlob,
+    handleUpdatingChange,
+    handleDownloadPdf,
+  };
+}
+
+function PreviewToolbar({
+  workspace,
+  settingsPanel,
+  onSettingsToggle,
+}: { workspace: PreviewWorkspace } & Pick<PreviewPaneProps, "settingsPanel" | "onSettingsToggle">) {
+  const { zoomMode, setZoomMode, canExport, handleDownloadPdf } = workspace;
+  return (
+    <div className="hidden min-h-12 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-background px-4 py-1 lg:flex">
+      <h2
+        id="preview-heading"
+        className="truncate text-xs font-medium text-muted-foreground max-lg:sr-only"
+      >
+        Document
+      </h2>
+      <div className="flex shrink-0 flex-wrap items-center gap-2 max-lg:contents">
+        <PreviewSettingsButton settingsPanel={settingsPanel} onSettingsToggle={onSettingsToggle} />
+        <PreviewZoomSelect value={zoomMode} onChange={setZoomMode} />
+        <Button
+          type="button"
+          variant="default"
+          size="sm"
+          disabled={!canExport}
+          onClick={handleDownloadPdf}
+        >
+          <DownloadIcon data-icon="inline-start" />
+          Download PDF
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function MobilePreviewActions({ workspace }: { workspace: PreviewWorkspace }) {
+  const { zoomMode, setZoomMode, canExport, handleDownloadPdf } = workspace;
+  return (
+    <>
+      <MobileSettingsDrawer zoomMode={zoomMode} onZoomChange={setZoomMode} />
+      <Button
+        variant="default"
+        size="icon"
+        aria-label="Download PDF"
+        disabled={!canExport}
+        onClick={handleDownloadPdf}
+      >
+        <DownloadIcon />
+      </Button>
+    </>
+  );
+}
+
+function PreviewBody({
+  workspace,
+  settingsPanel,
+}: {
+  workspace: PreviewWorkspace;
+  settingsPanel: ReactNode;
+}) {
+  const {
+    throttledPreview,
+    scrollEl,
+    setScrollEl,
+    contentHeightPx,
+    setContentHeightPx,
+    scale,
+    paperWidthPx,
+    paperHeightPx,
+    rasterScale,
+    emptyMessage,
+    isUpdating,
+    handlePdfBlob,
+    handleUpdatingChange,
+  } = workspace;
   const scaledWidth = paperWidthPx * scale;
   const scaledHeight = Math.max(contentHeightPx, paperHeightPx) * scale;
-
   return (
-    <section
-      id="preview-pane"
-      aria-labelledby="preview-heading"
-      inert={inert || undefined}
-      aria-hidden={inert || undefined}
-      className="flex h-full min-h-0 w-full min-w-0 shrink-0 flex-col bg-muted/40"
-    >
-      <div className="hidden min-h-12 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-background px-4 py-1 lg:flex">
-        <h2
-          id="preview-heading"
-          className="truncate text-xs font-medium text-muted-foreground max-lg:sr-only"
-        >
-          Document
-        </h2>
-        <div className="flex shrink-0 flex-wrap items-center gap-2 max-lg:contents">
-          <PreviewSettingsButton
-            settingsPanel={settingsPanel}
-            onSettingsToggle={onSettingsToggle}
-          />
-          <PreviewZoomSelect value={zoomMode} onChange={setZoomMode} />
-          <Button
-            type="button"
-            variant="default"
-            size="sm"
-            disabled={!canExport}
-            onClick={handleDownloadPdf}
-          >
-            <DownloadIcon data-icon="inline-start" />
-            Download PDF
-          </Button>
-        </div>
+    <div className="flex min-h-0 flex-1 overflow-hidden">
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+        <PreviewViewport
+          setScrollEl={setScrollEl}
+          scaledWidth={scaledWidth}
+          scaledHeight={scaledHeight}
+          paperWidthPx={paperWidthPx}
+          scale={scale}
+          previewProps={{
+            markdown: throttledPreview.markdown,
+            paperSize: throttledPreview.paperSize,
+            orientation: throttledPreview.orientation,
+            startH2OnNewPage: throttledPreview.startH2OnNewPage,
+            margins: throttledPreview.margins,
+            styles: throttledPreview.styles,
+            renderKey: throttledPreview,
+            scrollElement: scrollEl,
+            displayScale: scale,
+            rasterScale: rasterScale,
+            emptyMessage: emptyMessage,
+            onPdfBlob: handlePdfBlob,
+            onUpdatingChange: handleUpdatingChange,
+            onContentHeightChange: setContentHeightPx,
+          }}
+        />
+        {isUpdating ? <PreviewUpdateStatus /> : null}
       </div>
-
-      {mobileActionsContainer &&
-        createPortal(
-          <>
-            <MobileSettingsDrawer zoomMode={zoomMode} onZoomChange={setZoomMode} />
-            <Button
-              variant="default"
-              size="icon"
-              aria-label="Download PDF"
-              disabled={!canExport}
-              onClick={handleDownloadPdf}
-            >
-              <DownloadIcon />
-            </Button>
-          </>,
-          mobileActionsContainer,
-        )}
-
-      {exportError ? (
-        <p role="alert" className="border-b border-border px-4 py-2 text-xs text-destructive">
-          {exportError}
-        </p>
-      ) : null}
-
-      <div className="flex min-h-0 flex-1 overflow-hidden">
-        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-          <PreviewViewport
-            setScrollEl={setScrollEl}
-            scaledWidth={scaledWidth}
-            scaledHeight={scaledHeight}
-            paperWidthPx={paperWidthPx}
-            scale={scale}
-            previewProps={{
-              markdown: throttledPreview.markdown,
-              paperSize: throttledPreview.paperSize,
-              orientation: throttledPreview.orientation,
-              startH2OnNewPage: throttledPreview.startH2OnNewPage,
-              margins: throttledPreview.margins,
-              styles: throttledPreview.styles,
-              renderKey: throttledPreview,
-              scrollElement: scrollEl,
-              displayScale: scale,
-              rasterScale: rasterScale,
-              emptyMessage: emptyMessage,
-              onPdfBlob: handlePdfBlob,
-              onUpdatingChange: handleUpdatingChange,
-              onContentHeightChange: setContentHeightPx,
-            }}
-          />
-          {isUpdating ? (
-            <div
-              role="status"
-              aria-live="polite"
-              className="pointer-events-none absolute top-3 right-3 z-10 flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-xs shadow-sm"
-            >
-              <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden="true" />
-              Updating preview
-            </div>
-          ) : null}
-        </div>
-        {settingsPanel}
-      </div>
-    </section>
+      {settingsPanel}
+    </div>
   );
 }
 
@@ -247,4 +306,17 @@ function usePreviewInput() {
     previewInput,
     throttledPreview,
   };
+}
+
+function PreviewUpdateStatus() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="pointer-events-none absolute top-3 right-3 z-10 flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-xs shadow-sm"
+    >
+      <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden="true" />
+      Updating preview
+    </div>
+  );
 }

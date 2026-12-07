@@ -40,6 +40,17 @@ interface LayoutStream {
   _pdfMakePages: LayoutPage[];
 }
 
+function resolvePageImages(page: LayoutPage, images: NonNullable<TDocumentDefinitions["images"]>) {
+  for (const entry of page.items) {
+    if (entry.type !== "image") continue;
+    // pdfmake 0.3.16 retains inline data URLs instead of assigning dictionary keys.
+    const source = images[entry.item.image] ?? entry.item.image;
+    if (typeof source !== "string" || !source.startsWith("data:image/"))
+      throw new Error("Measured PDF image is unavailable.");
+    entry.item.image = source;
+  }
+}
+
 /** pdfmake 0.3 exposes measured pages on its output stream. Keep that integration
  * here: the rest of the app consumes only ordinary document definitions. Actual
  * PDF tests cover positions, fonts, annotations, images and continuation pages.
@@ -61,15 +72,7 @@ export async function measure(definition: TDocumentDefinitions): Promise<LayoutP
     }
   }
   for (const page of pages) {
-    for (const entry of page.items) {
-      if (entry.type === "image") {
-        // pdfmake 0.3.16 retains inline data URLs instead of assigning dictionary keys.
-        const source = measuredDefinition.images[entry.item.image] ?? entry.item.image;
-        if (typeof source !== "string" || !source.startsWith("data:image/"))
-          throw new Error("Measured PDF image is unavailable.");
-        entry.item.image = source;
-      }
-    }
+    resolvePageImages(page, measuredDefinition.images);
   }
   // Consume/end the stream so each measurement releases its PDF resources.
   await output.getBuffer();

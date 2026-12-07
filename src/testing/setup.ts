@@ -4,8 +4,7 @@ import "@testing-library/jest-dom/vitest";
 
 let restoreMeasurements: (() => void) | undefined;
 
-beforeEach(() => {
-  if (typeof HTMLElement === "undefined") return;
+function installRangeMeasurements() {
   // JSDOM has no text layout. Match its empty element geometry for Range APIs
   // used by CodeMirror's cursor and selection measurements.
   if (typeof Range !== "undefined") {
@@ -16,6 +15,11 @@ beforeEach(() => {
       Range.prototype.getBoundingClientRect = () => new DOMRect();
     }
   }
+}
+
+beforeEach(() => {
+  if (typeof HTMLElement === "undefined") return;
+  installRangeMeasurements();
   if (typeof ResizeObserver === "undefined") {
     vi.stubGlobal(
       "ResizeObserver",

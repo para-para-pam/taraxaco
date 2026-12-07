@@ -42,33 +42,52 @@ export function WorkspacePanes({
           if (isWide && isUserInteraction) desktopLayout.current = layout;
         }}
       >
-        <ResizablePanel
+        <WorkspacePanel
           id="markdown-panel"
-          defaultSize={`${appConfig.workspace.initialLayout["markdown-panel"]}%`}
-          minSize={isWide ? `${appConfig.workspace.markdownMinWidthPx}px` : "50%"}
-          maxSize={isWide ? "100%" : "50%"}
-          className="h-full min-h-0 min-w-0"
-          style={{ overflow: "hidden" }}
+          isWide={isWide}
+          minWidthPx={appConfig.workspace.markdownMinWidthPx}
         >
           {editor}
-        </ResizablePanel>
+        </WorkspacePanel>
         <ResizableHandle
           withHandle
           disabled={!isWide}
           aria-label="Resize Markdown and preview panes"
           className="max-lg:hidden"
         />
-        <ResizablePanel
+        <WorkspacePanel
           id="preview-panel"
-          defaultSize={`${appConfig.workspace.initialLayout["preview-panel"]}%`}
-          minSize={isWide ? `${appConfig.workspace.previewMinWidthPx}px` : "50%"}
-          maxSize={isWide ? "100%" : "50%"}
-          className="h-full min-h-0 min-w-0"
-          style={{ overflow: "hidden" }}
+          isWide={isWide}
+          minWidthPx={appConfig.workspace.previewMinWidthPx}
         >
           {preview}
-        </ResizablePanel>
+        </WorkspacePanel>
       </ResizablePanelGroup>
     </div>
+  );
+}
+
+function WorkspacePanel({
+  id,
+  isWide,
+  minWidthPx,
+  children,
+}: {
+  id: keyof typeof appConfig.workspace.initialLayout;
+  isWide: boolean;
+  minWidthPx: number;
+  children: ReactNode;
+}) {
+  return (
+    <ResizablePanel
+      id={id}
+      defaultSize={`${appConfig.workspace.initialLayout[id]}%`}
+      minSize={isWide ? `${minWidthPx}px` : "50%"}
+      maxSize={isWide ? "100%" : "50%"}
+      className="h-full min-h-0 min-w-0"
+      style={{ overflow: "hidden" }}
+    >
+      {children}
+    </ResizablePanel>
   );
 }

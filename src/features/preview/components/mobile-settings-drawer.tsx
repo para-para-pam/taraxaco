@@ -54,16 +54,7 @@ export function MobileSettingsDrawer({
       >
         <Settings2Icon />
       </Button>
-      {open && !Content ? (
-        <span role="status" className="sr-only">
-          Loading document settings…
-        </span>
-      ) : null}
-      {error ? (
-        <p role="alert" className="text-xs text-destructive">
-          Could not load settings. Reload the page to try again.
-        </p>
-      ) : null}
+      <SettingsLoadStatus loading={open && !Content} error={error} />
       {Content ? (
         <Content
           open={open}
@@ -74,6 +65,23 @@ export function MobileSettingsDrawer({
           zoomMode={zoomMode}
           onZoomChange={onZoomChange}
         />
+      ) : null}
+    </>
+  );
+}
+
+function SettingsLoadStatus({ loading, error }: { loading: boolean; error: boolean }) {
+  return (
+    <>
+      {loading ? (
+        <span role="status" className="sr-only">
+          Loading document settings…
+        </span>
+      ) : null}
+      {error ? (
+        <p role="alert" className="text-xs text-destructive">
+          Could not load settings. Reload the page to try again.
+        </p>
       ) : null}
     </>
   );

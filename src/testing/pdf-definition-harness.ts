@@ -4,7 +4,7 @@ import vfs from "pdfmake/build/vfs_fonts";
 import { openPdfInspection } from "./pdf-inspection";
 import type { TDocumentDefinitions } from "pdfmake/interfaces";
 import { markdownToPdfDefinition } from "@/lib/pdf/markdown-to-pdf-definition";
-import { mapInBatches } from "./map-in-batches";
+import { readPdfPages } from "./read-pdf-pages";
 
 export const settings = {
   paperSize: "a4" as const,
@@ -64,15 +64,6 @@ export async function renderPdfPages(markdown: string) {
   }) as TDocumentDefinitions;
   const blob = await pdfMake.createPdf(pdfDefinition).getBlob();
   const pdf = await openPdfInspection(new Uint8Array(await blob.arrayBuffer()));
-  try {
-    const pages = await mapInBatches(
-      Array.from({ length: pdf.pageCount }, (_, index) => index + 1),
-      2,
-      async (pageNumber) => [(await pdf.readPage(pageNumber)).text],
-    );
-    return { pages, pdf, destroy: () => pdf.destroy() };
-  } catch (error) {
-    await pdf.destroy().catch(() => undefined);
-    throw error;
-  }
+  const pages = (await readPdfPages(pdf)).map((page) => [page.text]);
+  return { pages, pdf, destroy: () => pdf.destroy() };
 }

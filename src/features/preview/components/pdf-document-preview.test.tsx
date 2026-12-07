@@ -1,4 +1,5 @@
 import type { ComponentProps } from "react";
+import { createDeferred } from "@/testing/deferred";
 import { appConfig } from "@/config/app-config";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -48,6 +49,13 @@ function createPreviewProps(overrides: Partial<ComponentProps<typeof PdfDocument
   };
 }
 
+function createScrollElement() {
+  const element = document.createElement("div");
+  Object.defineProperty(element, "clientWidth", { value: 900 });
+  Object.defineProperty(element, "clientHeight", { value: 900 });
+  return element;
+}
+
 afterEach(() => {
   vi.clearAllMocks();
   vi.unstubAllGlobals();
@@ -78,18 +86,13 @@ describe("PdfDocumentPreview", () => {
 
     render(
       <PdfDocumentPreview
+        {...createPreviewProps()}
         markdown="# Broken update"
-        paperSize="a4"
-        orientation="portrait"
-        margins={{ ...appConfig.document.defaults.margins }}
-        styles={{ ...appConfig.document.defaults.styles }}
         renderKey={{ version: 1 }}
         scrollElement={document.createElement("div")}
         displayScale={1}
         emptyMessage="Empty"
-        onPdfBlob={vi.fn()}
         onUpdatingChange={onUpdatingChange}
-        onContentHeightChange={vi.fn()}
       />,
     );
 
@@ -161,10 +164,7 @@ describe("PdfDocumentPreview", () => {
   it.each(["displayed", "in progress"])(
     "recovers a %s canvas lost during resizing",
     async (phase) => {
-      let finishResize: (() => void) | undefined;
-      const resizePromise = new Promise<void>((resolve) => {
-        finishResize = resolve;
-      });
+      const resize = createDeferred<void>();
       const page = {
         render: vi
           .fn((_params: { canvas: HTMLCanvasElement }) => ({
@@ -172,16 +172,14 @@ describe("PdfDocumentPreview", () => {
             cancel: vi.fn(),
           }))
           .mockImplementationOnce(() => ({ promise: Promise.resolve(), cancel: vi.fn() }))
-          .mockImplementationOnce(() => ({ promise: resizePromise, cancel: vi.fn() })),
+          .mockImplementationOnce(() => ({ promise: resize.promise, cancel: vi.fn() })),
       };
       mocks.generatePdfBlob.mockResolvedValue(new Blob(["pdf"]));
       mocks.openPreviewPdf.mockReturnValue({
         promise: Promise.resolve({ pageCount: 1, renderPage: page.render }),
         destroy: vi.fn(async () => {}),
       });
-      const scrollElement = document.createElement("div");
-      Object.defineProperty(scrollElement, "clientWidth", { value: 900 });
-      Object.defineProperty(scrollElement, "clientHeight", { value: 900 });
+      const scrollElement = createScrollElement();
       const props = createPreviewProps({
         scrollElement,
       });
@@ -196,7 +194,7 @@ describe("PdfDocumentPreview", () => {
       await waitFor(() => expect(page.render).toHaveBeenCalledTimes(2));
       const canvas = page.render.mock.calls[1][0].canvas;
       if (phase === "displayed") {
-        await act(async () => finishResize?.());
+        await act(async () => resize.resolve());
         expect(canvas).toHaveStyle({ visibility: "visible" });
       }
       const contextLost = new Event("contextlost", { cancelable: true });
@@ -204,7 +202,7 @@ describe("PdfDocumentPreview", () => {
 
       expect(contextLost.defaultPrevented).toBe(false);
       expect(canvas).toHaveStyle({ visibility: "hidden" });
-      await act(async () => finishResize?.());
+      await act(async () => resize.resolve());
       expect(canvas).toHaveStyle({ visibility: "hidden" });
       fireEvent(canvas, new Event("contextrestored"));
       await waitFor(() => expect(page.render).toHaveBeenCalledTimes(3));
@@ -227,13 +225,10 @@ describe("PdfDocumentPreview", () => {
   );
 
   it("renders only nearby pages and caps raster resolution", async () => {
-    let finishRaster: (() => void) | undefined;
-    const rasterPromise = new Promise<void>((resolve) => {
-      finishRaster = resolve;
-    });
+    const raster = createDeferred<void>();
     const page = {
       render: vi.fn((_input: { canvas: HTMLCanvasElement; pageNumber: number }) => ({
-        promise: rasterPromise,
+        promise: raster.promise,
         cancel: vi.fn(),
       })),
     };
@@ -248,24 +243,17 @@ describe("PdfDocumentPreview", () => {
     });
     vi.stubGlobal("devicePixelRatio", 3);
 
-    const scrollElement = document.createElement("div");
-    Object.defineProperty(scrollElement, "clientWidth", { value: 900 });
-    Object.defineProperty(scrollElement, "clientHeight", { value: 900 });
+    const scrollElement = createScrollElement();
 
     render(
       <PdfDocumentPreview
+        {...createPreviewProps()}
         markdown="# Large document"
-        paperSize="a4"
-        orientation="portrait"
-        margins={{ ...appConfig.document.defaults.margins }}
-        styles={{ ...appConfig.document.defaults.styles }}
         renderKey={{}}
         scrollElement={scrollElement}
         displayScale={1}
         emptyMessage="Empty"
-        onPdfBlob={vi.fn()}
         onUpdatingChange={vi.fn()}
-        onContentHeightChange={vi.fn()}
       />,
     );
 
@@ -273,7 +261,7 @@ describe("PdfDocumentPreview", () => {
 
     expect(document.querySelectorAll('canvas.pdf-page[data-active="true"]')).toHaveLength(0);
     expect(document.querySelector(".pdf-page-slot")).toHaveClass("bg-white");
-    finishRaster?.();
+    raster.resolve();
 
     await waitFor(() => {
       expect(document.querySelectorAll(".pdf-page-slot").length).toBeGreaterThan(0);
@@ -310,9 +298,7 @@ describe("PdfDocumentPreview", () => {
       promise: Promise.resolve({ pageCount: 1, renderPage: page.render }),
       destroy: vi.fn(async () => {}),
     });
-    const scrollElement = document.createElement("div");
-    Object.defineProperty(scrollElement, "clientWidth", { value: 900 });
-    Object.defineProperty(scrollElement, "clientHeight", { value: 900 });
+    const scrollElement = createScrollElement();
     const props = createPreviewProps({
       markdown: "# Resize stability",
       scrollElement,
@@ -331,46 +317,9 @@ describe("PdfDocumentPreview", () => {
   });
 
   it("keeps the previous pages visible until the replacement PDF is loaded", async () => {
-    const page = {
-      render: vi.fn((_input: { canvas: HTMLCanvasElement; pageNumber: number }) => ({
-        promise: Promise.resolve(),
-        cancel: vi.fn(),
-      })),
-    };
-    const replacementPages = Array.from({ length: 2 }, () => {
-      let finishRender: (() => void) | undefined;
-      const renderPromise = new Promise<void>((resolve) => {
-        finishRender = resolve;
-      });
-      return {
-        ...page,
-        render: vi.fn((_input: { canvas: HTMLCanvasElement; pageNumber: number }) => ({
-          promise: renderPromise,
-          cancel: vi.fn(),
-        })),
-        finishRender: () => finishRender?.(),
-      };
-    });
-    const firstPdf = { pageCount: 1, renderPage: page.render };
-    const secondPdf = {
-      pageCount: 2,
-      renderPage: (input: { canvas: HTMLCanvasElement; pageNumber: number }) =>
-        replacementPages[input.pageNumber - 1].render(input),
-    };
-    let finishReplacement: ((blob: Blob) => void) | undefined;
-    const replacementBlob = new Promise<Blob>((resolve) => {
-      finishReplacement = resolve;
-    });
-    mocks.generatePdfBlob
-      .mockResolvedValueOnce(new Blob(["first PDF"]))
-      .mockReturnValueOnce(replacementBlob);
-    mocks.openPreviewPdf
-      .mockReturnValueOnce({ promise: Promise.resolve(firstPdf), destroy: vi.fn(async () => {}) })
-      .mockReturnValueOnce({ promise: Promise.resolve(secondPdf), destroy: vi.fn(async () => {}) });
+    const { replacementPages, replacement } = mockPdfReplacement();
 
-    const scrollElement = document.createElement("div");
-    Object.defineProperty(scrollElement, "clientWidth", { value: 900 });
-    Object.defineProperty(scrollElement, "clientHeight", { value: 900 });
+    const scrollElement = createScrollElement();
     const onUpdatingChange = vi.fn();
     const sharedProps = createPreviewProps({
       scrollElement,
@@ -402,7 +351,7 @@ describe("PdfDocumentPreview", () => {
       screen.getByRole("article", { name: "Accessible document preview" }),
     ).not.toHaveTextContent("Replacement");
 
-    finishReplacement?.(new Blob(["replacement PDF"]));
+    replacement.resolve(new Blob(["replacement PDF"]));
     await waitFor(() =>
       expect(
         replacementPages.every((replacementPage) => replacementPage.render.mock.calls.length > 0),
@@ -455,9 +404,7 @@ describe("PdfDocumentPreview", () => {
       .mockReturnValueOnce({ promise: Promise.resolve(firstPdf), destroy: vi.fn(async () => {}) })
       .mockReturnValueOnce({ promise: Promise.resolve(secondPdf), destroy: vi.fn(async () => {}) });
 
-    const scrollElement = document.createElement("div");
-    Object.defineProperty(scrollElement, "clientWidth", { value: 900 });
-    Object.defineProperty(scrollElement, "clientHeight", { value: 900 });
+    const scrollElement = createScrollElement();
     const onUpdatingChange = vi.fn();
     const sharedProps = createPreviewProps({
       scrollElement,
@@ -465,34 +412,26 @@ describe("PdfDocumentPreview", () => {
     });
     const firstRenderKey = { version: 1 };
     const secondRenderKey = { version: 2 };
-    const { rerender } = render(
-      <PdfDocumentPreview
-        {...sharedProps}
-        markdown="# First"
-        renderKey={firstRenderKey}
-        displayScale={1}
-      />,
-    );
+    const firstProps = {
+      ...sharedProps,
+      markdown: "# First",
+      renderKey: firstRenderKey,
+      displayScale: 1,
+    };
+    const secondProps = {
+      ...sharedProps,
+      markdown: "# Second",
+      renderKey: secondRenderKey,
+      displayScale: 1,
+    };
+    const { rerender } = render(<PdfDocumentPreview {...firstProps} />);
 
     await waitFor(() => expect(onUpdatingChange).toHaveBeenLastCalledWith(false));
-    rerender(
-      <PdfDocumentPreview
-        {...sharedProps}
-        markdown="# Second"
-        renderKey={secondRenderKey}
-        displayScale={1}
-      />,
-    );
+    rerender(<PdfDocumentPreview {...secondProps} />);
     await waitFor(() => expect(page.render).toHaveBeenCalledTimes(2));
 
-    rerender(
-      <PdfDocumentPreview
-        {...sharedProps}
-        markdown="# Second"
-        renderKey={secondRenderKey}
-        displayScale={0.8}
-      />,
-    );
+    rerender(<PdfDocumentPreview {...secondProps} displayScale={0.8} />);
+
     await waitFor(() => expect(cancelPendingRender).toHaveBeenCalledTimes(1));
     expect(page.render).toHaveBeenCalledTimes(2);
 
@@ -524,3 +463,38 @@ it("does not warm a renderer for an empty workspace", () => {
   expect(mocks.warmPreviewPdf).not.toHaveBeenCalled();
   expect(mocks.generatePdfBlob).not.toHaveBeenCalled();
 });
+
+function mockPdfReplacement() {
+  const page = {
+    render: vi.fn((_input: { canvas: HTMLCanvasElement; pageNumber: number }) => ({
+      promise: Promise.resolve(),
+      cancel: vi.fn(),
+    })),
+  };
+  const replacementPages = Array.from({ length: 2 }, () => {
+    const raster = createDeferred<void>();
+    return {
+      ...page,
+      render: vi.fn((_input: { canvas: HTMLCanvasElement; pageNumber: number }) => ({
+        promise: raster.promise,
+        cancel: vi.fn(),
+      })),
+      finishRender: () => raster.resolve(),
+    };
+  });
+  const firstPdf = { pageCount: 1, renderPage: page.render };
+  const secondPdf = {
+    pageCount: 2,
+    renderPage: (input: { canvas: HTMLCanvasElement; pageNumber: number }) =>
+      replacementPages[input.pageNumber - 1].render(input),
+  };
+  const replacement = createDeferred<Blob>();
+  mocks.generatePdfBlob
+    .mockResolvedValueOnce(new Blob(["first PDF"]))
+    .mockReturnValueOnce(replacement.promise);
+  mocks.openPreviewPdf
+    .mockReturnValueOnce({ promise: Promise.resolve(firstPdf), destroy: vi.fn(async () => {}) })
+    .mockReturnValueOnce({ promise: Promise.resolve(secondPdf), destroy: vi.fn(async () => {}) });
+
+  return { replacementPages, replacement };
+}

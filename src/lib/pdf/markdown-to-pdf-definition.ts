@@ -7,7 +7,7 @@ import {
   pdfLineHeight,
   type HeadingLevel,
 } from "@/lib/document/document-metrics";
-import { parseDocument } from "@/lib/markdown/parsed-document";
+import { parseDocument, type ParsedDocument } from "@/lib/markdown/parsed-document";
 import { getPaperDimensionsMm, normalizePageMargins } from "@/lib/document/paper";
 import type { RenderContext } from "./pdf-render-context";
 import { PDF_FONT, mmToPt, pxToPt } from "./pdf-units";
@@ -28,10 +28,39 @@ export async function markdownToPdfDefinition(
   document = parseDocument(input.markdown),
 ): Promise<TDocumentDefinitions> {
   const { tree, structure } = document;
-  const { definitions, headingIds, headingDestinations, footnotes, footnoteReferences } = structure;
+  const { footnotes } = structure;
   const { widthMm, heightMm } = getPaperDimensionsMm(input.paperSize, input.orientation);
   const margins = normalizePageMargins(input.paperSize, input.orientation, input.margins);
-  const ctx: RenderContext = {
+  const ctx = createRenderContext(input, document, margins);
+  ctx.embeddedImages = await preparePdfAssets(
+    [...tree.children, ...[...footnotes.values()].flatMap((note) => note.definition.children)],
+    ctx,
+  );
+  const content = blocksToContent(tree.children, ctx, false);
+  const definition = createBaseDefinition(input, margins, ctx, content);
+  if (footnotes.size === 0) return definition;
+  const notes = [...footnotes.values()].map((note) => ({
+    number: note.number,
+    content: blocksToContent(note.definition.children, ctx, false),
+  }));
+  const { composeFootnotes } = await import("./pdf-footnotes");
+  return composeFootnotes(definition, notes, {
+    width: mmToPt(widthMm),
+    height: mmToPt(heightMm),
+    left: mmToPt(margins.left),
+    right: mmToPt(margins.right),
+    top: mmToPt(margins.top),
+    bottom: mmToPt(margins.bottom),
+  });
+}
+
+function createRenderContext(
+  input: PdfDefinitionInput,
+  document: ParsedDocument,
+  margins: PageMargins,
+): RenderContext {
+  const { widthMm, heightMm } = getPaperDimensionsMm(input.paperSize, input.orientation);
+  return {
     foreground: input.styles.foreground,
     paragraphSizePx: input.styles.paragraphSize,
     contentWidthPt: mmToPt(widthMm - margins.left - margins.right),
@@ -42,27 +71,17 @@ export async function markdownToPdfDefinition(
     codeBackground: mixHex(input.styles.background, input.styles.foreground, 0.06),
     tableBorderColor: mixHex(input.styles.background, input.styles.foreground, 0.22),
     lineHeight: pdfLineHeight(input.styles.font),
-    definitions,
-    headingIds,
-    headingDestinations,
-    footnoteReferences,
+    ...document.structure,
   };
-  ctx.embeddedImages = await preparePdfAssets(
-    [...tree.children, ...[...footnotes.values()].flatMap((note) => note.definition.children)],
-    ctx,
-  );
-  const content = blocksToContent(tree.children, ctx, false);
-  const paragraphSize = pxToPt(input.styles.paragraphSize);
-  const heading3Size = pxToPt(input.styles.heading3Size);
-  const headingMargin = (level: HeadingLevel) =>
-    [0, pxToPt(HEADING_MARGIN_TOP_PX[level]), 0, pxToPt(HEADING_MARGIN_BOTTOM_PX[level])] as [
-      number,
-      number,
-      number,
-      number,
-    ];
+}
 
-  const definition: TDocumentDefinitions = {
+function createBaseDefinition(
+  input: PdfDefinitionInput,
+  margins: PageMargins,
+  ctx: RenderContext,
+  content: TDocumentDefinitions["content"],
+): TDocumentDefinitions {
+  return {
     pageSize: input.paperSize === "letter" ? "LETTER" : "A4",
     pageOrientation: input.orientation,
     pageMargins: [
@@ -73,7 +92,7 @@ export async function markdownToPdfDefinition(
     ],
     defaultStyle: {
       font: PDF_FONT[input.styles.font],
-      fontSize: paragraphSize,
+      fontSize: pxToPt(input.styles.paragraphSize),
       lineHeight: ctx.lineHeight,
       color: input.styles.foreground,
     },
@@ -89,38 +108,7 @@ export async function markdownToPdfDefinition(
         },
       ],
     }),
-    styles: {
-      h1: {
-        fontSize: pxToPt(input.styles.heading1Size),
-        bold: true,
-        margin: headingMargin("h1"),
-      },
-      h2: {
-        fontSize: pxToPt(input.styles.heading2Size),
-        bold: true,
-        margin: headingMargin("h2"),
-      },
-      h3: {
-        fontSize: heading3Size,
-        bold: true,
-        margin: headingMargin("h3"),
-      },
-      h4: {
-        fontSize: heading3Size,
-        bold: true,
-        margin: headingMargin("h4"),
-      },
-      h5: {
-        fontSize: heading3Size,
-        bold: true,
-        margin: headingMargin("h5"),
-      },
-      h6: {
-        fontSize: heading3Size,
-        bold: true,
-        margin: headingMargin("h6"),
-      },
-    },
+    styles: createHeadingStyles(input.styles),
     content,
     pageBreakBefore: input.startH2OnNewPage
       ? (node, container) =>
@@ -136,18 +124,48 @@ export async function markdownToPdfDefinition(
           )
       : undefined,
   };
-  if (footnotes.size === 0) return definition;
-  const notes = [...footnotes.values()].map((note) => ({
-    number: note.number,
-    content: blocksToContent(note.definition.children, ctx, false),
-  }));
-  const { composeFootnotes } = await import("./pdf-footnotes");
-  return composeFootnotes(definition, notes, {
-    width: mmToPt(widthMm),
-    height: mmToPt(heightMm),
-    left: mmToPt(margins.left),
-    right: mmToPt(margins.right),
-    top: mmToPt(margins.top),
-    bottom: mmToPt(margins.bottom),
-  });
+}
+
+function createHeadingStyles(styles: DocumentStyles): TDocumentDefinitions["styles"] {
+  const heading3Size = pxToPt(styles.heading3Size);
+  const headingMargin = (level: HeadingLevel) =>
+    [0, pxToPt(HEADING_MARGIN_TOP_PX[level]), 0, pxToPt(HEADING_MARGIN_BOTTOM_PX[level])] as [
+      number,
+      number,
+      number,
+      number,
+    ];
+
+  return {
+    h1: {
+      fontSize: pxToPt(styles.heading1Size),
+      bold: true,
+      margin: headingMargin("h1"),
+    },
+    h2: {
+      fontSize: pxToPt(styles.heading2Size),
+      bold: true,
+      margin: headingMargin("h2"),
+    },
+    h3: {
+      fontSize: heading3Size,
+      bold: true,
+      margin: headingMargin("h3"),
+    },
+    h4: {
+      fontSize: heading3Size,
+      bold: true,
+      margin: headingMargin("h4"),
+    },
+    h5: {
+      fontSize: heading3Size,
+      bold: true,
+      margin: headingMargin("h5"),
+    },
+    h6: {
+      fontSize: heading3Size,
+      bold: true,
+      margin: headingMargin("h6"),
+    },
+  };
 }

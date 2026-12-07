@@ -44,9 +44,21 @@ export function usePreviewZoom(
   const subscribe = useCallback(
     (onResize: () => void) => {
       if (!scrollContainer) return () => {};
-      const observer = new ResizeObserver(onResize);
+      let frame: number | undefined;
+      const observer = new ResizeObserver(() => {
+        // Zoom changes layout and scrollbars. Publish outside observer delivery
+        // so those changes cannot trigger another resize in the same frame.
+        if (frame !== undefined) return;
+        frame = requestAnimationFrame(() => {
+          frame = undefined;
+          onResize();
+        });
+      });
       observer.observe(scrollContainer);
-      return () => observer.disconnect();
+      return () => {
+        observer.disconnect();
+        if (frame !== undefined) cancelAnimationFrame(frame);
+      };
     },
     [scrollContainer],
   );

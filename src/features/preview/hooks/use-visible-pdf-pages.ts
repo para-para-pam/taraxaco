@@ -13,6 +13,42 @@ export function useVisiblePdfPages(
 ) {
   const hostRef = useRef<HTMLDivElement>(null);
   const virtualScale = Math.max(displayScale, Number.EPSILON);
+  const geometry = usePdfViewportGeometry(
+    hostRef,
+    scrollElement,
+    virtualScale,
+    pageHeightPx,
+    pageCount,
+    message,
+  );
+
+  const scrollMargin = geometry?.scrollMargin ?? 0;
+
+  // PDF pages have a uniform size, so the visible range needs no mutable
+  // virtualizer instance (which would be incompatible with React Compiler).
+  const range = getPreviewPageRange(
+    pageCount,
+    pageHeightPx * virtualScale,
+    PAGE_GAP_PX * virtualScale,
+    (geometry?.scrollTop ?? 0) - scrollMargin,
+    geometry?.height ?? 0,
+    PAGE_OVERSCAN,
+  );
+  const visiblePageIndexes =
+    geometry && scrollElement
+      ? Array.from({ length: range.end - range.start }, (_, index) => range.start + index)
+      : [];
+  return { hostRef, visiblePageIndexes };
+}
+
+function usePdfViewportGeometry(
+  hostRef: import("react").RefObject<HTMLDivElement | null>,
+  scrollElement: HTMLDivElement | null,
+  virtualScale: number,
+  pageHeightPx: number,
+  pageCount: number,
+  message: string | null,
+) {
   const [geometry, setGeometry] = useState<{
     scrollMargin: number;
     scrollTop: number;
@@ -57,23 +93,7 @@ export function useVisiblePdfPages(
       observer.disconnect();
       scrollElement.removeEventListener("scroll", onScroll);
     };
-  }, [scrollElement, virtualScale, pageHeightPx, pageCount, message]);
+  }, [hostRef, scrollElement, virtualScale, pageHeightPx, pageCount, message]);
 
-  const scrollMargin = geometry?.scrollMargin ?? 0;
-
-  // PDF pages have a uniform size, so the visible range needs no mutable
-  // virtualizer instance (which would be incompatible with React Compiler).
-  const range = getPreviewPageRange(
-    pageCount,
-    pageHeightPx * virtualScale,
-    PAGE_GAP_PX * virtualScale,
-    (geometry?.scrollTop ?? 0) - scrollMargin,
-    geometry?.height ?? 0,
-    PAGE_OVERSCAN,
-  );
-  const visiblePageIndexes =
-    geometry && scrollElement
-      ? Array.from({ length: range.end - range.start }, (_, index) => range.start + index)
-      : [];
-  return { hostRef, visiblePageIndexes };
+  return geometry;
 }

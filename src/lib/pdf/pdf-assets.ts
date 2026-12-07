@@ -5,6 +5,18 @@ import { loadSymbolFont } from "./pdf-symbol-font";
 
 type AssetContext = Pick<RenderContext, "definitions" | "contentWidthPt" | "contentHeightPt">;
 
+function embeddedImageSource(node: Nodes, ctx: AssetContext): string | undefined {
+  const url =
+    node.type === "image"
+      ? node.url
+      : node.type === "imageReference"
+        ? ctx.definitions.get(node.identifier)?.url
+        : undefined;
+  return url && /^data:image\/(png|jpeg|jpg);base64,[A-Za-z0-9+/]+={0,2}$/.test(url)
+    ? url
+    : undefined;
+}
+
 /** Prepare asynchronous resources once, then render the tree synchronously.
  * Only four unique images are decoded at a time, independent of tree depth.
  */
@@ -18,15 +30,8 @@ export async function preparePdfAssets(
     for (const node of children) {
       if (node.type === "footnoteDefinition" || node.type === "html") continue;
       if (node.type === "listItem" && node.checked != null) needsSymbols = true;
-      const url =
-        node.type === "image"
-          ? node.url
-          : node.type === "imageReference"
-            ? ctx.definitions.get(node.identifier)?.url
-            : undefined;
-      if (url && /^data:image\/(png|jpeg|jpg);base64,[A-Za-z0-9+/]+={0,2}$/.test(url)) {
-        sources.add(url);
-      }
+      const url = embeddedImageSource(node, ctx);
+      if (url) sources.add(url);
       if ("children" in node) collect(node.children);
     }
   }

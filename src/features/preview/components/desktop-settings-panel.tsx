@@ -20,16 +20,7 @@ export function DesktopSettingsPanel({
   focusOnOpen: boolean;
   onFocusHandled: () => void;
 }) {
-  const pageTab = useRef<HTMLButtonElement>(null);
-  const stylesTab = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (focusOnOpen) {
-      (section === "page" ? pageTab : stylesTab).current?.focus();
-      // Consume the request so responsive remounts do not repeat the handoff.
-      onFocusHandled();
-    }
-  }, [section, focusOnOpen, onFocusHandled]);
+  const { pageTab, stylesTab } = useSettingsTabFocus(section, focusOnOpen, onFocusHandled);
 
   return (
     <aside
@@ -45,20 +36,7 @@ export function DesktopSettingsPanel({
         }
       }}
     >
-      <div className="flex min-h-12 shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-1">
-        <h2 id="desktop-settings-heading" className="min-w-0 truncate text-sm font-medium">
-          Document settings
-        </h2>
-        <Button
-          variant="secondary"
-          size="sm"
-          aria-label="Close document settings"
-          onClick={onClose}
-        >
-          <XIcon data-icon="inline-start" />
-          Close
-        </Button>
-      </div>
+      <DesktopSettingsHeader onClose={onClose} />
       <Tabs
         value={section}
         onValueChange={(value) => {
@@ -88,4 +66,36 @@ export function DesktopSettingsPanel({
       </Tabs>
     </aside>
   );
+}
+
+function DesktopSettingsHeader({ onClose }: { onClose: () => void }) {
+  return (
+    <div className="flex min-h-12 shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-1">
+      <h2 id="desktop-settings-heading" className="min-w-0 truncate text-sm font-medium">
+        Document settings
+      </h2>
+      <Button variant="secondary" size="sm" aria-label="Close document settings" onClick={onClose}>
+        <XIcon data-icon="inline-start" />
+        Close
+      </Button>
+    </div>
+  );
+}
+
+function useSettingsTabFocus(
+  section: DesktopSettingsSection,
+  focusOnOpen: boolean,
+  onFocusHandled: () => void,
+) {
+  const pageTab = useRef<HTMLButtonElement>(null);
+  const stylesTab = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (focusOnOpen) {
+      (section === "page" ? pageTab : stylesTab).current?.focus();
+      // Consume the request so responsive remounts do not repeat the handoff.
+      onFocusHandled();
+    }
+  }, [section, focusOnOpen, onFocusHandled]);
+  return { pageTab, stylesTab };
 }

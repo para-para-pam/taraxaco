@@ -4,7 +4,7 @@ import { openPdfInspection } from "./pdf-inspection";
 import { appConfig } from "@/config/app-config";
 import { markdownToPdfDefinition } from "@/lib/pdf/markdown-to-pdf-definition";
 import type { PdfDefinitionInput } from "@/lib/pdf/markdown-to-pdf-definition";
-import { mapInBatches } from "./map-in-batches";
+import { readPdfPages } from "./read-pdf-pages";
 
 export const syntaxSettings = {
   paperSize: "a4",
@@ -95,15 +95,6 @@ export async function openSyntaxPdf(
 
 export async function openPdfBlob(blob: Blob) {
   const pdf = await openPdfInspection(new Uint8Array(await blob.arrayBuffer()));
-  try {
-    const pages = await mapInBatches(
-      Array.from({ length: pdf.pageCount }, (_, index) => index + 1),
-      2,
-      (pageNumber) => pdf.readPage(pageNumber),
-    );
-    return { pdf, pages, destroy: () => pdf.destroy() };
-  } catch (error) {
-    await pdf.destroy().catch(() => undefined);
-    throw error;
-  }
+  const pages = await readPdfPages(pdf);
+  return { pdf, pages, destroy: () => pdf.destroy() };
 }

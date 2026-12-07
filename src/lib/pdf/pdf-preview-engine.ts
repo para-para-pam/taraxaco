@@ -1,4 +1,9 @@
-import { localEngine, type LocalEngine, type LocalDocumentHandle } from "@embedpdf/engine";
+import {
+  localEngine,
+  type LocalEngine,
+  type LocalDocumentHandle,
+  type PageRenderRaster,
+} from "@embedpdf/engine";
 import workerUrl from "@embedpdf/engine/workers/embedpdf-worker.js?url";
 import wasmUrl from "@embedpdf/engine-runtime-wasm32/embedpdf.wasm?url";
 
@@ -71,34 +76,7 @@ export function openPreviewPdf(bytes: Uint8Array): PreviewPdfTask {
         if (disposed) throw new Error("PDF document is closed");
         const page = pages[pageNumber - 1];
         if (!page) throw new Error("PDF page is unavailable");
-        let cancelled = false;
-        const raster = opened.page(page.ref).render.raw({
-          viewport: { kind: "width", width },
-          background: "white",
-          maxOutputPixels: 16_000_000,
-        });
-        const task: PdfRenderTask = {
-          promise: raster.then((pixels) => {
-            if (cancelled || disposed) return;
-            const context = canvas.getContext("2d");
-            if (!context) throw new Error("PDF canvas is unavailable");
-            const source = new Uint8ClampedArray(pixels.data);
-            const data = new Uint8ClampedArray(pixels.width * pixels.height * 4);
-            for (let row = 0; row < pixels.height; row++) {
-              data.set(
-                source.subarray(row * pixels.stride, row * pixels.stride + pixels.width * 4),
-                row * pixels.width * 4,
-              );
-            }
-            canvas.width = pixels.width;
-            canvas.height = pixels.height;
-            context.putImageData(new ImageData(data, pixels.width, pixels.height), 0, 0);
-          }),
-          cancel() {
-            cancelled = true;
-            raster.abort();
-          },
-        };
+        const task = createRasterTask(opened.page(page.ref), canvas, width, () => disposed);
         renders.add(task);
         void task.promise.then(
           () => renders.delete(task),
@@ -127,4 +105,45 @@ export function openPreviewPdf(bytes: Uint8Array): PreviewPdfTask {
       return destruction;
     },
   };
+}
+
+function paintRaster(canvas: HTMLCanvasElement, pixels: PageRenderRaster) {
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("PDF canvas is unavailable");
+  const source = new Uint8ClampedArray(pixels.data);
+  const data = new Uint8ClampedArray(pixels.width * pixels.height * 4);
+  for (let row = 0; row < pixels.height; row++) {
+    data.set(
+      source.subarray(row * pixels.stride, row * pixels.stride + pixels.width * 4),
+      row * pixels.width * 4,
+    );
+  }
+  canvas.width = pixels.width;
+  canvas.height = pixels.height;
+  context.putImageData(new ImageData(data, pixels.width, pixels.height), 0, 0);
+}
+
+function createRasterTask(
+  page: ReturnType<LocalDocumentHandle["page"]>,
+  canvas: HTMLCanvasElement,
+  width: number,
+  isDisposed: () => boolean,
+): PdfRenderTask {
+  let cancelled = false;
+  const raster = page.render.raw({
+    viewport: { kind: "width", width },
+    background: "white",
+    maxOutputPixels: 16_000_000,
+  });
+  const task: PdfRenderTask = {
+    promise: raster.then((pixels) => {
+      if (cancelled || isDisposed()) return;
+      paintRaster(canvas, pixels);
+    }),
+    cancel() {
+      cancelled = true;
+      raster.abort();
+    },
+  };
+  return task;
 }

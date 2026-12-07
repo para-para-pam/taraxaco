@@ -31,11 +31,7 @@ import { useMarkdownImport } from "@/features/editor/hooks/use-markdown-import";
 import { ImportError } from "@/features/editor/components/import-error";
 
 export function MobileDocumentMenu({ onDocumentOpened }: { onDocumentOpened: () => void }) {
-  const [theme, setAppTheme] = useAppTheme();
   const [aboutOpen, setAboutOpen] = useState(false);
-  const hasDocument = useDocumentStore((state) => state.hasDocument);
-  const fileName = useDocumentStore((state) => state.fileName);
-  const markdown = useDocumentStore((state) => state.markdown);
   const {
     fileInputRef,
     statusMessage,
@@ -61,47 +57,9 @@ export function MobileDocumentMenu({ onDocumentOpened }: { onDocumentOpened: () 
           <MenuIcon strokeWidth={2.25} aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-60">
-          <DropdownMenuGroup>
-            <DropdownMenuItem onClick={handleChooseFile}>
-              <FolderOpenIcon />
-              Open Markdown
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={handleNewDocument}>
-              <FilePlusIcon />
-              New document
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              disabled={!hasDocument}
-              onClick={() => downloadMarkdownSource(markdown, fileName)}
-            >
-              <DownloadIcon />
-              Download Markdown
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
+          <DocumentMenuActions onOpen={handleChooseFile} onNew={handleNewDocument} />
           <DropdownMenuSeparator />
-          <DropdownMenuGroup>
-            <DropdownMenuItem onClick={() => setAppTheme()}>
-              {theme === "dark" ? <SunIcon /> : <MoonIcon />}
-              {theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
-            </DropdownMenuItem>
-            <DropdownMenuLinkItem
-              href={appConfig.env.githubUrl}
-              target="_blank"
-              rel="noreferrer"
-              closeOnClick
-            >
-              <GitHubMarkIcon />
-              GitHub<span className="sr-only"> (opens in a new tab)</span>
-            </DropdownMenuLinkItem>
-            <DropdownMenuLinkItem href={`mailto:${appConfig.env.contactEmail}`} closeOnClick>
-              <MailIcon />
-              Contact
-            </DropdownMenuLinkItem>
-            <DropdownMenuItem onClick={() => setAboutOpen(true)}>
-              <InfoIcon aria-hidden="true" />
-              About &amp; support
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
+          <AppMenuActions onAbout={() => setAboutOpen(true)} />
         </DropdownMenuContent>
       </DropdownMenu>
       <Dialog open={aboutOpen} onOpenChange={setAboutOpen}>
@@ -118,5 +76,58 @@ export function MobileDocumentMenu({ onDocumentOpened }: { onDocumentOpened: () 
         {statusMessage}
       </div>
     </>
+  );
+}
+
+function DocumentMenuActions({ onOpen, onNew }: { onOpen: () => void; onNew: () => void }) {
+  const hasDocument = useDocumentStore((state) => state.hasDocument);
+  const fileName = useDocumentStore((state) => state.fileName);
+  const markdown = useDocumentStore((state) => state.markdown);
+  return (
+    <DropdownMenuGroup>
+      <DropdownMenuItem onClick={onOpen}>
+        <FolderOpenIcon />
+        Open Markdown
+      </DropdownMenuItem>
+      <DropdownMenuItem onClick={onNew}>
+        <FilePlusIcon />
+        New document
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        disabled={!hasDocument}
+        onClick={() => downloadMarkdownSource(markdown, fileName)}
+      >
+        <DownloadIcon />
+        Download Markdown
+      </DropdownMenuItem>
+    </DropdownMenuGroup>
+  );
+}
+function AppMenuActions({ onAbout }: { onAbout: () => void }) {
+  const [theme, setAppTheme] = useAppTheme();
+  return (
+    <DropdownMenuGroup>
+      <DropdownMenuItem onClick={() => setAppTheme()}>
+        {theme === "dark" ? <SunIcon /> : <MoonIcon />}
+        {theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+      </DropdownMenuItem>
+      <DropdownMenuLinkItem
+        href={appConfig.env.githubUrl}
+        target="_blank"
+        rel="noreferrer"
+        closeOnClick
+      >
+        <GitHubMarkIcon />
+        GitHub<span className="sr-only"> (opens in a new tab)</span>
+      </DropdownMenuLinkItem>
+      <DropdownMenuLinkItem href={`mailto:${appConfig.env.contactEmail}`} closeOnClick>
+        <MailIcon />
+        Contact
+      </DropdownMenuLinkItem>
+      <DropdownMenuItem onClick={onAbout}>
+        <InfoIcon aria-hidden="true" />
+        About &amp; support
+      </DropdownMenuItem>
+    </DropdownMenuGroup>
   );
 }

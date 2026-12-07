@@ -31,17 +31,8 @@ function PdfPreviewView({
     "paperSize" | "orientation" | "scrollElement" | "displayScale" | "rasterScale"
   >;
 }) {
-  const {
-    preview,
-    status,
-    message,
-    isError,
-    accessibleDocument,
-    visiblePageIndexesRef,
-    isCurrentRender,
-    handlePageRendered,
-    handlePageRenderError,
-  } = controller;
+  const { preview, status, message, isError, accessibleDocument, visiblePageIndexesRef } =
+    controller;
   const {
     paperSize,
     orientation,
@@ -54,7 +45,6 @@ function PdfPreviewView({
     paperSize,
     orientation,
   );
-  const pageStride = pageHeightPx + PAGE_GAP_PX;
   const { hostRef, visiblePageIndexes } = useVisiblePdfPages(
     scrollElement,
     displayScale,
@@ -80,43 +70,13 @@ function PdfPreviewView({
           {message}
         </p>
       ) : null}
-      <div
-        ref={hostRef}
-        aria-hidden="true"
-        className="relative"
-        style={{
-          width: pageWidthPx,
-          height: pageCount > 0 ? pageCount * pageStride - PAGE_GAP_PX : 0,
-        }}
-      >
-        {preview
-          ? visiblePageIndexes.map((index) => (
-              <div
-                key={index}
-                className="absolute left-0"
-                style={{
-                  top: 0,
-                  width: pageWidthPx,
-                  height: pageHeightPx,
-                  transform: `translateY(${index * pageStride}px)`,
-                }}
-              >
-                <PdfPageCanvas
-                  pdf={preview.pdf}
-                  pageNumber={index + 1}
-                  pageWidthPx={pageWidthPx}
-                  pageHeightPx={pageHeightPx}
-                  rasterScale={rasterScale}
-                  renderKey={preview.renderKey}
-                  markdown={preview.markdown}
-                  isCurrentRender={isCurrentRender}
-                  onRendered={handlePageRendered}
-                  onRenderError={handlePageRenderError}
-                />
-              </div>
-            ))
-          : null}
-      </div>
+      <PdfRasterPages
+        controller={controller}
+        dimensions={{ pageWidthPx, pageHeightPx, pageCount }}
+        hostRef={hostRef}
+        visiblePageIndexes={visiblePageIndexes}
+        rasterScale={rasterScale}
+      />
       {accessibleDocument ? <AccessibleDocumentPreview document={accessibleDocument} /> : null}
     </div>
   );
@@ -135,4 +95,61 @@ function previewDimensions(
     };
   const { widthPx, heightPx } = getPaperDimensionsPx(paperSize, orientation);
   return { pageWidthPx: widthPx, pageHeightPx: heightPx, pageCount: 0 };
+}
+
+function PdfRasterPages({
+  controller,
+  dimensions,
+  hostRef,
+  visiblePageIndexes,
+  rasterScale,
+}: {
+  controller: ReturnType<typeof usePdfPreviewController>;
+  dimensions: ReturnType<typeof previewDimensions>;
+  hostRef: import("react").RefObject<HTMLDivElement | null>;
+  visiblePageIndexes: number[];
+  rasterScale: number;
+}) {
+  const { preview, isCurrentRender, handlePageRendered, handlePageRenderError } = controller;
+  const { pageWidthPx, pageHeightPx, pageCount } = dimensions;
+  const pageStride = pageHeightPx + PAGE_GAP_PX;
+  return (
+    <div
+      ref={hostRef}
+      aria-hidden="true"
+      className="relative"
+      style={{
+        width: pageWidthPx,
+        height: pageCount > 0 ? pageCount * pageStride - PAGE_GAP_PX : 0,
+      }}
+    >
+      {preview
+        ? visiblePageIndexes.map((index) => (
+            <div
+              key={index}
+              className="absolute left-0"
+              style={{
+                top: 0,
+                width: pageWidthPx,
+                height: pageHeightPx,
+                transform: `translateY(${index * pageStride}px)`,
+              }}
+            >
+              <PdfPageCanvas
+                pdf={preview.pdf}
+                pageNumber={index + 1}
+                pageWidthPx={pageWidthPx}
+                pageHeightPx={pageHeightPx}
+                rasterScale={rasterScale}
+                renderKey={preview.renderKey}
+                markdown={preview.markdown}
+                isCurrentRender={isCurrentRender}
+                onRendered={handlePageRendered}
+                onRenderError={handlePageRenderError}
+              />
+            </div>
+          ))
+        : null}
+    </div>
+  );
 }

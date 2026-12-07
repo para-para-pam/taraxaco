@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createDebouncedWriter } from "./document-persistence";
+import { createDebouncedWriter } from "./debounced-writer";
 
 afterEach(() => {
   vi.useRealTimers();

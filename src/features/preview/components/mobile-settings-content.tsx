@@ -61,38 +61,46 @@ export function MobileSettingsContent({
               Adjust the page, typography, and preview zoom.
             </DrawerDescription>
           </DrawerHeader>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            <Field className="mb-4">
-              <FieldLabel htmlFor="mobile-preview-zoom">Preview zoom</FieldLabel>
-              <PreviewZoomSelect
-                id="mobile-preview-zoom"
-                value={zoomMode}
-                onChange={onZoomChange}
-              />
-            </Field>
-            <Tabs defaultValue="page">
-              <TabsList
-                className="min-h-11 w-full"
-                activateOnFocus
-                aria-label="Document settings sections"
-              >
-                <TabsTrigger className="min-h-11" value="page">
-                  Page
-                </TabsTrigger>
-                <TabsTrigger className="min-h-11" value="styles">
-                  Styles
-                </TabsTrigger>
-              </TabsList>
-              <TabsContent value="page" className="flex flex-col gap-4 pt-3">
-                <PageSettingsFields />
-              </TabsContent>
-              <TabsContent value="styles" className="flex flex-col gap-4 pt-3">
-                <StyleSettingsFields />
-              </TabsContent>
-            </Tabs>
-          </div>
+          <MobileSettingsFields zoomMode={zoomMode} onZoomChange={onZoomChange} />
         </DrawerContent>
       </DrawerPrimitive.VirtualKeyboardProvider>
     </Drawer>
+  );
+}
+
+function MobileSettingsFields({
+  zoomMode,
+  onZoomChange,
+}: {
+  zoomMode: PreviewZoomMode;
+  onZoomChange: (value: PreviewZoomMode) => void;
+}) {
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <Field className="mb-4">
+        <FieldLabel htmlFor="mobile-preview-zoom">Preview zoom</FieldLabel>
+        <PreviewZoomSelect id="mobile-preview-zoom" value={zoomMode} onChange={onZoomChange} />
+      </Field>
+      <Tabs defaultValue="page">
+        <TabsList
+          className="min-h-11 w-full"
+          activateOnFocus
+          aria-label="Document settings sections"
+        >
+          <TabsTrigger className="min-h-11" value="page">
+            Page
+          </TabsTrigger>
+          <TabsTrigger className="min-h-11" value="styles">
+            Styles
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="page" className="flex flex-col gap-4 pt-3">
+          <PageSettingsFields />
+        </TabsContent>
+        <TabsContent value="styles" className="flex flex-col gap-4 pt-3">
+          <StyleSettingsFields />
+        </TabsContent>
+      </Tabs>
+    </div>
   );
 }

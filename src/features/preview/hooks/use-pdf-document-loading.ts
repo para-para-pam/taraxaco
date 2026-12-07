@@ -47,34 +47,10 @@ export function usePdfDocumentLoading(
     onUpdatingChange,
     onContentHeightChange,
   } = request;
-  const displayedLoadingTaskRef = useRef<PreviewPdfTask | null>(null);
-  const hasPreviewRef = useRef(false);
-  useEffect(() => {
-    const nextTask = preview?.loadingTask ?? null;
-    const previousTask = displayedLoadingTaskRef.current;
-    displayedLoadingTaskRef.current = nextTask;
-    hasPreviewRef.current = preview !== null;
-    if (previousTask && previousTask !== nextTask) {
-      void previousTask.destroy().catch(() => undefined);
-    }
-  }, [preview]);
+  const { displayedLoadingTaskRef, hasPreviewRef } = useDisplayedPdfTask(preview);
 
   useEffect(() => {
-    let cancelled = false;
-    const controller = new AbortController();
-    let loadingTask: PreviewPdfTask | null = null;
-
-    if (!markdown.trim()) {
-      onContentHeightChange(0);
-      onPdfBlob(null, renderKey);
-      onUpdatingChange(false);
-      return;
-    }
-
-    onUpdatingChange(true);
-
-    const isCancelled = () => cancelled;
-    void loadPdf(
+    return beginPdfLoading(
       {
         markdown,
         paperSize,
@@ -88,31 +64,13 @@ export function usePdfDocumentLoading(
         onUpdatingChange,
         onContentHeightChange,
       },
-      {
-        signal: controller.signal,
-        isCancelled,
-        onLoadingTask: (task) => {
-          loadingTask = task;
-        },
-        onLoaded: (nextPreview) => {
-          hasPreviewRef.current = true;
-          onLoaded(nextPreview);
-        },
-        onError: (text) => {
-          onError(text);
-          if (!hasPreviewRef.current) onContentHeightChange(0);
-        },
-      },
+      { displayedLoadingTaskRef, hasPreviewRef },
+      onLoaded,
+      onError,
     );
-
-    return () => {
-      cancelled = true;
-      controller.abort();
-      if (loadingTask && displayedLoadingTaskRef.current !== loadingTask) {
-        void loadingTask.destroy().catch(() => undefined);
-      }
-    };
   }, [
+    displayedLoadingTaskRef,
+    hasPreviewRef,
     emptyMessage,
     markdown,
     margins,
@@ -127,7 +85,66 @@ export function usePdfDocumentLoading(
     onLoaded,
     onError,
   ]);
+}
 
+function beginPdfLoading(
+  request: LoadingRequest,
+  { displayedLoadingTaskRef, hasPreviewRef }: ReturnType<typeof useDisplayedPdfTask>,
+  onLoaded: (preview: RenderedPdfDocument) => void,
+  onError: (text: string) => void,
+) {
+  const { markdown, renderKey, onContentHeightChange, onPdfBlob, onUpdatingChange } = request;
+  let cancelled = false;
+  const controller = new AbortController();
+  let loadingTask: PreviewPdfTask | null = null;
+
+  if (!markdown.trim()) {
+    onContentHeightChange(0);
+    onPdfBlob(null, renderKey);
+    onUpdatingChange(false);
+    return;
+  }
+
+  onUpdatingChange(true);
+
+  const isCancelled = () => cancelled;
+  void loadPdf(request, {
+    signal: controller.signal,
+    isCancelled,
+    onLoadingTask: (task) => {
+      loadingTask = task;
+    },
+    onLoaded: (nextPreview) => {
+      hasPreviewRef.current = true;
+      onLoaded(nextPreview);
+    },
+    onError: (text) => {
+      onError(text);
+      if (!hasPreviewRef.current) onContentHeightChange(0);
+    },
+  });
+
+  return () => {
+    cancelled = true;
+    controller.abort();
+    if (loadingTask && displayedLoadingTaskRef.current !== loadingTask) {
+      void loadingTask.destroy().catch(() => undefined);
+    }
+  };
+}
+
+function useDisplayedPdfTask(preview: RenderedPdfDocument | null) {
+  const displayedLoadingTaskRef = useRef<PreviewPdfTask | null>(null);
+  const hasPreviewRef = useRef(false);
+  useEffect(() => {
+    const nextTask = preview?.loadingTask ?? null;
+    const previousTask = displayedLoadingTaskRef.current;
+    displayedLoadingTaskRef.current = nextTask;
+    hasPreviewRef.current = preview !== null;
+    if (previousTask && previousTask !== nextTask) {
+      void previousTask.destroy().catch(() => undefined);
+    }
+  }, [preview]);
   useEffect(
     () => () => {
       const loadingTask = displayedLoadingTaskRef.current;
@@ -136,35 +153,24 @@ export function usePdfDocumentLoading(
     },
     [],
   );
+  return { displayedLoadingTaskRef, hasPreviewRef };
 }
 
-async function loadPdf(
-  {
-    markdown,
-    paperSize,
-    orientation,
-    startH2OnNewPage,
-    margins,
-    styles,
-    renderKey,
-    onPdfBlob,
-    onUpdatingChange,
-    onContentHeightChange,
-  }: LoadingRequest,
-  {
-    signal,
-    isCancelled,
-    onLoadingTask,
-    onLoaded,
-    onError,
-  }: {
-    signal: AbortSignal;
-    isCancelled: () => boolean;
-    onLoadingTask: (task: PreviewPdfTask) => void;
-    onLoaded: (preview: RenderedPdfDocument) => void;
-    onError: (text: string) => void;
-  },
-) {
+interface PdfLoadingCallbacks {
+  signal: AbortSignal;
+  isCancelled: () => boolean;
+  onLoadingTask: (task: PreviewPdfTask) => void;
+  onLoaded: (preview: RenderedPdfDocument) => void;
+  onError: (text: string) => void;
+}
+
+type LoadedPdf = Awaited<ReturnType<typeof processDocument>> & {
+  pdf: PreviewPdfDocument;
+  loadingTask: PreviewPdfTask;
+};
+
+async function loadPdf(request: LoadingRequest, callbacks: PdfLoadingCallbacks) {
+  const { signal, isCancelled, onLoadingTask, onError } = callbacks;
   let loadingTask: PreviewPdfTask | undefined;
   const releaseWarmup = warmPreviewPdf();
   const stopWarmup = () => {
@@ -172,61 +178,71 @@ async function loadPdf(
   };
   signal.addEventListener("abort", stopWarmup, { once: true });
   try {
-    const { blob, document } = await processDocument(
-      {
-        markdown,
-        paperSize,
-        orientation,
-        startH2OnNewPage,
-        margins,
-        styles,
-      },
-      signal,
-    );
-    if (isCancelled()) {
-      return;
-    }
-
-    const data = new Uint8Array(await blob.arrayBuffer());
-    if (isCancelled()) {
-      return;
-    }
-
-    const nextLoadingTask = openPreviewPdf(data);
-    loadingTask = nextLoadingTask;
-    stopWarmup();
-    onLoadingTask(nextLoadingTask);
-    const nextPdf = await nextLoadingTask.promise;
-    if (isCancelled()) {
-      await nextLoadingTask.destroy();
-      return;
-    }
-
-    const nextPageSize = getPaperDimensionsPx(paperSize, orientation);
-    onLoaded({
-      pdf: nextPdf,
-      loadingTask: nextLoadingTask,
-      markdown,
-      document,
-      renderKey,
-      pageWidthPx: nextPageSize.widthPx,
-      pageHeightPx: nextPageSize.heightPx,
+    const loaded = await generatePreviewPdf(request, callbacks, (task) => {
+      loadingTask = task;
+      stopWarmup();
+      onLoadingTask(task);
     });
-    onPdfBlob(blob, renderKey);
-    onContentHeightChange(
-      nextPdf.pageCount * nextPageSize.heightPx + Math.max(0, nextPdf.pageCount - 1) * PAGE_GAP_PX,
-    );
+    if (!loaded) return;
+    if (isCancelled()) {
+      await loaded.loadingTask.destroy();
+      return;
+    }
+    publishLoadedPdf(request, loaded, callbacks.onLoaded);
   } catch (error) {
     await loadingTask?.destroy().catch(() => undefined);
-    if (isCancelled()) {
-      return;
-    }
+    if (isCancelled()) return;
     const text = error instanceof Error ? error.message : "Could not render the preview.";
-    onPdfBlob(null, renderKey);
-    onUpdatingChange(false);
+    request.onPdfBlob(null, request.renderKey);
+    request.onUpdatingChange(false);
     onError(text);
   } finally {
     signal.removeEventListener("abort", stopWarmup);
     stopWarmup();
   }
+}
+
+async function generatePreviewPdf(
+  request: LoadingRequest,
+  { signal, isCancelled }: PdfLoadingCallbacks,
+  onOpening: (task: PreviewPdfTask) => void,
+): Promise<LoadedPdf | undefined> {
+  const { markdown, paperSize, orientation, startH2OnNewPage, margins, styles } = request;
+  const result = await processDocument(
+    { markdown, paperSize, orientation, startH2OnNewPage, margins, styles },
+    signal,
+  );
+  if (isCancelled()) return;
+  const data = new Uint8Array(await result.blob.arrayBuffer());
+  if (isCancelled()) return;
+  const loadingTask = openPreviewPdf(data);
+  onOpening(loadingTask);
+  const pdf = await loadingTask.promise;
+  if (isCancelled()) {
+    await loadingTask.destroy();
+    return;
+  }
+  return { ...result, pdf, loadingTask };
+}
+
+function publishLoadedPdf(
+  request: LoadingRequest,
+  { pdf, loadingTask, blob, document }: LoadedPdf,
+  onLoaded: PdfLoadingCallbacks["onLoaded"],
+) {
+  const { markdown, renderKey, paperSize, orientation } = request;
+  const { widthPx, heightPx } = getPaperDimensionsPx(paperSize, orientation);
+  onLoaded({
+    pdf,
+    loadingTask,
+    markdown,
+    document,
+    renderKey,
+    pageWidthPx: widthPx,
+    pageHeightPx: heightPx,
+  });
+  request.onPdfBlob(blob, renderKey);
+  request.onContentHeightChange(
+    pdf.pageCount * heightPx + Math.max(0, pdf.pageCount - 1) * PAGE_GAP_PX,
+  );
 }

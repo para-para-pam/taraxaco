@@ -83,6 +83,11 @@ the module). The build never calculates this year. The pre-paint inline theme sc
 the same configured storage key through Vite's HTML transform, preserving theme startup.
 
 - The shared Zustand document store owns editor content and document preferences; keep transient UI state in its owning component or hook.
+- `lib/document/document-preferences` owns preference serialization and legacy
+  localStorage parsing. `lib/document/debounced-writer` owns the ordered write
+  queue; `document-persistence` owns IndexedDB access. The store coordinates
+  hydration, migration, and persistence errors without mixing those storage
+  implementations into its actions.
 - Use localStorage for lightweight preferences; document autosave uses IndexedDB through `lib/document/document-persistence`.
 - Never persist document content unnecessarily.
 - Handle unavailable storage and storage quota errors gracefully.
@@ -132,6 +137,11 @@ renderer and accessible Markdown preview stay outside the initial workspace
 bundle. Clearing the document releases the preview and resets export readiness.
 Loading and chunk-failure messages keep the workspace usable while the preview
 loads or if it cannot load.
+
+Fit-width zoom coalesces viewport resize notifications into the next animation
+frame. Updating zoom during ResizeObserver delivery changes the PDF layout and
+scrollbars, which can trigger another resize in the same frame. Replacing or
+detaching the viewport cancels any queued zoom notification.
 
 The PDF download helper stays lightweight: saving uses the PDF blob already
 shown in the preview, while the application worker owns generation and loads its
