@@ -88,38 +88,48 @@ describe("architecture boundaries", () => {
     expect(violation(from, to)).toBe(rejected);
   });
 
-  it("inspects imports, re-exports and literal dynamic imports, including types", () => {
-    expect(
-      importsIn(`
+  it(
+    "inspects imports, re-exports and literal dynamic imports, including types",
+    testInspectsImportsReExportsAndLiteralDynamicImportsIncludingTypes,
+  );
+
+  it(
+    "keeps production modules within their dependency boundaries",
+    testKeepsProductionModulesWithinTheirDependencyBoundaries,
+  );
+});
+
+function testInspectsImportsReExportsAndLiteralDynamicImportsIncludingTypes() {
+  expect(
+    importsIn(`
       import type { DocumentStyles } from '@/types/document';
       export { Preview } from '@/features/preview/components/preview';
       export * from '../app/app';
       const editor = import('./editor');
     `),
-    ).toEqual([
-      "@/types/document",
-      "@/features/preview/components/preview",
-      "../app/app",
-      "./editor",
-    ]);
-  });
+  ).toEqual([
+    "@/types/document",
+    "@/features/preview/components/preview",
+    "../app/app",
+    "./editor",
+  ]);
+}
 
-  it("keeps production modules within their dependency boundaries", () => {
-    const failures: string[] = [];
-    for (const entry of readdirSync(sourceRoot, { recursive: true, withFileTypes: true })) {
-      if (!entry.isFile() || !/\.[jt]sx?$/.test(entry.name)) continue;
-      const absolute = path.join(entry.parentPath, entry.name);
-      const file = path.relative(sourceRoot, absolute).split(path.sep).join("/");
-      if (
-        /^(?:testing|test)\//.test(file) ||
-        /\.(?:test|spec)\.[jt]sx?$/.test(file) ||
-        file.endsWith(".d.ts")
-      )
-        continue;
-      for (const dependency of importsIn(readFileSync(absolute, "utf8"))) {
-        if (violation(file, dependency)) failures.push(`${file} → ${dependency}`);
-      }
+function testKeepsProductionModulesWithinTheirDependencyBoundaries() {
+  const failures: string[] = [];
+  for (const entry of readdirSync(sourceRoot, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile() || !/\.[jt]sx?$/.test(entry.name)) continue;
+    const absolute = path.join(entry.parentPath, entry.name);
+    const file = path.relative(sourceRoot, absolute).split(path.sep).join("/");
+    if (
+      /^(?:testing|test)\//.test(file) ||
+      /\.(?:test|spec)\.[jt]sx?$/.test(file) ||
+      file.endsWith(".d.ts")
+    )
+      continue;
+    for (const dependency of importsIn(readFileSync(absolute, "utf8"))) {
+      if (violation(file, dependency)) failures.push(`${file} → ${dependency}`);
     }
-    expect(failures).toEqual([]);
-  });
-});
+  }
+  expect(failures).toEqual([]);
+}

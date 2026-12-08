@@ -65,15 +65,7 @@ export function StyleSettingsFields() {
   );
 }
 
-function StyleColorField({
-  name,
-  label,
-  fallback,
-}: {
-  name: "background" | "foreground";
-  label: string;
-  fallback: string;
-}) {
+function StyleColorField({ name, label, fallback }: StyleColorFieldProps) {
   const styles = useDocumentStore((state) => state.styles);
   const setStyles = useDocumentStore((state) => state.setStyles);
   return (
@@ -149,11 +141,6 @@ function StyleFontField() {
 }
 
 function StyleSizeFields() {
-  const [sizeDrafts, setSizeDrafts] = useState<
-    Partial<Record<"heading1Size" | "heading2Size" | "heading3Size" | "paragraphSize", string>>
-  >({});
-  const styles = useDocumentStore((state) => state.styles);
-  const setStyles = useDocumentStore((state) => state.setStyles);
   return (
     <div className="grid grid-cols-2 gap-3">
       {(
@@ -164,38 +151,57 @@ function StyleSizeFields() {
           ["paragraphSize", "Paragraph (px)"],
         ] as const
       ).map(([key, label]) => (
-        <Field key={key}>
-          <FieldLabel htmlFor={`style-${key}`}>{label}</FieldLabel>
-          <Input
-            id={`style-${key}`}
-            type="number"
-            min={8}
-            max={96}
-            step={1}
-            value={sizeDrafts[key] ?? String(styles[key])}
-            onChange={(event) => {
-              const value = event.target.value;
-              setSizeDrafts((current) => ({ ...current, [key]: value }));
-              const next = parseSize(value);
-              if (next !== null) {
-                setStyles({ [key]: next });
-              }
-            }}
-            onBlur={(event) => {
-              const value = event.target.value.trim();
-              const parsed = value === "" ? null : Number(value);
-              if (parsed !== null && Number.isFinite(parsed)) {
-                setStyles({ [key]: Math.min(96, Math.max(8, parsed)) });
-              }
-              setSizeDrafts((current) => {
-                const next = { ...current };
-                delete next[key];
-                return next;
-              });
-            }}
-          />
-        </Field>
+        <StyleSizeField key={key} name={key} label={label} />
       ))}
     </div>
+  );
+}
+
+type StyleColorFieldProps = {
+  name: "background" | "foreground";
+  label: string;
+  fallback: string;
+};
+
+type StyleSizeName = "heading1Size" | "heading2Size" | "heading3Size" | "paragraphSize";
+function StyleSizeField({ name, label }: { name: StyleSizeName; label: string }) {
+  const [sizeDrafts, setSizeDrafts] = useState<
+    Partial<Record<"heading1Size" | "heading2Size" | "heading3Size" | "paragraphSize", string>>
+  >({});
+  const styles = useDocumentStore((state) => state.styles);
+  const setStyles = useDocumentStore((state) => state.setStyles);
+
+  return (
+    <Field>
+      <FieldLabel htmlFor={`style-${name}`}>{label}</FieldLabel>
+      <Input
+        id={`style-${name}`}
+        type="number"
+        min={8}
+        max={96}
+        step={1}
+        value={sizeDrafts[name] ?? String(styles[name])}
+        onChange={(event) => {
+          const value = event.target.value;
+          setSizeDrafts((current) => ({ ...current, [name]: value }));
+          const next = parseSize(value);
+          if (next !== null) {
+            setStyles({ [name]: next });
+          }
+        }}
+        onBlur={(event) => {
+          const value = event.target.value.trim();
+          const parsed = value === "" ? null : Number(value);
+          if (parsed !== null && Number.isFinite(parsed)) {
+            setStyles({ [name]: Math.min(96, Math.max(8, parsed)) });
+          }
+          setSizeDrafts((current) => {
+            const next = { ...current };
+            delete next[name];
+            return next;
+          });
+        }}
+      />
+    </Field>
   );
 }

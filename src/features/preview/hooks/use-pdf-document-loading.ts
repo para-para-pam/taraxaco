@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import {
   openPreviewPdf,
   warmPreviewPdf,
@@ -34,57 +34,44 @@ export function usePdfDocumentLoading(
   onLoaded: (preview: RenderedPdfDocument) => void,
   onError: (text: string) => void,
 ) {
-  const {
-    markdown,
-    paperSize,
-    orientation,
-    startH2OnNewPage,
-    margins,
-    styles,
-    renderKey,
-    emptyMessage,
-    onPdfBlob,
-    onUpdatingChange,
-    onContentHeightChange,
-  } = request;
+  const stableRequest = useLoadingRequest(request);
   const { displayedLoadingTaskRef, hasPreviewRef } = useDisplayedPdfTask(preview);
+  useEffect(
+    () =>
+      beginPdfLoading(stableRequest, { displayedLoadingTaskRef, hasPreviewRef }, onLoaded, onError),
+    [stableRequest, displayedLoadingTaskRef, hasPreviewRef, onLoaded, onError],
+  );
+}
 
-  useEffect(() => {
-    return beginPdfLoading(
-      {
-        markdown,
-        paperSize,
-        orientation,
-        startH2OnNewPage,
-        margins,
-        styles,
-        renderKey,
-        emptyMessage,
-        onPdfBlob,
-        onUpdatingChange,
-        onContentHeightChange,
-      },
-      { displayedLoadingTaskRef, hasPreviewRef },
-      onLoaded,
-      onError,
-    );
-  }, [
-    displayedLoadingTaskRef,
-    hasPreviewRef,
-    emptyMessage,
-    markdown,
-    margins,
-    onContentHeightChange,
-    onPdfBlob,
-    onUpdatingChange,
-    orientation,
-    paperSize,
-    renderKey,
-    styles,
-    startH2OnNewPage,
-    onLoaded,
-    onError,
-  ]);
+function useLoadingRequest(request: LoadingRequest) {
+  return useMemo(
+    () => ({
+      markdown: request.markdown,
+      paperSize: request.paperSize,
+      orientation: request.orientation,
+      startH2OnNewPage: request.startH2OnNewPage,
+      margins: request.margins,
+      styles: request.styles,
+      renderKey: request.renderKey,
+      emptyMessage: request.emptyMessage,
+      onPdfBlob: request.onPdfBlob,
+      onUpdatingChange: request.onUpdatingChange,
+      onContentHeightChange: request.onContentHeightChange,
+    }),
+    [
+      request.emptyMessage,
+      request.markdown,
+      request.margins,
+      request.onContentHeightChange,
+      request.onPdfBlob,
+      request.onUpdatingChange,
+      request.orientation,
+      request.paperSize,
+      request.renderKey,
+      request.styles,
+      request.startH2OnNewPage,
+    ],
+  );
 }
 
 function beginPdfLoading(
@@ -94,7 +81,6 @@ function beginPdfLoading(
   onError: (text: string) => void,
 ) {
   const { markdown, renderKey, onContentHeightChange, onPdfBlob, onUpdatingChange } = request;
-  let cancelled = false;
   const controller = new AbortController();
   let loadingTask: PreviewPdfTask | null = null;
 
@@ -107,7 +93,7 @@ function beginPdfLoading(
 
   onUpdatingChange(true);
 
-  const isCancelled = () => cancelled;
+  const isCancelled = () => controller.signal.aborted;
   void loadPdf(request, {
     signal: controller.signal,
     isCancelled,
@@ -125,7 +111,6 @@ function beginPdfLoading(
   });
 
   return () => {
-    cancelled = true;
     controller.abort();
     if (loadingTask && displayedLoadingTaskRef.current !== loadingTask) {
       void loadingTask.destroy().catch(() => undefined);

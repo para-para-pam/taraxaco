@@ -70,21 +70,7 @@ export function openPreviewPdf(bytes: Uint8Array): PreviewPdfTask {
     document = opened;
     const { pages } = await opened.pages.list();
     if (disposed) throw new DOMException("PDF loading cancelled", "AbortError");
-    return {
-      pageCount: pages.length,
-      renderPage({ canvas, pageNumber, width }) {
-        if (disposed) throw new Error("PDF document is closed");
-        const page = pages[pageNumber - 1];
-        if (!page) throw new Error("PDF page is unavailable");
-        const task = createRasterTask(opened.page(page.ref), canvas, width, () => disposed);
-        renders.add(task);
-        void task.promise.then(
-          () => renders.delete(task),
-          () => renders.delete(task),
-        );
-        return task;
-      },
-    };
+    return previewDocument(opened, pages, renders, () => disposed);
   });
   return {
     promise,
@@ -146,4 +132,27 @@ function createRasterTask(
     },
   };
   return task;
+}
+
+function previewDocument(
+  opened: LocalDocumentHandle,
+  pages: Awaited<ReturnType<LocalDocumentHandle["pages"]["list"]>>["pages"],
+  renders: Set<PdfRenderTask>,
+  isDisposed: () => boolean,
+): PreviewPdfDocument {
+  return {
+    pageCount: pages.length,
+    renderPage({ canvas, pageNumber, width }) {
+      if (isDisposed()) throw new Error("PDF document is closed");
+      const page = pages[pageNumber - 1];
+      if (!page) throw new Error("PDF page is unavailable");
+      const task = createRasterTask(opened.page(page.ref), canvas, width, isDisposed);
+      renders.add(task);
+      void task.promise.then(
+        () => renders.delete(task),
+        () => renders.delete(task),
+      );
+      return task;
+    },
+  };
 }

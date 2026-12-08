@@ -78,15 +78,7 @@ export const useDocumentStore = create<DocumentState>((set, get) => ({
   hasDocument: legacy.hasDocument ?? false,
   fileName: legacy.fileName ?? null,
   markdown: legacy.markdown ?? EMPTY_MARKDOWN,
-  paperSize:
-    storedPreferences.paperSize ?? legacy.paperSize ?? appConfig.document.defaults.paperSize,
-  orientation:
-    storedPreferences.orientation ?? legacy.orientation ?? appConfig.document.defaults.orientation,
-  startH2OnNewPage:
-    storedPreferences.startH2OnNewPage ?? appConfig.document.defaults.startH2OnNewPage,
-  margins: storedPreferences.margins ??
-    legacy.margins ?? { ...appConfig.document.defaults.margins },
-  styles: storedPreferences.styles ?? legacy.styles ?? { ...appConfig.document.defaults.styles },
+  ...initialPreferences(),
   ...createDocumentActions(set),
   ...createPreferenceActions(set, get),
 }));
@@ -143,37 +135,17 @@ function createPreferenceActions(
   set: SetDocumentState,
   get: () => DocumentState,
 ): PreferenceActions {
+  const update = (next: Partial<Preferences>) =>
+    set((state) => {
+      queueMicrotask(() => savePreferences({ ...state, ...next }));
+      return next;
+    });
   return {
-    setPaperSize: (paperSize) =>
-      set((state) => {
-        const next = { paperSize };
-        queueMicrotask(() => savePreferences({ ...state, ...next }));
-        return next;
-      }),
-    setOrientation: (orientation) =>
-      set((state) => {
-        const next = { orientation };
-        queueMicrotask(() => savePreferences({ ...state, ...next }));
-        return next;
-      }),
-    setMargins: (margins) =>
-      set((state) => {
-        const next = { margins: { ...state.margins, ...margins } };
-        queueMicrotask(() => savePreferences({ ...state, ...next }));
-        return next;
-      }),
-    setStartH2OnNewPage: (enabled) =>
-      set((state) => {
-        const next = { startH2OnNewPage: enabled };
-        queueMicrotask(() => savePreferences({ ...state, ...next }));
-        return next;
-      }),
-    setStyles: (styles) =>
-      set((state) => {
-        const next = { styles: { ...state.styles, ...styles } };
-        queueMicrotask(() => savePreferences({ ...state, ...next }));
-        return next;
-      }),
+    setPaperSize: (paperSize) => update({ paperSize }),
+    setOrientation: (orientation) => update({ orientation }),
+    setMargins: (margins) => update({ margins: { ...get().margins, ...margins } }),
+    setStartH2OnNewPage: (startH2OnNewPage) => update({ startH2OnNewPage }),
+    setStyles: (styles) => update({ styles: { ...get().styles, ...styles } }),
     resetPageSettings: () =>
       set(() => {
         const next = {
@@ -230,4 +202,20 @@ export function hydrateDocumentStore(): Promise<void> {
 
 if (typeof window !== "undefined") {
   window.addEventListener("pagehide", () => void documentWriter.flush());
+}
+
+function initialPreferences(): Preferences {
+  return {
+    paperSize:
+      storedPreferences.paperSize ?? legacy.paperSize ?? appConfig.document.defaults.paperSize,
+    orientation:
+      storedPreferences.orientation ??
+      legacy.orientation ??
+      appConfig.document.defaults.orientation,
+    startH2OnNewPage:
+      storedPreferences.startH2OnNewPage ?? appConfig.document.defaults.startH2OnNewPage,
+    margins: storedPreferences.margins ??
+      legacy.margins ?? { ...appConfig.document.defaults.margins },
+    styles: storedPreferences.styles ?? legacy.styles ?? { ...appConfig.document.defaults.styles },
+  };
 }

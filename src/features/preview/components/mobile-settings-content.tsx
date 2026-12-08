@@ -26,15 +26,7 @@ export function MobileSettingsContent({
   focusOnOpen,
   triggerRef,
   id,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  focusOnOpen: boolean;
-  triggerRef: import("react").RefObject<HTMLButtonElement | null>;
-  id: string;
-  zoomMode: PreviewZoomMode;
-  onZoomChange: (value: PreviewZoomMode) => void;
-}) {
+}: MobileSettingsContentProps) {
   return (
     <Drawer
       open={open}
@@ -50,17 +42,7 @@ export function MobileSettingsContent({
           className="mobile-settings-drawer"
           initialFocus={() => focusOnOpen}
         >
-          <DrawerHeader className="shrink-0">
-            <div className="flex items-center justify-between gap-2">
-              <DrawerTitle>Document settings</DrawerTitle>
-              <DrawerClose render={<Button variant="default" className="min-w-20" />}>
-                Done
-              </DrawerClose>
-            </div>
-            <DrawerDescription className="py-3">
-              Adjust the page, typography, and preview zoom.
-            </DrawerDescription>
-          </DrawerHeader>
+          <MobileSettingsHeader />
           <MobileSettingsFields zoomMode={zoomMode} onZoomChange={onZoomChange} />
         </DrawerContent>
       </DrawerPrimitive.VirtualKeyboardProvider>
@@ -68,13 +50,7 @@ export function MobileSettingsContent({
   );
 }
 
-function MobileSettingsFields({
-  zoomMode,
-  onZoomChange,
-}: {
-  zoomMode: PreviewZoomMode;
-  onZoomChange: (value: PreviewZoomMode) => void;
-}) {
+function MobileSettingsFields({ zoomMode, onZoomChange }: MobileSettingsFieldsProps) {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
       <Field className="mb-4">
@@ -102,5 +78,34 @@ function MobileSettingsFields({
         </TabsContent>
       </Tabs>
     </div>
+  );
+}
+
+type MobileSettingsContentProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  focusOnOpen: boolean;
+  triggerRef: import("react").RefObject<HTMLButtonElement | null>;
+  id: string;
+  zoomMode: PreviewZoomMode;
+  onZoomChange: (value: PreviewZoomMode) => void;
+};
+
+type MobileSettingsFieldsProps = {
+  zoomMode: PreviewZoomMode;
+  onZoomChange: (value: PreviewZoomMode) => void;
+};
+
+function MobileSettingsHeader() {
+  return (
+    <DrawerHeader className="shrink-0">
+      <div className="flex items-center justify-between gap-2">
+        <DrawerTitle>Document settings</DrawerTitle>
+        <DrawerClose render={<Button variant="default" className="min-w-20" />}>Done</DrawerClose>
+      </div>
+      <DrawerDescription className="py-3">
+        Adjust the page, typography, and preview zoom.
+      </DrawerDescription>
+    </DrawerHeader>
   );
 }

@@ -31,12 +31,7 @@ export async function composeFootnotes(
   const gap = 6;
   const maxNoteHeight = (height - top - bottom) * 0.45;
   const noteParts = await measureFootnotes(definition, notes, geometry, maxNoteHeight);
-  const firstPartsHeight = [...noteParts.values()].reduce(
-    (sum, parts) => sum + (parts[0]?.height ?? 0) + gap,
-    0,
-  );
-  const largestPart = Math.max(...[...noteParts.values()].flat().map((part) => part.height + gap));
-  const reserve = Math.min(maxNoteHeight, Math.max(firstPartsHeight, largestPart)) + gap;
+  const reserve = footnoteReservation(noteParts, maxNoteHeight, gap);
   const body = await measure({
     ...definition,
     background: undefined,
@@ -48,18 +43,7 @@ export async function composeFootnotes(
   const pageContents: Content[] = [];
   for (let pageIndex = 0; pageIndex < body.length || pending.length > 0; pageIndex++) {
     const page = body[pageIndex];
-    const references =
-      page?.items.flatMap((entry) =>
-        entry.type === "line"
-          ? entry.item.inlines.flatMap((inline) => reference(inline) ?? [])
-          : [],
-      ) ?? [];
-    const onPage = new Map<number, Reference[]>();
-    for (const ref of references) {
-      const list = onPage.get(ref.number) ?? [];
-      list.push(ref);
-      onPage.set(ref.number, list);
-    }
+    const onPage = pageReferences(page);
     // New notes must start on their reference page. Share space fairly with
     // continuations rather than letting one oversized note delay all others.
     pending.unshift(
@@ -194,4 +178,32 @@ function collectMeasuredNotes(measuredNotes: LayoutPage[], noteParts: Map<number
     if (!parts) throw new Error("Could not identify the measured footnote.");
     parts.push(partFrom(page.items));
   }
+}
+
+function pageReferences(page: LayoutPage | undefined) {
+  const references =
+    page?.items.flatMap((entry) =>
+      entry.type === "line" ? entry.item.inlines.flatMap((inline) => reference(inline) ?? []) : [],
+    ) ?? [];
+  const onPage = new Map<number, Reference[]>();
+  for (const ref of references) {
+    const list = onPage.get(ref.number) ?? [];
+    list.push(ref);
+    onPage.set(ref.number, list);
+  }
+
+  return onPage;
+}
+
+function footnoteReservation(
+  noteParts: Map<number, NotePart[]>,
+  maxNoteHeight: number,
+  gap: number,
+) {
+  const firstPartsHeight = [...noteParts.values()].reduce(
+    (sum, parts) => sum + (parts[0]?.height ?? 0) + gap,
+    0,
+  );
+  const largestPart = Math.max(...[...noteParts.values()].flat().map((part) => part.height + gap));
+  return Math.min(maxNoteHeight, Math.max(firstPartsHeight, largestPart)) + gap;
 }

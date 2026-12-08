@@ -44,6 +44,14 @@ viewport replacement, detachment, or unmount. JSDOM cannot reproduce native resi
 delivery loops; also check settings toggles, pane resizing, and responsive layout
 changes in a browser, including Vite's forwarded window-error log.
 
+For the scrollbar regression, use a one-page A4 portrait document with classic
+(non-overlay) scrollbars. Resize the preview so the page plus padding nearly fills
+its height, then scroll, resize the pane, and switch between 100% and Fit width.
+The PDF must stay visible and downloadable without repeated width changes or a
+maximum-update-depth error. A 600 × 820 px scroll viewport (600 × 868 px preview
+pane including its toolbar) with 16 px scrollbars reproduced the crash before the
+stable-gutter fix. JSDOM does not model this feedback loop; verify it in a browser.
+
 Run `pnpm check` for type checks, lint, Fallow, React Doctor, all Vitest tests, and the production build.
 Run `pnpm check:react` to check React Doctor diagnostics independently. It scans the full
 project and fails on warnings or errors. The script sets `CI=true` for React Doctor

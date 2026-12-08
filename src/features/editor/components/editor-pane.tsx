@@ -17,16 +17,8 @@ const MarkdownSourceEditor = lazy(async () => {
 export function EditorPane({ inert = false }: { inert?: boolean }) {
   const hasDocument = useDocumentStore((state) => state.hasDocument);
 
-  const {
-    fileInputRef,
-    statusMessage,
-    errorMessage,
-    dismissError,
-    importFile,
-    handleNewDocument,
-    handleChooseFile,
-    handleFileChange,
-  } = useMarkdownImport();
+  const importer = useMarkdownImport();
+  const { importFile, handleChooseFile, handleNewDocument } = importer;
 
   const { isDragging, handleDragOver, handleDragLeave, handleDrop } = useMarkdownDrop(importFile);
 
@@ -50,15 +42,7 @@ export function EditorPane({ inert = false }: { inert?: boolean }) {
         onNew={handleNewDocument}
       />
 
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept={MARKDOWN_ACCEPT}
-        className="hidden"
-        onChange={handleFileChange}
-      />
-
-      {errorMessage ? <ImportError message={errorMessage} onDismiss={dismissError} /> : null}
+      <EditorImportFeedback importer={importer} />
 
       <div className="flex min-h-0 flex-1 flex-col p-2 lg:p-4">
         {hasDocument ? (
@@ -69,7 +53,7 @@ export function EditorPane({ inert = false }: { inert?: boolean }) {
       </div>
 
       <div aria-live="polite" className="sr-only">
-        {statusMessage}
+        {importer.statusMessage}
       </div>
     </section>
   );
@@ -86,7 +70,6 @@ function EditorToolbar({
   onNew,
 }: EditorFileActions & { hasDocument: boolean }) {
   const fileName = useDocumentStore((state) => state.fileName);
-  const markdown = useDocumentStore((state) => state.markdown);
   return (
     <div
       className={cn(
@@ -100,40 +83,7 @@ function EditorToolbar({
       >
         {hasDocument ? (fileName ?? "Untitled") : "Markdown"}
       </h2>
-      {hasDocument ? (
-        <div className="flex shrink-0 items-center gap-2 max-lg:w-[calc(50%-0.25rem)]">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="max-lg:min-w-0 max-lg:flex-1"
-            onClick={onOpen}
-          >
-            <FolderOpenIcon data-icon="inline-start" />
-            Open
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="max-lg:min-w-0 max-lg:flex-1"
-            onClick={onNew}
-          >
-            <FilePlusIcon data-icon="inline-start" />
-            New
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="max-lg:min-w-0 max-lg:flex-1"
-            onClick={() => downloadMarkdownSource(markdown, fileName)}
-          >
-            <DownloadIcon data-icon="inline-start" />
-            Download .md
-          </Button>
-        </div>
-      ) : null}
+      {hasDocument ? <EditorToolbarActions onOpen={onOpen} onNew={onNew} /> : null}
     </div>
   );
 }
@@ -207,5 +157,61 @@ function EditorDocumentContent() {
         className="w-full overflow-hidden rounded-lg bg-card ring-1 ring-foreground/10 focus-within:ring-3 focus-within:ring-ring"
       />
     </Suspense>
+  );
+}
+
+function EditorImportFeedback({ importer }: { importer: ReturnType<typeof useMarkdownImport> }) {
+  const { fileInputRef, handleFileChange, errorMessage, dismissError } = importer;
+  return (
+    <>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept={MARKDOWN_ACCEPT}
+        className="hidden"
+        onChange={handleFileChange}
+      />
+
+      {errorMessage ? <ImportError message={errorMessage} onDismiss={dismissError} /> : null}
+    </>
+  );
+}
+
+function EditorToolbarActions({ onOpen, onNew }: EditorFileActions) {
+  const fileName = useDocumentStore((state) => state.fileName);
+  const markdown = useDocumentStore((state) => state.markdown);
+  return (
+    <div className="flex shrink-0 items-center gap-2 max-lg:w-[calc(50%-0.25rem)]">
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="max-lg:min-w-0 max-lg:flex-1"
+        onClick={onOpen}
+      >
+        <FolderOpenIcon data-icon="inline-start" />
+        Open
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="max-lg:min-w-0 max-lg:flex-1"
+        onClick={onNew}
+      >
+        <FilePlusIcon data-icon="inline-start" />
+        New
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="max-lg:min-w-0 max-lg:flex-1"
+        onClick={() => downloadMarkdownSource(markdown, fileName)}
+      >
+        <DownloadIcon data-icon="inline-start" />
+        Download .md
+      </Button>
+    </div>
   );
 }

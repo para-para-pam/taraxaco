@@ -14,95 +14,20 @@ vi.mock("@/features/preview/components/preview-pane", () => ({
 afterEach(() => vi.unstubAllGlobals());
 
 describe("workspace tabs", () => {
-  it("starts a new document from the mobile menu and returns to Markdown", async () => {
-    vi.stubGlobal("matchMedia", () => ({
-      matches: false,
-      addEventListener() {},
-      removeEventListener() {},
-    }));
-    useDocumentStore.setState({
-      hasDocument: true,
-      markdown: "# Existing",
-      fileName: "notes.md",
-    });
-    const user = userEvent.setup();
-    render(<App />);
-    await user.click(screen.getByRole("tab", { name: "Preview" }));
-    await user.click(screen.getByRole("button", { name: /^Menu$/ }));
-    await user.click(await screen.findByRole("menuitem", { name: "New document" }));
-    expect(useDocumentStore.getState().markdown).toBe("");
-    expect(useDocumentStore.getState().hasDocument).toBe(true);
-    expect(screen.getByRole("tab", { name: "Markdown" })).toHaveAttribute("aria-selected", "true");
-  });
+  it(
+    "starts a new document from the mobile menu and returns to Markdown",
+    testStartsANewDocumentFromTheMobileMenuAndReturnsToMarkdown,
+  );
 
-  it("switches panes only from pane swipes while ignoring vertical and short gestures", () => {
-    vi.stubGlobal("matchMedia", () => ({
-      matches: false,
-      addEventListener() {},
-      removeEventListener() {},
-    }));
-    const { container } = render(<App />);
-    const page = container.firstElementChild!;
-    const previewTab = screen.getByRole("tab", { name: "Preview" });
-    const editorTab = screen.getByRole("tab", { name: "Markdown" });
+  it(
+    "switches panes only from pane swipes while ignoring vertical and short gestures",
+    testSwitchesPanesOnlyFromPaneSwipesWhileIgnoringVerticalAndShortGestures,
+  );
 
-    function swipe(target: Element, x: number, y = 105) {
-      fireEvent.touchStart(target, {
-        changedTouches: [{ clientX: 150, clientY: 100 }],
-      });
-      fireEvent.touchEnd(target, {
-        changedTouches: [{ clientX: x, clientY: y }],
-      });
-    }
-
-    swipe(page, 50);
-    expect(editorTab).toHaveAttribute("aria-selected", "true");
-    swipe(screen.getByRole("contentinfo"), 50);
-    expect(editorTab).toHaveAttribute("aria-selected", "true");
-
-    swipe(screen.getByRole("banner"), 50);
-    expect(editorTab).toHaveAttribute("aria-selected", "true");
-    const editor = screen.getByRole("region", { name: "Editor" });
-    swipe(editor, 100, 300);
-    expect(editorTab).toHaveAttribute("aria-selected", "true");
-    swipe(editor, 130);
-    expect(editorTab).toHaveAttribute("aria-selected", "true");
-
-    swipe(editor, 50);
-    expect(previewTab).toHaveAttribute("aria-selected", "true");
-    swipe(screen.getByRole("region", { name: "Preview" }), 250);
-    expect(editorTab).toHaveAttribute("aria-selected", "true");
-  });
-
-  it("switches panes with clicks and keyboard navigation", async () => {
-    vi.stubGlobal("matchMedia", () => ({
-      matches: false,
-      addEventListener() {},
-      removeEventListener() {},
-    }));
-    const user = userEvent.setup();
-    render(<App />);
-    const markdown = screen.getByRole("tab", { name: "Markdown" });
-    const document = screen.getByRole("tab", { name: "Preview" });
-    expect(markdown).toHaveAttribute("aria-selected", "true");
-
-    await user.click(document);
-    expect(document).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("region", { name: "Editor" })).toHaveAttribute("inert");
-    expect(screen.getByRole("region", { name: "Preview" })).not.toHaveAttribute("inert");
-
-    await user.keyboard("{ArrowLeft}");
-    expect(markdown).toHaveFocus();
-    expect(markdown).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("region", { name: "Editor" })).not.toHaveAttribute("inert");
-
-    await user.keyboard("{End}");
-    expect(document).toHaveFocus();
-    expect(document).toHaveAttribute("aria-selected", "true");
-    await user.keyboard("{Home}");
-    expect(markdown).toHaveFocus();
-    expect(markdown).toHaveAttribute("aria-selected", "true");
-  });
+  it(
+    "switches panes with clicks and keyboard navigation",
+    testSwitchesPanesWithClicksAndKeyboardNavigation,
+  );
 });
 
 describe("Bitcoin support", () => {
@@ -137,3 +62,93 @@ describe("Bitcoin support", () => {
     expect(screen.getByText("bc1q3lvr3rm5y5wf5n26pam0ywpzxzx50r2snspqju")).toBeVisible();
   });
 });
+
+async function testStartsANewDocumentFromTheMobileMenuAndReturnsToMarkdown() {
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+  useDocumentStore.setState({
+    hasDocument: true,
+    markdown: "# Existing",
+    fileName: "notes.md",
+  });
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(screen.getByRole("tab", { name: "Preview" }));
+  await user.click(screen.getByRole("button", { name: /^Menu$/ }));
+  await user.click(await screen.findByRole("menuitem", { name: "New document" }));
+  expect(useDocumentStore.getState().markdown).toBe("");
+  expect(useDocumentStore.getState().hasDocument).toBe(true);
+  expect(screen.getByRole("tab", { name: "Markdown" })).toHaveAttribute("aria-selected", "true");
+}
+
+function testSwitchesPanesOnlyFromPaneSwipesWhileIgnoringVerticalAndShortGestures() {
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+  const { container } = render(<App />);
+  const page = container.firstElementChild!;
+  const previewTab = screen.getByRole("tab", { name: "Preview" });
+  const editorTab = screen.getByRole("tab", { name: "Markdown" });
+
+  function swipe(target: Element, x: number, y = 105) {
+    fireEvent.touchStart(target, {
+      changedTouches: [{ clientX: 150, clientY: 100 }],
+    });
+    fireEvent.touchEnd(target, {
+      changedTouches: [{ clientX: x, clientY: y }],
+    });
+  }
+
+  swipe(page, 50);
+  expect(editorTab).toHaveAttribute("aria-selected", "true");
+  swipe(screen.getByRole("contentinfo"), 50);
+  expect(editorTab).toHaveAttribute("aria-selected", "true");
+
+  swipe(screen.getByRole("banner"), 50);
+  expect(editorTab).toHaveAttribute("aria-selected", "true");
+  const editor = screen.getByRole("region", { name: "Editor" });
+  swipe(editor, 100, 300);
+  expect(editorTab).toHaveAttribute("aria-selected", "true");
+  swipe(editor, 130);
+  expect(editorTab).toHaveAttribute("aria-selected", "true");
+
+  swipe(editor, 50);
+  expect(previewTab).toHaveAttribute("aria-selected", "true");
+  swipe(screen.getByRole("region", { name: "Preview" }), 250);
+  expect(editorTab).toHaveAttribute("aria-selected", "true");
+}
+
+async function testSwitchesPanesWithClicksAndKeyboardNavigation() {
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+  const user = userEvent.setup();
+  render(<App />);
+  const markdown = screen.getByRole("tab", { name: "Markdown" });
+  const document = screen.getByRole("tab", { name: "Preview" });
+  expect(markdown).toHaveAttribute("aria-selected", "true");
+
+  await user.click(document);
+  expect(document).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByRole("region", { name: "Editor" })).toHaveAttribute("inert");
+  expect(screen.getByRole("region", { name: "Preview" })).not.toHaveAttribute("inert");
+
+  await user.keyboard("{ArrowLeft}");
+  expect(markdown).toHaveFocus();
+  expect(markdown).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByRole("region", { name: "Editor" })).not.toHaveAttribute("inert");
+
+  await user.keyboard("{End}");
+  expect(document).toHaveFocus();
+  expect(document).toHaveAttribute("aria-selected", "true");
+  await user.keyboard("{Home}");
+  expect(markdown).toHaveFocus();
+  expect(markdown).toHaveAttribute("aria-selected", "true");
+}

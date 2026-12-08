@@ -13,15 +13,7 @@ export function DesktopSettingsPanel({
   onClose,
   focusOnOpen,
   onFocusHandled,
-}: {
-  section: DesktopSettingsSection;
-  onSectionChange: (section: DesktopSettingsSection) => void;
-  onClose: () => void;
-  focusOnOpen: boolean;
-  onFocusHandled: () => void;
-}) {
-  const { pageTab, stylesTab } = useSettingsTabFocus(section, focusOnOpen, onFocusHandled);
-
+}: DesktopSettingsPanelProps) {
   return (
     <aside
       id="desktop-document-settings"
@@ -37,33 +29,12 @@ export function DesktopSettingsPanel({
       }}
     >
       <DesktopSettingsHeader onClose={onClose} />
-      <Tabs
-        value={section}
-        onValueChange={(value) => {
-          if (value === "page" || value === "styles") onSectionChange(value);
-        }}
-        className="min-h-0 flex-1"
-      >
-        <div className="shrink-0 px-4 pt-3">
-          <TabsList className="w-full" activateOnFocus aria-label="Document settings sections">
-            <TabsTrigger ref={pageTab} value="page">
-              Page
-            </TabsTrigger>
-            <TabsTrigger ref={stylesTab} value="styles">
-              Styles
-            </TabsTrigger>
-          </TabsList>
-          <p className="mt-3 text-xs text-muted-foreground">Preview updates automatically</p>
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">
-          <TabsContent value="page" className="flex flex-col gap-4 pt-2">
-            <PageSettingsFields />
-          </TabsContent>
-          <TabsContent value="styles" className="flex flex-col gap-4 pt-2">
-            <StyleSettingsFields />
-          </TabsContent>
-        </div>
-      </Tabs>
+      <DesktopSettingsTabs
+        section={section}
+        onSectionChange={onSectionChange}
+        focusOnOpen={focusOnOpen}
+        onFocusHandled={onFocusHandled}
+      />
     </aside>
   );
 }
@@ -98,4 +69,50 @@ function useSettingsTabFocus(
     }
   }, [section, focusOnOpen, onFocusHandled]);
   return { pageTab, stylesTab };
+}
+
+type DesktopSettingsPanelProps = {
+  section: DesktopSettingsSection;
+  onSectionChange: (section: DesktopSettingsSection) => void;
+  onClose: () => void;
+  focusOnOpen: boolean;
+  onFocusHandled: () => void;
+};
+
+function DesktopSettingsTabs({
+  section,
+  onSectionChange,
+  focusOnOpen,
+  onFocusHandled,
+}: Omit<DesktopSettingsPanelProps, "onClose">) {
+  const { pageTab, stylesTab } = useSettingsTabFocus(section, focusOnOpen, onFocusHandled);
+  return (
+    <Tabs
+      value={section}
+      onValueChange={(value) => {
+        if (value === "page" || value === "styles") onSectionChange(value);
+      }}
+      className="min-h-0 flex-1"
+    >
+      <div className="shrink-0 px-4 pt-3">
+        <TabsList className="w-full" activateOnFocus aria-label="Document settings sections">
+          <TabsTrigger ref={pageTab} value="page">
+            Page
+          </TabsTrigger>
+          <TabsTrigger ref={stylesTab} value="styles">
+            Styles
+          </TabsTrigger>
+        </TabsList>
+        <p className="mt-3 text-xs text-muted-foreground">Preview updates automatically</p>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">
+        <TabsContent value="page" className="flex flex-col gap-4 pt-2">
+          <PageSettingsFields />
+        </TabsContent>
+        <TabsContent value="styles" className="flex flex-col gap-4 pt-2">
+          <StyleSettingsFields />
+        </TabsContent>
+      </div>
+    </Tabs>
+  );
 }

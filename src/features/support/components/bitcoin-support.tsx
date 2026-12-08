@@ -34,25 +34,7 @@ export function BitcoinSupport() {
         Support
       </DialogTrigger>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
-        <DialogHeader className="pr-8">
-          <DialogTitle>Support with Bitcoin</DialogTitle>
-          <DialogDescription>
-            Help keep {appConfig.app.name} free. Support is optional, and every feature stays free.
-          </DialogDescription>
-        </DialogHeader>
-        <img
-          src={appConfig.support.bitcoinQrCode}
-          alt="Bitcoin donation QR code"
-          width={256}
-          height={256}
-          className="mx-auto aspect-square w-56 max-w-full rounded-lg"
-        />
-        <p className="text-center text-xs text-muted-foreground">
-          Send only Bitcoin (BTC) on the Bitcoin network.
-        </p>
-        <div className="rounded-lg border bg-muted/50 p-3 font-mono text-xs leading-5 break-all select-text">
-          {address}
-        </div>
+        <BitcoinSupportDetails address={address} />
         <div className="grid gap-2">
           <Button onClick={() => void copyAddress()} className="min-h-11">
             <CopyIcon data-icon="inline-start" />
@@ -70,5 +52,31 @@ export function BitcoinSupport() {
         </p>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function BitcoinSupportDetails({ address }: { address: string }) {
+  return (
+    <>
+      <DialogHeader className="pr-8">
+        <DialogTitle>Support with Bitcoin</DialogTitle>
+        <DialogDescription>
+          Help keep {appConfig.app.name} free. Support is optional, and every feature stays free.
+        </DialogDescription>
+      </DialogHeader>
+      <img
+        src={appConfig.support.bitcoinQrCode}
+        alt="Bitcoin donation QR code"
+        width={256}
+        height={256}
+        className="mx-auto aspect-square w-56 max-w-full rounded-lg"
+      />
+      <p className="text-center text-xs text-muted-foreground">
+        Send only Bitcoin (BTC) on the Bitcoin network.
+      </p>
+      <div className="rounded-lg border bg-muted/50 p-3 font-mono text-xs leading-5 break-all select-text">
+        {address}
+      </div>
+    </>
   );
 }

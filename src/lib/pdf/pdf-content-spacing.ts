@@ -24,10 +24,7 @@ export function withBlankLineSpacing(
   ctx: RenderContext,
   inList = false,
 ): Content {
-  const previousEnd = previous?.position?.end.line;
-  const nextStart = node.position?.start.line;
-  if (previousEnd == null || nextStart == null) return content;
-  const extraLines = Math.max(0, nextStart - previousEnd - 2);
+  const extraLines = extraBlankLines(previous, node);
   if (extraLines === 0) return content;
   const record = asRecord(content);
   if (!record) return content;
@@ -66,4 +63,13 @@ function contentMargin(record: Record<string, unknown>, node: RootContent | List
   }
 
   return { margin, headingLevel };
+}
+
+function extraBlankLines(
+  previous: RootContent | ListItem | undefined,
+  node: RootContent | ListItem,
+) {
+  const previousEnd = previous?.position?.end.line;
+  const nextStart = node.position?.start.line;
+  return previousEnd == null || nextStart == null ? 0 : Math.max(0, nextStart - previousEnd - 2);
 }

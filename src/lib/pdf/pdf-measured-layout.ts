@@ -174,42 +174,45 @@ export function contents(items: LayoutItem[], dy = 0, pageIndex?: number): Conte
           absolutePosition: { x: entry.item.x, y: entry.item.y + dy },
         },
       ];
-    const line = entry.item;
-    return line.inlines.map((inline, index): Content => {
-      const ref = reference(inline);
-      const verticalShift = inline.sup
-        ? -inline.fontSize * 0.75
-        : inline.sub
-          ? inline.fontSize * 0.35
-          : 0;
-      return {
-        text: inline.text,
-        ...fontStyle(inline.font.name),
-        fontSize: inline.fontSize,
-        color: inline.color,
-        decoration: inline.decoration,
-        decorationThickness: inline.decorationThickness,
-        characterSpacing: inline.characterSpacing,
-        link: inline.link,
-        linkToDestination:
-          ref && pageIndex !== undefined
-            ? `footnote-${ref.number}-page-${pageIndex}`
-            : inline.linkToDestination,
-        id: ref?.source ?? (index === 0 ? line.id : undefined),
-        noWrap: true,
-        preserveLeadingSpaces: true,
-        preserveTrailingSpaces: true,
-        absolutePosition: {
-          x: line.x + inline.x,
-          y:
-            line.y +
-            dy +
-            line.getAscenderHeight() -
-            (inline.font.ascender / 1000) * inline.fontSize +
-            verticalShift,
-        },
-        lineHeight: 1,
-      };
-    });
+    return lineContents(entry.item, dy, pageIndex);
+  });
+}
+
+function lineContents(line: LayoutLine, dy: number, pageIndex?: number): Content[] {
+  return line.inlines.map((inline, index): Content => {
+    const ref = reference(inline);
+    const verticalShift = inline.sup
+      ? -inline.fontSize * 0.75
+      : inline.sub
+        ? inline.fontSize * 0.35
+        : 0;
+    return {
+      text: inline.text,
+      ...fontStyle(inline.font.name),
+      fontSize: inline.fontSize,
+      color: inline.color,
+      decoration: inline.decoration,
+      decorationThickness: inline.decorationThickness,
+      characterSpacing: inline.characterSpacing,
+      link: inline.link,
+      linkToDestination:
+        ref && pageIndex !== undefined
+          ? `footnote-${ref.number}-page-${pageIndex}`
+          : inline.linkToDestination,
+      id: ref?.source ?? (index === 0 ? line.id : undefined),
+      noWrap: true,
+      preserveLeadingSpaces: true,
+      preserveTrailingSpaces: true,
+      absolutePosition: {
+        x: line.x + inline.x,
+        y:
+          line.y +
+          dy +
+          line.getAscenderHeight() -
+          (inline.font.ascender / 1000) * inline.fontSize +
+          verticalShift,
+      },
+      lineHeight: 1,
+    };
   });
 }

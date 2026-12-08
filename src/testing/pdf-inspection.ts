@@ -179,17 +179,9 @@ class PdfInspectionReader {
         fn.FPDFText_GetCharOrigin(textPage, index, buffer, (buffer + 8n) as Ptr);
         const x = Number(mem.peek(buffer, "f64"));
         const y = Number(mem.peek(buffer, "f64", 8));
-        if (current && (current.object !== object || Math.abs(current.y - y) > 0.1)) flush();
+        if (differentTextItem(current, object, y)) flush();
         if (!current) {
-          const fontName = this.readFontName(textPage, index, buffer);
-          current = {
-            str: "",
-            x,
-            y,
-            height: fn.FPDFText_GetFontSize(textPage, index),
-            fontName,
-            object,
-          };
+          current = this.readTextItem(textPage, index, buffer, object, x, y);
         }
         current.str += char;
       }
@@ -197,6 +189,25 @@ class PdfInspectionReader {
     });
 
     return { text: text.replace(/\s+/g, " ").trim(), items };
+  }
+  private readTextItem(
+    textPage: Ptr,
+    index: number,
+    buffer: Ptr,
+    object: Ptr,
+    x: number,
+    y: number,
+  ) {
+    const { fn } = this.runtime;
+    const fontName = this.readFontName(textPage, index, buffer);
+    return {
+      str: "",
+      x,
+      y,
+      height: fn.FPDFText_GetFontSize(textPage, index),
+      fontName,
+      object,
+    };
   }
   private readAnnotations(page: Ptr) {
     const { fn, mem } = this.runtime;
@@ -249,4 +260,12 @@ class PdfInspectionReader {
 
     return images;
   }
+}
+
+function differentTextItem(
+  current: (PdfTextItem & { object: Ptr }) | undefined,
+  object: Ptr,
+  y: number,
+) {
+  return current && (current.object !== object || Math.abs(current.y - y) > 0.1);
 }

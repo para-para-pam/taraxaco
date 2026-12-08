@@ -21,16 +21,7 @@ export function PdfDocumentPreview(props: PdfDocumentPreviewProps) {
   return <PdfPreviewView controller={controller} viewport={props} />;
 }
 
-function PdfPreviewView({
-  controller,
-  viewport,
-}: {
-  controller: ReturnType<typeof usePdfPreviewController>;
-  viewport: Pick<
-    PdfDocumentPreviewProps,
-    "paperSize" | "orientation" | "scrollElement" | "displayScale" | "rasterScale"
-  >;
-}) {
+function PdfPreviewView({ controller, viewport }: PdfPreviewViewProps) {
   const { preview, status, message, isError, accessibleDocument, visiblePageIndexesRef } =
     controller;
   const {
@@ -58,18 +49,7 @@ function PdfPreviewView({
 
   return (
     <div data-preview-status={status} className="flex flex-col items-center">
-      {message ? (
-        <p
-          role={isError ? "alert" : undefined}
-          className={
-            isError
-              ? "max-w-sm px-6 py-4 text-center text-sm text-destructive"
-              : "max-w-sm px-6 py-16 text-center text-sm text-muted-foreground"
-          }
-        >
-          {message}
-        </p>
-      ) : null}
+      <PdfPreviewMessage message={message} isError={isError} />
       <PdfRasterPages
         controller={controller}
         dimensions={{ pageWidthPx, pageHeightPx, pageCount }}
@@ -103,14 +83,8 @@ function PdfRasterPages({
   hostRef,
   visiblePageIndexes,
   rasterScale,
-}: {
-  controller: ReturnType<typeof usePdfPreviewController>;
-  dimensions: ReturnType<typeof previewDimensions>;
-  hostRef: import("react").RefObject<HTMLDivElement | null>;
-  visiblePageIndexes: number[];
-  rasterScale: number;
-}) {
-  const { preview, isCurrentRender, handlePageRendered, handlePageRenderError } = controller;
+}: PdfRasterPagesProps) {
+  const { preview } = controller;
   const { pageWidthPx, pageHeightPx, pageCount } = dimensions;
   const pageStride = pageHeightPx + PAGE_GAP_PX;
   return (
@@ -125,31 +99,94 @@ function PdfRasterPages({
     >
       {preview
         ? visiblePageIndexes.map((index) => (
-            <div
+            <PdfRasterPage
               key={index}
-              className="absolute left-0"
-              style={{
-                top: 0,
-                width: pageWidthPx,
-                height: pageHeightPx,
-                transform: `translateY(${index * pageStride}px)`,
-              }}
-            >
-              <PdfPageCanvas
-                pdf={preview.pdf}
-                pageNumber={index + 1}
-                pageWidthPx={pageWidthPx}
-                pageHeightPx={pageHeightPx}
-                rasterScale={rasterScale}
-                renderKey={preview.renderKey}
-                markdown={preview.markdown}
-                isCurrentRender={isCurrentRender}
-                onRendered={handlePageRendered}
-                onRenderError={handlePageRenderError}
-              />
-            </div>
+              index={index}
+              pageWidthPx={pageWidthPx}
+              pageHeightPx={pageHeightPx}
+              pageStride={pageStride}
+              preview={preview}
+              rasterScale={rasterScale}
+              controller={controller}
+            />
           ))
         : null}
+    </div>
+  );
+}
+
+type PdfPreviewViewProps = {
+  controller: ReturnType<typeof usePdfPreviewController>;
+  viewport: Pick<
+    PdfDocumentPreviewProps,
+    "paperSize" | "orientation" | "scrollElement" | "displayScale" | "rasterScale"
+  >;
+};
+
+type PdfRasterPagesProps = {
+  controller: ReturnType<typeof usePdfPreviewController>;
+  dimensions: ReturnType<typeof previewDimensions>;
+  hostRef: import("react").RefObject<HTMLDivElement | null>;
+  visiblePageIndexes: number[];
+  rasterScale: number;
+};
+
+function PdfPreviewMessage({ message, isError }: { message: string | null; isError: boolean }) {
+  return message ? (
+    <p
+      role={isError ? "alert" : undefined}
+      className={
+        isError
+          ? "max-w-sm px-6 py-4 text-center text-sm text-destructive"
+          : "max-w-sm px-6 py-16 text-center text-sm text-muted-foreground"
+      }
+    >
+      {message}
+    </p>
+  ) : null;
+}
+
+type PdfRasterPageProps = {
+  index: number;
+  pageWidthPx: number;
+  pageHeightPx: number;
+  pageStride: number;
+  preview: RenderedPdfDocument;
+  rasterScale: number;
+  controller: ReturnType<typeof usePdfPreviewController>;
+};
+function PdfRasterPage({
+  index,
+  pageWidthPx,
+  pageHeightPx,
+  pageStride,
+  preview,
+  rasterScale,
+  controller,
+}: PdfRasterPageProps) {
+  const { isCurrentRender, handlePageRendered, handlePageRenderError } = controller;
+  return (
+    <div
+      className="absolute left-0"
+      style={{
+        top: 0,
+        width: pageWidthPx,
+        height: pageHeightPx,
+        transform: `translateY(${index * pageStride}px)`,
+      }}
+    >
+      <PdfPageCanvas
+        pdf={preview.pdf}
+        pageNumber={index + 1}
+        pageWidthPx={pageWidthPx}
+        pageHeightPx={pageHeightPx}
+        rasterScale={rasterScale}
+        renderKey={preview.renderKey}
+        markdown={preview.markdown}
+        isCurrentRender={isCurrentRender}
+        onRendered={handlePageRendered}
+        onRenderError={handlePageRenderError}
+      />
     </div>
   );
 }

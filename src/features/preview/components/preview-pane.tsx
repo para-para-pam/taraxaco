@@ -70,26 +70,21 @@ function usePreviewWorkspace() {
   const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
   const [contentHeightPx, setContentHeightPx] = useState(0);
 
-  const { zoomMode, setZoomMode, scale, paperWidthPx } = usePreviewZoom(
-    paperSize,
-    orientation,
-    scrollEl,
-  );
-  const rasterScale = useDebouncedValue(scale, RASTER_SCALE_SETTLE_MS, 1);
+  const zoom = usePreviewZoom(paperSize, orientation, scrollEl);
+  const rasterScale = useDebouncedValue(zoom.scale, RASTER_SCALE_SETTLE_MS, 1);
   const { heightPx: paperHeightPx } = getPaperDimensionsPx(paperSize, orientation);
 
   const emptyMessage = hasDocument
     ? "Start writing Markdown to see the preview."
     : "Open or create a Markdown file to preview the document.";
 
-  const {
-    exportError,
-    isUpdating,
-    canExport,
-    handlePdfBlob,
-    handleUpdatingChange,
-    handleDownloadPdf,
-  } = usePreviewExport({ previewInput, throttledPreview, hasDocument, markdown, fileName });
+  const exportActions = usePreviewExport({
+    previewInput,
+    throttledPreview,
+    hasDocument,
+    markdown,
+    fileName,
+  });
 
   return {
     throttledPreview,
@@ -97,19 +92,11 @@ function usePreviewWorkspace() {
     setScrollEl,
     contentHeightPx,
     setContentHeightPx,
-    zoomMode,
-    setZoomMode,
-    scale,
-    paperWidthPx,
+    ...zoom,
     paperHeightPx,
     rasterScale,
     emptyMessage,
-    exportError,
-    isUpdating,
-    canExport,
-    handlePdfBlob,
-    handleUpdatingChange,
-    handleDownloadPdf,
+    ...exportActions,
   };
 }
 
@@ -163,28 +150,9 @@ function MobilePreviewActions({ workspace }: { workspace: PreviewWorkspace }) {
   );
 }
 
-function PreviewBody({
-  workspace,
-  settingsPanel,
-}: {
-  workspace: PreviewWorkspace;
-  settingsPanel: ReactNode;
-}) {
-  const {
-    throttledPreview,
-    scrollEl,
-    setScrollEl,
-    contentHeightPx,
-    setContentHeightPx,
-    scale,
-    paperWidthPx,
-    paperHeightPx,
-    rasterScale,
-    emptyMessage,
-    isUpdating,
-    handlePdfBlob,
-    handleUpdatingChange,
-  } = workspace;
+function PreviewBody({ workspace, settingsPanel }: PreviewBodyProps) {
+  const { setScrollEl, contentHeightPx, scale, paperWidthPx, paperHeightPx, isUpdating } =
+    workspace;
   const scaledWidth = paperWidthPx * scale;
   const scaledHeight = Math.max(contentHeightPx, paperHeightPx) * scale;
   return (
@@ -196,22 +164,7 @@ function PreviewBody({
           scaledHeight={scaledHeight}
           paperWidthPx={paperWidthPx}
           scale={scale}
-          previewProps={{
-            markdown: throttledPreview.markdown,
-            paperSize: throttledPreview.paperSize,
-            orientation: throttledPreview.orientation,
-            startH2OnNewPage: throttledPreview.startH2OnNewPage,
-            margins: throttledPreview.margins,
-            styles: throttledPreview.styles,
-            renderKey: throttledPreview,
-            scrollElement: scrollEl,
-            displayScale: scale,
-            rasterScale: rasterScale,
-            emptyMessage: emptyMessage,
-            onPdfBlob: handlePdfBlob,
-            onUpdatingChange: handleUpdatingChange,
-            onContentHeightChange: setContentHeightPx,
-          }}
+          previewProps={previewDocumentProps(workspace)}
         />
         {isUpdating ? <PreviewUpdateStatus /> : null}
       </div>
@@ -227,16 +180,12 @@ function PreviewViewport({
   paperWidthPx,
   scale,
   previewProps,
-}: {
-  setScrollEl: (element: HTMLDivElement | null) => void;
-  scaledWidth: number;
-  scaledHeight: number;
-  paperWidthPx: number;
-  scale: number;
-  previewProps: ComponentProps<typeof DeferredPdfPreview>;
-}) {
+}: PreviewViewportProps) {
   return (
-    <div ref={setScrollEl} className="flex min-h-0 flex-1 flex-col overflow-auto p-4">
+    <div
+      ref={setScrollEl}
+      className="flex min-h-0 flex-1 [scrollbar-gutter:stable] flex-col overflow-auto p-4"
+    >
       <div
         className="mx-auto shrink-0"
         style={{
@@ -260,13 +209,7 @@ function PreviewViewport({
   );
 }
 
-function PreviewSettingsButton({
-  settingsPanel,
-  onSettingsToggle,
-}: {
-  settingsPanel: ReactNode;
-  onSettingsToggle?: (trigger: HTMLElement, fromKeyboard: boolean) => void;
-}) {
+function PreviewSettingsButton({ settingsPanel, onSettingsToggle }: PreviewSettingsButtonProps) {
   return (
     <Button
       variant={settingsPanel ? "secondary" : "outline"}
@@ -319,4 +262,52 @@ function PreviewUpdateStatus() {
       Updating preview
     </div>
   );
+}
+
+type PreviewBodyProps = {
+  workspace: PreviewWorkspace;
+  settingsPanel: ReactNode;
+};
+
+type PreviewViewportProps = {
+  setScrollEl: (element: HTMLDivElement | null) => void;
+  scaledWidth: number;
+  scaledHeight: number;
+  paperWidthPx: number;
+  scale: number;
+  previewProps: ComponentProps<typeof DeferredPdfPreview>;
+};
+
+type PreviewSettingsButtonProps = {
+  settingsPanel: ReactNode;
+  onSettingsToggle?: (trigger: HTMLElement, fromKeyboard: boolean) => void;
+};
+
+function previewDocumentProps(workspace: PreviewWorkspace) {
+  const {
+    throttledPreview,
+    scrollEl,
+    scale,
+    rasterScale,
+    emptyMessage,
+    handlePdfBlob,
+    handleUpdatingChange,
+    setContentHeightPx,
+  } = workspace;
+  return {
+    markdown: throttledPreview.markdown,
+    paperSize: throttledPreview.paperSize,
+    orientation: throttledPreview.orientation,
+    startH2OnNewPage: throttledPreview.startH2OnNewPage,
+    margins: throttledPreview.margins,
+    styles: throttledPreview.styles,
+    renderKey: throttledPreview,
+    scrollElement: scrollEl,
+    displayScale: scale,
+    rasterScale: rasterScale,
+    emptyMessage: emptyMessage,
+    onPdfBlob: handlePdfBlob,
+    onUpdatingChange: handleUpdatingChange,
+    onContentHeightChange: setContentHeightPx,
+  };
 }

@@ -134,24 +134,11 @@ function MarginFields() {
   const margins = useDocumentStore((state) => state.margins);
   const setMargins = useDocumentStore((state) => state.setMargins);
   const safeMargins = normalizePageMargins(paperSize, orientation, margins);
-  const paperDimensions = getPaperDimensionsMm(paperSize, orientation);
-  const maxMargin = (side: keyof PageMargins) => {
-    const isHorizontal = side === "left" || side === "right";
-    const dimension = isHorizontal ? paperDimensions.widthMm : paperDimensions.heightMm;
-    const oppositeSide =
-      side === "left" ? "right" : side === "right" ? "left" : side === "top" ? "bottom" : "top";
-    return Math.max(0, dimension - safeMargins[oppositeSide] - 1);
-  };
+  const maxMargin = (side: keyof PageMargins) =>
+    maximumMargin(paperSize, orientation, safeMargins, side);
   return (
     <div className="grid grid-cols-2 gap-3">
-      {(
-        [
-          ["top", "Top (mm)"],
-          ["right", "Right (mm)"],
-          ["bottom", "Bottom (mm)"],
-          ["left", "Left (mm)"],
-        ] as const
-      ).map(([key, label]) => (
+      {MARGIN_FIELDS.map(([key, label]) => (
         <Field key={key}>
           <FieldLabel htmlFor={`margin-${key}`}>{label}</FieldLabel>
           <Input
@@ -161,17 +148,17 @@ function MarginFields() {
             step={1}
             value={safeMargins[key]}
             max={maxMargin(key)}
-            onChange={(event) => {
-              const next = parseMargin(event.target.value, maxMargin(key));
-              if (next !== null) {
-                setMargins(
-                  normalizePageMargins(paperSize, orientation, {
-                    ...safeMargins,
-                    [key]: next,
-                  }),
-                );
-              }
-            }}
+            onChange={(event) =>
+              updateMargin(
+                event.target.value,
+                key,
+                maxMargin(key),
+                paperSize,
+                orientation,
+                safeMargins,
+                setMargins,
+              )
+            }
           />
         </Field>
       ))}
@@ -196,3 +183,45 @@ function hasDefaultPageSettings({
     safeMargins.left === appConfig.document.defaults.margins.left
   );
 }
+
+function maximumMargin(
+  paperSize: PaperSize,
+  orientation: PageOrientation,
+  safeMargins: PageMargins,
+  side: keyof PageMargins,
+) {
+  const paperDimensions = getPaperDimensionsMm(paperSize, orientation);
+
+  const isHorizontal = side === "left" || side === "right";
+  const dimension = isHorizontal ? paperDimensions.widthMm : paperDimensions.heightMm;
+  const oppositeSide =
+    side === "left" ? "right" : side === "right" ? "left" : side === "top" ? "bottom" : "top";
+  return Math.max(0, dimension - safeMargins[oppositeSide] - 1);
+}
+
+function updateMargin(
+  value: string,
+  key: keyof PageMargins,
+  maximum: number,
+  paperSize: PaperSize,
+  orientation: PageOrientation,
+  safeMargins: PageMargins,
+  setMargins: (margins: PageMargins) => void,
+) {
+  const next = parseMargin(value, maximum);
+  if (next !== null) {
+    setMargins(
+      normalizePageMargins(paperSize, orientation, {
+        ...safeMargins,
+        [key]: next,
+      }),
+    );
+  }
+}
+
+const MARGIN_FIELDS = [
+  ["top", "Top (mm)"],
+  ["right", "Right (mm)"],
+  ["bottom", "Bottom (mm)"],
+  ["left", "Left (mm)"],
+] as const;

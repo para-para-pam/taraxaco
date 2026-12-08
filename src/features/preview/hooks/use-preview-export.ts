@@ -7,13 +7,7 @@ export function usePreviewExport({
   hasDocument,
   markdown,
   fileName,
-}: {
-  previewInput: object;
-  throttledPreview: object;
-  hasDocument: boolean;
-  markdown: string;
-  fileName: string | null;
-}) {
+}: UsePreviewExportProps) {
   const [exportError, setExportError] = useState<string | null>(null);
   const [pdfBlob, setPdfBlob] = useState<Blob | null>(null);
   const [renderedInput, setRenderedInput] = useState<object | null>(null);
@@ -22,9 +16,7 @@ export function usePreviewExport({
     setPdfBlob(blob);
     setRenderedInput(blob ? renderKey : null);
   }, []);
-  const handleUpdatingChange = useCallback((updating: boolean) => {
-    setIsUpdating(updating);
-  }, []);
+  const handleUpdatingChange = setIsUpdating;
 
   const isCurrentPdf =
     pdfBlob !== null &&
@@ -34,9 +26,7 @@ export function usePreviewExport({
   const canExport = hasDocument && markdown.trim().length > 0 && isCurrentPdf;
 
   function handleDownloadPdf() {
-    if (!canExport) {
-      return;
-    }
+    if (!canExport) return;
 
     if (!pdfBlob) {
       setExportError("The preview is not ready to save yet.");
@@ -56,3 +46,11 @@ export function usePreviewExport({
     handleDownloadPdf,
   };
 }
+
+type UsePreviewExportProps = {
+  previewInput: object;
+  throttledPreview: object;
+  hasDocument: boolean;
+  markdown: string;
+  fileName: string | null;
+};

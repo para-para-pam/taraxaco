@@ -32,36 +32,17 @@ import { ImportError } from "@/features/editor/components/import-error";
 
 export function MobileDocumentMenu({ onDocumentOpened }: { onDocumentOpened: () => void }) {
   const [aboutOpen, setAboutOpen] = useState(false);
-  const {
-    fileInputRef,
-    statusMessage,
-    errorMessage,
-    dismissError,
-    handleChooseFile,
-    handleFileChange,
-    handleNewDocument,
-  } = useMarkdownImport(onDocumentOpened);
+  const importer = useMarkdownImport(onDocumentOpened);
+  const { handleChooseFile, handleNewDocument, errorMessage, dismissError, statusMessage } =
+    importer;
   return (
     <>
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept={MARKDOWN_ACCEPT}
-        onChange={handleFileChange}
-        className="hidden"
-        tabIndex={-1}
-        aria-label="Open Markdown file"
+      <MarkdownFileInput importer={importer} />
+      <DocumentDropdown
+        onOpen={handleChooseFile}
+        onNew={handleNewDocument}
+        onAbout={() => setAboutOpen(true)}
       />
-      <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="secondary" size="icon" aria-label="Menu" />}>
-          <MenuIcon strokeWidth={2.25} aria-hidden="true" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-60">
-          <DocumentMenuActions onOpen={handleChooseFile} onNew={handleNewDocument} />
-          <DropdownMenuSeparator />
-          <AppMenuActions onAbout={() => setAboutOpen(true)} />
-        </DropdownMenuContent>
-      </DropdownMenu>
       <Dialog open={aboutOpen} onOpenChange={setAboutOpen}>
         <AboutDialogContent />
       </Dialog>
@@ -129,5 +110,43 @@ function AppMenuActions({ onAbout }: { onAbout: () => void }) {
         About &amp; support
       </DropdownMenuItem>
     </DropdownMenuGroup>
+  );
+}
+
+function DocumentDropdown({
+  onOpen,
+  onNew,
+  onAbout,
+}: {
+  onOpen: () => void;
+  onNew: () => void;
+  onAbout: () => void;
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button variant="secondary" size="icon" aria-label="Menu" />}>
+        <MenuIcon strokeWidth={2.25} aria-hidden="true" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-60">
+        <DocumentMenuActions onOpen={onOpen} onNew={onNew} />
+        <DropdownMenuSeparator />
+        <AppMenuActions onAbout={onAbout} />
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function MarkdownFileInput({ importer }: { importer: ReturnType<typeof useMarkdownImport> }) {
+  const { fileInputRef, handleFileChange } = importer;
+  return (
+    <input
+      ref={fileInputRef}
+      type="file"
+      accept={MARKDOWN_ACCEPT}
+      onChange={handleFileChange}
+      className="hidden"
+      tabIndex={-1}
+      aria-label="Open Markdown file"
+    />
   );
 }

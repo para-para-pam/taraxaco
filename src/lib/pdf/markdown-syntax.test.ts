@@ -48,17 +48,73 @@ function testSyntaxKind<K extends SyntaxExpectation["kind"]>(
 }
 
 describe("Markdown syntax / PDF definition", () => {
+  registerHeadingTests();
+
+  testSyntaxKind("paragraphs", ({ content }, want) => {
+    expect(content.map(pdfText)).toEqual(want.texts);
+  });
+
+  registerBreaksTests();
+
+  testSyntaxKind("rules", ({ nodes }, want) => {
+    expect(nodes.filter((node) => node.type === "line")).toHaveLength(want.count);
+  });
+
+  registerQuoteTests();
+
+  registerMarkTests();
+
+  testSyntaxKind("literal", ({ nodes, text }, want) => {
+    expect(text).toBe(want.text);
+    expect(nodes.every((node) => !node.link && !node.bold && !node.italics)).toBe(true);
+  });
+
+  registerListTests();
+
+  registerNestedListTests();
+
+  registerContinuationTests();
+
+  testSyntaxKind("tasks", ({ text }, _want) => {
+    expect(text).toBe("☑ Done☑ Also done☐ Open");
+  });
+
+  registerCodeBlockTests();
+
+  registerLinksTests();
+
+  registerDestinationTests();
+
+  registerImagesTests();
+
+  registerTableTests();
+
+  registerSafeTests();
+
+  registerFootnotesTests();
+
+  it("D01 demo contains output from every section", testD01DemoContainsOutputFromEverySection);
+});
+
+async function testD01DemoContainsOutputFromEverySection() {
+  const markdown = readFileSync("docs/demo.md", "utf8");
+  const definition = await markdownToPdfDefinition({ ...syntaxSettings, markdown });
+  const text = normalizeText(pdfText(definition.content));
+  for (const sentinel of demoSentinels) expect(text, sentinel).toContain(sentinel);
+  expect(records(definition.content).filter((node) => node.image)).toHaveLength(2);
+  expect(text).not.toContain("A fenced-looking block that is actually an HTML block.");
+}
+
+function registerHeadingTests() {
   testSyntaxKind("heading", ({ nodes, text }, want) => {
     expect(nodes).toEqual(
       expect.arrayContaining([expect.objectContaining({ style: `h${want.level}` })]),
     );
     expect(text).toBe(want.text);
   });
+}
 
-  testSyntaxKind("paragraphs", ({ content }, want) => {
-    expect(content.map(pdfText)).toEqual(want.texts);
-  });
-
+function registerBreaksTests() {
   testSyntaxKind("breaks", ({ nodes, text, content }, want) => {
     expect(content).toHaveLength(1);
     expect(normalizeText(text)).toBe(want.text);
@@ -69,18 +125,18 @@ describe("Markdown syntax / PDF definition", () => {
         .filter((part) => part === "\n"),
     ).toHaveLength(want.count);
   });
+}
 
-  testSyntaxKind("rules", ({ nodes }, want) => {
-    expect(nodes.filter((node) => node.type === "line")).toHaveLength(want.count);
-  });
-
+function registerQuoteTests() {
   testSyntaxKind("quote", ({ nodes, text }, want) => {
     expect(nodes.filter((node) => node.italics === true && Array.isArray(node.stack))).toHaveLength(
       want.depth,
     );
     expect(text).toContain(want.text);
   });
+}
 
+function registerMarkTests() {
   testSyntaxKind("mark", ({ nodes }, want) => {
     const marks = {
       em: { italics: true },
@@ -94,12 +150,9 @@ describe("Markdown syntax / PDF definition", () => {
         expect.arrayContaining([expect.objectContaining({ text: expected, ...marks[want.mark] })]),
       );
   });
+}
 
-  testSyntaxKind("literal", ({ nodes, text }, want) => {
-    expect(text).toBe(want.text);
-    expect(nodes.every((node) => !node.link && !node.bold && !node.italics)).toBe(true);
-  });
-
+function registerListTests() {
   testSyntaxKind("list", ({ content }, want) => {
     const items = record(content[0])?.stack;
     expect(Array.isArray(items)).toBe(true);
@@ -117,7 +170,9 @@ describe("Markdown syntax / PDF definition", () => {
       ).toBe(true);
     }
   });
+}
 
+function registerNestedListTests() {
   testSyntaxKind("nestedList", ({ nodes, text }, _want) => {
     expect(text).toContain("• Outer1. Inner• Deep");
     expect(
@@ -127,17 +182,17 @@ describe("Markdown syntax / PDF definition", () => {
       ),
     ).toHaveLength(3);
   });
+}
 
+function registerContinuationTests() {
   testSyntaxKind("continuation", ({ nodes, content }, _want) => {
     const paragraphs = nodes.filter((node) => Array.isArray(node.text));
     expect(paragraphs.map(pdfText)).toEqual(["• First", "Continuation"]);
     expect(record(content[0])?.stack).toHaveLength(1);
   });
+}
 
-  testSyntaxKind("tasks", ({ text }, _want) => {
-    expect(text).toBe("☑ Done☑ Also done☐ Open");
-  });
-
+function registerCodeBlockTests() {
   testSyntaxKind("codeBlock", ({ nodes }, want) => {
     expect(nodes).toEqual(
       expect.arrayContaining([
@@ -150,7 +205,9 @@ describe("Markdown syntax / PDF definition", () => {
     );
     expect(nodes.some((node) => node.bold === true)).toBe(false);
   });
+}
 
+function registerLinksTests() {
   testSyntaxKind("links", ({ nodes, text }, want) => {
     for (const link of want.links)
       expect(nodes).toEqual(
@@ -158,13 +215,17 @@ describe("Markdown syntax / PDF definition", () => {
       );
     expect(text).not.toContain("Title");
   });
+}
 
+function registerDestinationTests() {
   testSyntaxKind("destination", ({ nodes }, want) => {
     const heading = nodes.find((node) => node.style === "h1" && pdfText(node) === want.heading);
     expect(heading?.id).toBeTruthy();
     expect(nodes.find((node) => node.text === "Jump")?.linkToDestination).toBe(heading?.id);
   });
+}
 
+function registerImagesTests() {
   testSyntaxKind("images", ({ nodes }, want) => {
     const images = nodes.filter((node) => typeof node.image === "string");
     expect(images).toHaveLength(want.labels.length);
@@ -174,7 +235,9 @@ describe("Markdown syntax / PDF definition", () => {
       expect(Number(image.height)).toBeGreaterThan(0);
     }
   });
+}
 
+function registerTableTests() {
   testSyntaxKind("table", ({ nodes, markdown }, want) => {
     const table = nodes.map((node) => record(node.table)).find((node) => node?.headerRows === 1);
     expect(table).toBeDefined();
@@ -190,14 +253,18 @@ describe("Markdown syntax / PDF definition", () => {
         expect.arrayContaining([expect.objectContaining({ text: "Bold", bold: true })]),
       );
   });
+}
 
+function registerSafeTests() {
   testSyntaxKind("safe", ({ definition, nodes, text }, want) => {
     for (const visible of want.visible) expect(text).toContain(visible);
     for (const absent of want.absent)
       expect(JSON.stringify(definition.content)).not.toContain(absent);
     expect(nodes.filter((node) => node.link)).toHaveLength(0);
   });
+}
 
+function registerFootnotesTests() {
   testSyntaxKind("footnotes", async ({ nodes, markdown }, want) => {
     const references = nodes.filter(
       (node) => node.linkToDestination && /^\[?\d+\]?$/.test(pdfText(node)),
@@ -234,13 +301,4 @@ describe("Markdown syntax / PDF definition", () => {
       await result.destroy();
     }
   });
-
-  it("D01 demo contains output from every section", async () => {
-    const markdown = readFileSync("docs/demo.md", "utf8");
-    const definition = await markdownToPdfDefinition({ ...syntaxSettings, markdown });
-    const text = normalizeText(pdfText(definition.content));
-    for (const sentinel of demoSentinels) expect(text, sentinel).toContain(sentinel);
-    expect(records(definition.content).filter((node) => node.image)).toHaveLength(2);
-    expect(text).not.toContain("A fenced-looking block that is actually an HTML block.");
-  });
-});
+}

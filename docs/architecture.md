@@ -142,6 +142,9 @@ Fit-width zoom coalesces viewport resize notifications into the next animation
 frame. Updating zoom during ResizeObserver delivery changes the PDF layout and
 scrollbars, which can trigger another resize in the same frame. Replacing or
 detaching the viewport cancels any queued zoom notification.
+The preview viewport also reserves a stable scrollbar gutter. With classic
+scrollbars, a nearly full-height page can otherwise alternate between overflowing
+at the wider width and fitting at the narrower width, causing an update loop.
 
 The PDF download helper stays lightweight: saving uses the PDF blob already
 shown in the preview, while the application worker owns generation and loads its

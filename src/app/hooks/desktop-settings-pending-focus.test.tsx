@@ -34,21 +34,9 @@ it("consumes placeholder autofocus across pending layout changes but still hands
   await user.click(editor);
   await user.type(editor, "Keep editing");
   for (let count = 0; count < 2; count++) {
-    await act(async () => {
-      rerender(
-        <StrictMode>
-          <DesktopSettingsHarness wide={false} />
-        </StrictMode>,
-      );
-    });
+    await changeLayout(rerender, false);
     expect(editor).toHaveFocus();
-    await act(async () => {
-      rerender(
-        <StrictMode>
-          <DesktopSettingsHarness wide />
-        </StrictMode>,
-      );
-    });
+    await changeLayout(rerender, true);
     expect(screen.getByRole("status")).toHaveTextContent("Loading document settings");
     expect(editor).toHaveFocus();
   }
@@ -59,23 +47,10 @@ it("consumes placeholder autofocus across pending layout changes but still hands
     gate.resolve();
     await gate.promise;
   });
-  const page = await screen.findByRole("tab", { name: "Page" });
-  await waitFor(() => expect(page).toHaveFocus());
+  await expectPageFocus();
   await user.click(editor);
-  await act(async () => {
-    rerender(
-      <StrictMode>
-        <DesktopSettingsHarness wide={false} />
-      </StrictMode>,
-    );
-  });
-  await act(async () => {
-    rerender(
-      <StrictMode>
-        <DesktopSettingsHarness wide />
-      </StrictMode>,
-    );
-  });
+  await changeLayout(rerender, false);
+  await changeLayout(rerender, true);
   expect(editor).toHaveFocus();
   expect(editor).toHaveValue("Keep editing");
   await user.click(screen.getByRole("button", { name: "Close document settings" }));
@@ -83,3 +58,18 @@ it("consumes placeholder autofocus across pending layout changes but still hands
   await user.keyboard("{Enter}");
   await waitFor(() => expect(screen.getByRole("tab", { name: "Page" })).toHaveFocus());
 });
+
+async function changeLayout(rerender: ReturnType<typeof render>["rerender"], wide: boolean) {
+  await act(async () => {
+    rerender(
+      <StrictMode>
+        <DesktopSettingsHarness wide={wide} />
+      </StrictMode>,
+    );
+  });
+}
+
+async function expectPageFocus() {
+  const page = await screen.findByRole("tab", { name: "Page" });
+  await waitFor(() => expect(page).toHaveFocus());
+}

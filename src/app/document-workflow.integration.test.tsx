@@ -33,16 +33,7 @@ vi.mock("@/features/preview/components/pdf-document-preview", () => ({
     renderKey,
     onPdfBlob,
     onUpdatingChange,
-  }: {
-    markdown: string;
-    paperSize: "a4" | "letter";
-    orientation: "portrait" | "landscape";
-    margins: { top: number; right: number; bottom: number; left: number };
-    styles: Parameters<typeof markdownToPdfDefinition>[0]["styles"];
-    renderKey: object;
-    onPdfBlob: (blob: Blob | null, key: object) => void;
-    onUpdatingChange: (updating: boolean) => void;
-  }) {
+  }: GeneratedPdfPreviewProps) {
     useEffect(() => {
       let cancelled = false;
       onUpdatingChange(true);
@@ -92,45 +83,61 @@ describe("local document workflow", () => {
     useDocumentStore.setState({ hasDocument: false, fileName: null, markdown: "" });
   });
 
-  it("imports, edits, previews a generated PDF, and downloads that PDF", async () => {
-    pdfMake.addVirtualFileSystem(vfs);
-    vi.stubGlobal("ResizeObserver", ResizeObserverStub);
-    const user = userEvent.setup();
-    const { container } = render(
-      <>
-        <EditorPane />
-        <PreviewPane />
-      </>,
-    );
-    const input = container.querySelector<HTMLInputElement>('input[type="file"]');
-    expect(input).not.toBeNull();
-    const file = new File(["# Imported\n\nOriginal body"], "imported.md", {
-      type: "text/markdown",
-    });
-    Object.defineProperty(file, "text", { value: async () => "# Imported\n\nOriginal body" });
-
-    await user.upload(input!, file);
-    const editor = await screen.findByLabelText("Markdown source");
-    expect(editor).toHaveValue("# Imported\n\nOriginal body");
-
-    fireEvent.change(editor, { target: { value: "# Imported\n\nEdited body" } });
-    await waitFor(() => expect(useDocumentStore.getState().markdown).toContain("Edited body"));
-    await waitFor(() =>
-      expect(screen.getByTestId("generated-preview")).toHaveAttribute(
-        "data-markdown",
-        "# Imported\n\nEdited body",
-      ),
-    );
-
-    const download = screen.getByRole("button", { name: "Download PDF" });
-    await waitFor(() => expect(download).toBeEnabled());
-    await user.click(download);
-
-    await waitFor(() => expect(downloadPdfBlob).toHaveBeenCalledOnce());
-    const [blob, fileName] = vi.mocked(downloadPdfBlob).mock.calls[0]!;
-    expect(fileName).toBe("imported.md");
-    expect(blob.type).toBe("application/pdf");
-    expect(new TextDecoder().decode(await blob.slice(0, 8).arrayBuffer())).toContain("%PDF-");
-    expect(downloadPdfBlob).toHaveBeenCalledWith(blob, "imported.md");
-  });
+  it(
+    "imports, edits, previews a generated PDF, and downloads that PDF",
+    testImportsEditsPreviewsAGeneratedPDFAndDownloadsThatPDF,
+  );
 });
+
+async function testImportsEditsPreviewsAGeneratedPDFAndDownloadsThatPDF() {
+  pdfMake.addVirtualFileSystem(vfs);
+  vi.stubGlobal("ResizeObserver", ResizeObserverStub);
+  const user = userEvent.setup();
+  const { container } = render(
+    <>
+      <EditorPane />
+      <PreviewPane />
+    </>,
+  );
+  const input = container.querySelector<HTMLInputElement>('input[type="file"]');
+  expect(input).not.toBeNull();
+  const file = new File(["# Imported\n\nOriginal body"], "imported.md", {
+    type: "text/markdown",
+  });
+  Object.defineProperty(file, "text", { value: async () => "# Imported\n\nOriginal body" });
+
+  await user.upload(input!, file);
+  const editor = await screen.findByLabelText("Markdown source");
+  expect(editor).toHaveValue("# Imported\n\nOriginal body");
+
+  fireEvent.change(editor, { target: { value: "# Imported\n\nEdited body" } });
+  await waitFor(() => expect(useDocumentStore.getState().markdown).toContain("Edited body"));
+  await waitFor(() =>
+    expect(screen.getByTestId("generated-preview")).toHaveAttribute(
+      "data-markdown",
+      "# Imported\n\nEdited body",
+    ),
+  );
+
+  const download = screen.getByRole("button", { name: "Download PDF" });
+  await waitFor(() => expect(download).toBeEnabled());
+  await user.click(download);
+
+  await waitFor(() => expect(downloadPdfBlob).toHaveBeenCalledOnce());
+  const [blob, fileName] = vi.mocked(downloadPdfBlob).mock.calls[0]!;
+  expect(fileName).toBe("imported.md");
+  expect(blob.type).toBe("application/pdf");
+  expect(new TextDecoder().decode(await blob.slice(0, 8).arrayBuffer())).toContain("%PDF-");
+  expect(downloadPdfBlob).toHaveBeenCalledWith(blob, "imported.md");
+}
+
+type GeneratedPdfPreviewProps = {
+  markdown: string;
+  paperSize: "a4" | "letter";
+  orientation: "portrait" | "landscape";
+  margins: { top: number; right: number; bottom: number; left: number };
+  styles: Parameters<typeof markdownToPdfDefinition>[0]["styles"];
+  renderKey: object;
+  onPdfBlob: (blob: Blob | null, key: object) => void;
+  onUpdatingChange: (updating: boolean) => void;
+};

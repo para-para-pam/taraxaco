@@ -17,15 +17,10 @@ export function createDebouncedWriter<T>(
 
     const value = pending;
     pending = undefined;
-    const currentWrite = (writing ?? Promise.resolve())
-      .catch(() => undefined)
-      .then(() => write(value));
+    const currentWrite = appendWrite(writing, write, value);
     writing = currentWrite;
     try {
-      await currentWrite;
-      onError(null);
-    } catch (error) {
-      onError(error);
+      await reportWrite(currentWrite, onError);
     } finally {
       if (writing === currentWrite) writing = undefined;
       if (pending !== undefined) await flush();
@@ -45,4 +40,21 @@ export function createDebouncedWriter<T>(
       pending = undefined;
     },
   };
+}
+
+function appendWrite<T>(
+  previous: Promise<void> | undefined,
+  write: (value: T) => Promise<void>,
+  value: T,
+) {
+  return (previous ?? Promise.resolve()).catch(() => undefined).then(() => write(value));
+}
+
+async function reportWrite(write: Promise<void>, onError: (error: unknown) => void) {
+  try {
+    await write;
+    onError(null);
+  } catch (error) {
+    onError(error);
+  }
 }

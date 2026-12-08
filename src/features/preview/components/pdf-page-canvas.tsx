@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { PreviewPdfDocument, PdfRenderTask } from "@/lib/pdf/pdf-preview-engine";
 import { getPreviewPixelRatio } from "@/features/preview/utils/pdf-preview-raster";
 
@@ -45,31 +45,28 @@ export function PdfPageCanvas(props: PdfPageCanvasProps) {
 }
 
 function usePdfPageRender(input: PdfPageCanvasProps, buffers: CanvasBuffers) {
+  const stableInput = usePageRenderInput(input);
+  const stableBuffers = useRenderBuffers(buffers);
   useEffect(
-    () =>
-      startPageRender(
-        {
-          pdf: input.pdf,
-          pageNumber: input.pageNumber,
-          pageWidthPx: input.pageWidthPx,
-          pageHeightPx: input.pageHeightPx,
-          rasterScale: input.rasterScale,
-          renderKey: input.renderKey,
-          markdown: input.markdown,
-          isCurrentRender: input.isCurrentRender,
-          onRendered: input.onRendered,
-          onRenderError: input.onRenderError,
-        },
-        {
-          firstCanvasRef: buffers.firstCanvasRef,
-          secondCanvasRef: buffers.secondCanvasRef,
-          activeCanvasIndexRef: buffers.activeCanvasIndexRef,
-          pendingCanvasRenderRef: buffers.pendingCanvasRenderRef,
-          setActiveCanvasIndex: buffers.setActiveCanvasIndex,
-          lostCanvasesRef: buffers.lostCanvasesRef,
-          contextGenerationsRef: buffers.contextGenerationsRef,
-        },
-      ),
+    () => startPageRender(stableInput, stableBuffers),
+    [stableInput, stableBuffers, buffers.contextRevision],
+  );
+}
+
+function usePageRenderInput(input: PdfPageCanvasProps) {
+  return useMemo(
+    () => ({
+      pdf: input.pdf,
+      pageNumber: input.pageNumber,
+      pageWidthPx: input.pageWidthPx,
+      pageHeightPx: input.pageHeightPx,
+      rasterScale: input.rasterScale,
+      renderKey: input.renderKey,
+      markdown: input.markdown,
+      isCurrentRender: input.isCurrentRender,
+      onRendered: input.onRendered,
+      onRenderError: input.onRenderError,
+    }),
     [
       input.pdf,
       input.pageNumber,
@@ -81,6 +78,21 @@ function usePdfPageRender(input: PdfPageCanvasProps, buffers: CanvasBuffers) {
       input.isCurrentRender,
       input.onRendered,
       input.onRenderError,
+    ],
+  );
+}
+function useRenderBuffers(buffers: CanvasBuffers): RenderBuffers {
+  return useMemo(
+    () => ({
+      firstCanvasRef: buffers.firstCanvasRef,
+      secondCanvasRef: buffers.secondCanvasRef,
+      activeCanvasIndexRef: buffers.activeCanvasIndexRef,
+      pendingCanvasRenderRef: buffers.pendingCanvasRenderRef,
+      setActiveCanvasIndex: buffers.setActiveCanvasIndex,
+      lostCanvasesRef: buffers.lostCanvasesRef,
+      contextGenerationsRef: buffers.contextGenerationsRef,
+    }),
+    [
       buffers.firstCanvasRef,
       buffers.secondCanvasRef,
       buffers.activeCanvasIndexRef,
@@ -88,7 +100,6 @@ function usePdfPageRender(input: PdfPageCanvasProps, buffers: CanvasBuffers) {
       buffers.setActiveCanvasIndex,
       buffers.lostCanvasesRef,
       buffers.contextGenerationsRef,
-      buffers.contextRevision,
     ],
   );
 }
@@ -111,9 +122,7 @@ function startPageRender(input: PdfPageCanvasProps, buffers: RenderBuffers) {
   const targetIndex = buffers.activeCanvasIndexRef.current === 0 ? 1 : 0;
   const targetCanvas =
     targetIndex === 0 ? buffers.firstCanvasRef.current : buffers.secondCanvasRef.current;
-  if (!targetCanvas) {
-    return;
-  }
+  if (!targetCanvas) return;
   const renderCanvas = targetCanvas;
   const contextGeneration = buffers.contextGenerationsRef.current[targetIndex];
 
@@ -129,27 +138,11 @@ function startPageRender(input: PdfPageCanvasProps, buffers: RenderBuffers) {
     if (cancelled || lostCanvases.has(renderCanvas)) {
       return;
     }
-    const pixelRatio = getPreviewPixelRatio(window.devicePixelRatio || 1, input.rasterScale);
-    renderCanvas.width = Math.max(1, Math.floor(input.pageWidthPx * pixelRatio));
-    renderCanvas.height = Math.max(1, Math.floor(input.pageHeightPx * pixelRatio));
-    renderCanvas.style.width = `${input.pageWidthPx}px`;
-    renderCanvas.style.height = `${input.pageHeightPx}px`;
-    renderTask = input.pdf.renderPage({
-      canvas: renderCanvas,
-      pageNumber: input.pageNumber,
-      width: Math.max(1, Math.floor(input.pageWidthPx * pixelRatio)),
-    });
+    renderTask = renderPdfCanvas(input, renderCanvas);
     await renderTask.promise;
     if (isRenderValid()) {
       completed = true;
-      if (input.isCurrentRender(input.renderKey)) {
-        buffers.activeCanvasIndexRef.current = targetIndex;
-        buffers.setActiveCanvasIndex(targetIndex);
-        input.onRendered(input.renderKey, input.markdown, input.pageNumber);
-      } else {
-        renderCanvas.width = 0;
-        renderCanvas.height = 0;
-      }
+      publishCanvas(input, buffers, targetIndex, renderCanvas);
     }
   }
 
@@ -169,17 +162,7 @@ function startPageRender(input: PdfPageCanvasProps, buffers: RenderBuffers) {
 }
 
 function retireCanvasRender(
-  {
-    completed,
-    renderTask,
-    renderCanvas,
-    previousRenderSettlement,
-  }: {
-    completed: boolean;
-    renderTask: PdfRenderTask | null;
-    renderCanvas: HTMLCanvasElement;
-    previousRenderSettlement: Promise<void> | null;
-  },
+  { completed, renderTask, renderCanvas, previousRenderSettlement }: RetireCanvasRenderProps,
   pendingCanvasRenderRef: CanvasBuffers["pendingCanvasRenderRef"],
 ) {
   if (!completed && renderTask) {
@@ -213,36 +196,16 @@ function usePdfCanvasBuffers() {
   const contextGenerationsRef = useRef([0, 0]);
   const [contextRevision, setContextRevision] = useState(0);
 
-  useEffect(() => {
-    const container = canvasContainerRef.current;
-    if (!container) return;
-    const canvases = [firstCanvasRef.current, secondCanvasRef.current];
-    const handleContextLost = (event: Event) => {
-      const canvas = event.target;
-      if (!(canvas instanceof HTMLCanvasElement)) return;
-      const index = canvases.indexOf(canvas);
-      if (index < 0) return;
-      lostCanvasesRef.current.add(canvas);
-      contextGenerationsRef.current[index] += 1;
-      if (activeCanvasIndexRef.current === index) {
-        setActiveCanvasIndex(-1);
-      }
-    };
-    const handleContextRestored = (event: Event) => {
-      const canvas = event.target;
-      if (!(canvas instanceof HTMLCanvasElement)) return;
-      lostCanvasesRef.current.delete(canvas);
-      // Restored 2D contexts have empty bitmaps; rasterize the PDF again.
-      setContextRevision((revision) => revision + 1);
-    };
-    // Context events do not bubble; capture both buffers at their shared owner.
-    container.addEventListener("contextlost", handleContextLost, true);
-    container.addEventListener("contextrestored", handleContextRestored, true);
-    return () => {
-      container.removeEventListener("contextlost", handleContextLost, true);
-      container.removeEventListener("contextrestored", handleContextRestored, true);
-    };
-  }, []);
+  useCanvasContextEvents(
+    canvasContainerRef,
+    firstCanvasRef,
+    secondCanvasRef,
+    lostCanvasesRef,
+    contextGenerationsRef,
+    activeCanvasIndexRef,
+    setActiveCanvasIndex,
+    setContextRevision,
+  );
 
   useInactiveCanvasRelease(firstCanvasRef, secondCanvasRef, activeCanvasIndex);
 
@@ -276,4 +239,125 @@ function useInactiveCanvasRelease(
       inactiveCanvas.height = 0;
     }
   }, [firstCanvasRef, secondCanvasRef, activeCanvasIndex]);
+}
+
+type RetireCanvasRenderProps = {
+  completed: boolean;
+  renderTask: PdfRenderTask | null;
+  renderCanvas: HTMLCanvasElement;
+  previousRenderSettlement: Promise<void> | null;
+};
+
+function useCanvasContextEvents(
+  canvasContainerRef: CanvasBuffers["canvasContainerRef"],
+  firstCanvasRef: CanvasBuffers["firstCanvasRef"],
+  secondCanvasRef: CanvasBuffers["secondCanvasRef"],
+  lostCanvasesRef: CanvasBuffers["lostCanvasesRef"],
+  contextGenerationsRef: CanvasBuffers["contextGenerationsRef"],
+  activeCanvasIndexRef: CanvasBuffers["activeCanvasIndexRef"],
+  setActiveCanvasIndex: CanvasBuffers["setActiveCanvasIndex"],
+  setContextRevision: import("react").Dispatch<import("react").SetStateAction<number>>,
+) {
+  useEffect(
+    () =>
+      observeCanvasContexts({
+        canvasContainerRef,
+        firstCanvasRef,
+        secondCanvasRef,
+        lostCanvasesRef,
+        contextGenerationsRef,
+        activeCanvasIndexRef,
+        setActiveCanvasIndex,
+        setContextRevision,
+      }),
+    [
+      canvasContainerRef,
+      firstCanvasRef,
+      secondCanvasRef,
+      lostCanvasesRef,
+      contextGenerationsRef,
+      activeCanvasIndexRef,
+      setActiveCanvasIndex,
+      setContextRevision,
+    ],
+  );
+}
+
+function renderPdfCanvas(input: PdfPageCanvasProps, renderCanvas: HTMLCanvasElement) {
+  const pixelRatio = getPreviewPixelRatio(window.devicePixelRatio || 1, input.rasterScale);
+  renderCanvas.width = Math.max(1, Math.floor(input.pageWidthPx * pixelRatio));
+  renderCanvas.height = Math.max(1, Math.floor(input.pageHeightPx * pixelRatio));
+  renderCanvas.style.width = `${input.pageWidthPx}px`;
+  renderCanvas.style.height = `${input.pageHeightPx}px`;
+  return input.pdf.renderPage({
+    canvas: renderCanvas,
+    pageNumber: input.pageNumber,
+    width: Math.max(1, Math.floor(input.pageWidthPx * pixelRatio)),
+  });
+}
+
+function publishCanvas(
+  input: PdfPageCanvasProps,
+  buffers: RenderBuffers,
+  targetIndex: number,
+  renderCanvas: HTMLCanvasElement,
+) {
+  if (input.isCurrentRender(input.renderKey)) {
+    buffers.activeCanvasIndexRef.current = targetIndex;
+    buffers.setActiveCanvasIndex(targetIndex);
+    input.onRendered(input.renderKey, input.markdown, input.pageNumber);
+  } else {
+    renderCanvas.width = 0;
+    renderCanvas.height = 0;
+  }
+}
+
+type CanvasContextState = Pick<
+  CanvasBuffers,
+  | "canvasContainerRef"
+  | "firstCanvasRef"
+  | "secondCanvasRef"
+  | "lostCanvasesRef"
+  | "contextGenerationsRef"
+  | "activeCanvasIndexRef"
+  | "setActiveCanvasIndex"
+> & { setContextRevision: import("react").Dispatch<import("react").SetStateAction<number>> };
+function observeCanvasContexts({
+  canvasContainerRef,
+  firstCanvasRef,
+  secondCanvasRef,
+  lostCanvasesRef,
+  contextGenerationsRef,
+  activeCanvasIndexRef,
+  setActiveCanvasIndex,
+  setContextRevision,
+}: CanvasContextState) {
+  const container = canvasContainerRef.current;
+  if (!container) return;
+  const canvases = [firstCanvasRef.current, secondCanvasRef.current];
+  const handleContextLost = (event: Event) => {
+    const canvas = event.target;
+    if (!(canvas instanceof HTMLCanvasElement)) return;
+    const index = canvases.indexOf(canvas);
+    if (index < 0) return;
+    lostCanvasesRef.current.add(canvas);
+    contextGenerationsRef.current[index] += 1;
+    if (activeCanvasIndexRef.current === index) {
+      setActiveCanvasIndex(-1);
+    }
+  };
+  const handleContextRestored = (event: Event) => {
+    const canvas = event.target;
+    if (!(canvas instanceof HTMLCanvasElement)) return;
+    lostCanvasesRef.current.delete(canvas);
+    // Restored 2D contexts have empty bitmaps; rasterize the PDF again.
+    setContextRevision((revision) => revision + 1);
+  };
+  // Context events do not bubble; capture both buffers at their shared owner.
+  container.addEventListener("contextlost", handleContextLost, true);
+  container.addEventListener("contextrestored", handleContextRestored, true);
+  return () => {
+    container.removeEventListener("contextlost", handleContextLost, true);
+    container.removeEventListener("contextrestored", handleContextRestored, true);
+  };
 }

@@ -17,8 +17,33 @@ export default function App() {
   useEffect(() => {
     void hydrateDocumentStore();
   }, []);
-  const isWide = useWideLayout();
   const persistenceError = useDocumentPersistenceError();
+  const workspace = useAppWorkspace();
+  const { isWide, setPane, pane, setMobileActionsContainer } = workspace;
+
+  return (
+    <div className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
+      <AppHeader isWide={isWide} onDocumentOpened={() => setPane("editor")} />
+
+      <AppWorkspace {...workspace} />
+
+      <PersistenceError message={persistenceError} />
+
+      {!isWide && (
+        <MobileWorkspaceBar
+          pane={pane}
+          setPane={setPane}
+          setMobileActionsContainer={setMobileActionsContainer}
+        />
+      )}
+
+      <AppFooter />
+    </div>
+  );
+}
+
+function useAppWorkspace() {
+  const isWide = useWideLayout();
   const [mobileActionsContainer, setMobileActionsContainer] = useState<HTMLDivElement | null>(null);
 
   const [pane, setPane] = useState<WorkspacePane>("editor");
@@ -32,46 +57,62 @@ export default function App() {
   const editorHidden = !isWide && pane !== "editor";
   const previewHidden = !isWide && pane !== "preview";
 
+  return {
+    isWide,
+    pane,
+    setPane,
+    settingsPanel,
+    toggleSettings,
+    swipeHandlers,
+    editorHidden,
+    previewHidden,
+    mobileActionsContainer,
+    setMobileActionsContainer,
+  };
+}
+
+function PersistenceError({ message }: { message: string | null }) {
+  return message ? (
+    <p
+      role="alert"
+      className="border-t border-destructive/30 bg-destructive/5 px-4 py-2 text-sm text-destructive"
+    >
+      {message}
+    </p>
+  ) : null;
+}
+
+type AppWorkspaceProps = Omit<
+  ReturnType<typeof useAppWorkspace>,
+  "setPane" | "setMobileActionsContainer"
+>;
+function AppWorkspace({
+  isWide,
+  pane,
+  swipeHandlers,
+  editorHidden,
+  previewHidden,
+  mobileActionsContainer,
+  toggleSettings,
+  settingsPanel,
+}: AppWorkspaceProps) {
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
-      <AppHeader isWide={isWide} onDocumentOpened={() => setPane("editor")} />
-
-      <main className="flex min-h-0 flex-1 flex-col">
-        <div className="min-h-0 flex-1 overflow-hidden" {...swipeHandlers}>
-          <WorkspacePanes
-            isWide={isWide}
-            activePane={pane}
-            editor={<EditorPane inert={editorHidden} />}
-            preview={
-              <PreviewPane
-                inert={previewHidden}
-                mobileActionsContainer={!isWide ? mobileActionsContainer : null}
-                onSettingsToggle={toggleSettings}
-                settingsPanel={settingsPanel}
-              />
-            }
-          />
-        </div>
-      </main>
-
-      {persistenceError ? (
-        <p
-          role="alert"
-          className="border-t border-destructive/30 bg-destructive/5 px-4 py-2 text-sm text-destructive"
-        >
-          {persistenceError}
-        </p>
-      ) : null}
-
-      {!isWide && (
-        <MobileWorkspaceBar
-          pane={pane}
-          setPane={setPane}
-          setMobileActionsContainer={setMobileActionsContainer}
+    <main className="flex min-h-0 flex-1 flex-col">
+      <div className="min-h-0 flex-1 overflow-hidden" {...swipeHandlers}>
+        <WorkspacePanes
+          isWide={isWide}
+          activePane={pane}
+          editor={<EditorPane inert={editorHidden} />}
+          preview={
+            <PreviewPane
+              inert={previewHidden}
+              mobileActionsContainer={!isWide ? mobileActionsContainer : null}
+              onSettingsToggle={toggleSettings}
+              settingsPanel={settingsPanel}
+            />
+          }
         />
-      )}
-
-      <AppFooter />
-    </div>
+      </div>
+    </main>
   );
 }

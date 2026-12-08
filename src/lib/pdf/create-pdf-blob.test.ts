@@ -24,51 +24,15 @@ afterEach(() => {
 });
 
 describe("createPdfBlob font loading", () => {
-  function mockFonts() {
-    return vi
-      .spyOn(globalThis, "fetch")
-      .mockImplementation(async () => new Response(new ArrayBuffer(0), { status: 200 }));
-  }
+  it(
+    "loads all four styles of only the selected family",
+    testLoadsAllFourStylesOfOnlyTheSelectedFamily,
+  );
 
-  it("loads all four styles of only the selected family", async () => {
-    const fetch = mockFonts();
-    const { createPdfBlob } = await import("./create-pdf-blob");
-    await createPdfBlob({ defaultStyle: { font: "LiberationSerif" }, content: "Hello" });
-    expect(
-      fetch.mock.calls
-        .map(([url]) =>
-          (typeof url === "string" ? url : url instanceof URL ? url.href : url.url)
-            .split("/")
-            .at(-1)!,
-        )
-        .sort((a, b) => a.localeCompare(b)),
-    ).toEqual([
-      "LiberationSerif-Bold.ttf",
-      "LiberationSerif-BoldItalic.ttf",
-      "LiberationSerif-Italic.ttf",
-      "LiberationSerif-Regular.ttf",
-    ]);
-  });
-
-  it("shares concurrent loads and adds families when the font changes", async () => {
-    const fetch = mockFonts();
-    const { createPdfBlob } = await import("./create-pdf-blob");
-    const definition = { defaultStyle: { font: "Roboto" }, content: "Hello" };
-    await Promise.all([createPdfBlob(definition), createPdfBlob(definition)]);
-    expect(fetch).toHaveBeenCalledTimes(4);
-    expect(mocks.addVirtualFileSystem).toHaveBeenCalledOnce();
-    expect(mocks.addFonts).toHaveBeenCalledOnce();
-    await createPdfBlob({
-      defaultStyle: { font: "LiberationSerif" },
-      content: [{ table: { body: [[{ text: [{ text: "code", font: "LiberationMono" }] }]] } }],
-    });
-    expect(fetch).toHaveBeenCalledTimes(12);
-    expect(new Set(fetch.mock.calls.map(([url]) => url)).size).toBe(12);
-    await createPdfBlob(definition);
-    expect(fetch).toHaveBeenCalledTimes(12);
-    expect(mocks.addVirtualFileSystem).toHaveBeenCalledTimes(3);
-    expect(mocks.addFonts).toHaveBeenCalledTimes(3);
-  });
+  it(
+    "shares concurrent loads and adds families when the font changes",
+    testSharesConcurrentLoadsAndAddsFamiliesWhenTheFontChanges,
+  );
 
   it.each(["addVirtualFileSystem", "addFonts"] as const)(
     "retries a failed %s registration without reloading files or registering successful families again",
@@ -94,16 +58,67 @@ describe("createPdfBlob font loading", () => {
     },
   );
 
-  it("retries failed files without fetching successful files again", async () => {
-    const fetch = mockFonts().mockResolvedValueOnce(new Response(null, { status: 503 }));
-    const { createPdfBlob } = await import("./create-pdf-blob");
-    await expect(createPdfBlob({ content: "Hello" })).rejects.toThrow("Could not load font");
-    await createPdfBlob({ content: "Hello" });
-    expect(fetch).toHaveBeenCalledTimes(5);
-    expect(mocks.createPdf).toHaveBeenCalledOnce();
-    await createPdfBlob({ content: "Hello" });
-    expect(fetch).toHaveBeenCalledTimes(5);
-    expect(mocks.addVirtualFileSystem).toHaveBeenCalledOnce();
-    expect(mocks.addFonts).toHaveBeenCalledOnce();
-  });
+  it(
+    "retries failed files without fetching successful files again",
+    testRetriesFailedFilesWithoutFetchingSuccessfulFilesAgain,
+  );
 });
+
+function mockFonts() {
+  return vi
+    .spyOn(globalThis, "fetch")
+    .mockImplementation(async () => new Response(new ArrayBuffer(0), { status: 200 }));
+}
+
+async function testLoadsAllFourStylesOfOnlyTheSelectedFamily() {
+  const fetch = mockFonts();
+  const { createPdfBlob } = await import("./create-pdf-blob");
+  await createPdfBlob({ defaultStyle: { font: "LiberationSerif" }, content: "Hello" });
+  expect(
+    fetch.mock.calls
+      .map(([url]) =>
+        (typeof url === "string" ? url : url instanceof URL ? url.href : url.url)
+          .split("/")
+          .at(-1)!,
+      )
+      .sort((a, b) => a.localeCompare(b)),
+  ).toEqual([
+    "LiberationSerif-Bold.ttf",
+    "LiberationSerif-BoldItalic.ttf",
+    "LiberationSerif-Italic.ttf",
+    "LiberationSerif-Regular.ttf",
+  ]);
+}
+
+async function testSharesConcurrentLoadsAndAddsFamiliesWhenTheFontChanges() {
+  const fetch = mockFonts();
+  const { createPdfBlob } = await import("./create-pdf-blob");
+  const definition = { defaultStyle: { font: "Roboto" }, content: "Hello" };
+  await Promise.all([createPdfBlob(definition), createPdfBlob(definition)]);
+  expect(fetch).toHaveBeenCalledTimes(4);
+  expect(mocks.addVirtualFileSystem).toHaveBeenCalledOnce();
+  expect(mocks.addFonts).toHaveBeenCalledOnce();
+  await createPdfBlob({
+    defaultStyle: { font: "LiberationSerif" },
+    content: [{ table: { body: [[{ text: [{ text: "code", font: "LiberationMono" }] }]] } }],
+  });
+  expect(fetch).toHaveBeenCalledTimes(12);
+  expect(new Set(fetch.mock.calls.map(([url]) => url)).size).toBe(12);
+  await createPdfBlob(definition);
+  expect(fetch).toHaveBeenCalledTimes(12);
+  expect(mocks.addVirtualFileSystem).toHaveBeenCalledTimes(3);
+  expect(mocks.addFonts).toHaveBeenCalledTimes(3);
+}
+
+async function testRetriesFailedFilesWithoutFetchingSuccessfulFilesAgain() {
+  const fetch = mockFonts().mockResolvedValueOnce(new Response(null, { status: 503 }));
+  const { createPdfBlob } = await import("./create-pdf-blob");
+  await expect(createPdfBlob({ content: "Hello" })).rejects.toThrow("Could not load font");
+  await createPdfBlob({ content: "Hello" });
+  expect(fetch).toHaveBeenCalledTimes(5);
+  expect(mocks.createPdf).toHaveBeenCalledOnce();
+  await createPdfBlob({ content: "Hello" });
+  expect(fetch).toHaveBeenCalledTimes(5);
+  expect(mocks.addVirtualFileSystem).toHaveBeenCalledOnce();
+  expect(mocks.addFonts).toHaveBeenCalledOnce();
+}

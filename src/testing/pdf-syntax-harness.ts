@@ -39,26 +39,6 @@ export const normalizeText = (value: string) => value.replace(/\s+/g, " ").trim(
 let fontsLoaded = false;
 function loadLocalFonts() {
   if (fontsLoaded) return;
-  const families = {
-    Roboto: [
-      "Roboto-Regular.ttf",
-      "Roboto-Medium.ttf",
-      "Roboto-Italic.ttf",
-      "Roboto-MediumItalic.ttf",
-    ],
-    LiberationSerif: [
-      "LiberationSerif-Regular.ttf",
-      "LiberationSerif-Bold.ttf",
-      "LiberationSerif-Italic.ttf",
-      "LiberationSerif-BoldItalic.ttf",
-    ],
-    LiberationMono: [
-      "LiberationMono-Regular.ttf",
-      "LiberationMono-Bold.ttf",
-      "LiberationMono-Italic.ttf",
-      "LiberationMono-BoldItalic.ttf",
-    ],
-  };
   pdfMake.addVirtualFileSystem(
     Object.fromEntries(
       Object.values(families)
@@ -98,3 +78,24 @@ export async function openPdfBlob(blob: Blob) {
   const pages = await readPdfPages(pdf);
   return { pdf, pages, destroy: () => pdf.destroy() };
 }
+
+const families = {
+  Roboto: [
+    "Roboto-Regular.ttf",
+    "Roboto-Medium.ttf",
+    "Roboto-Italic.ttf",
+    "Roboto-MediumItalic.ttf",
+  ],
+  LiberationSerif: [
+    "LiberationSerif-Regular.ttf",
+    "LiberationSerif-Bold.ttf",
+    "LiberationSerif-Italic.ttf",
+    "LiberationSerif-BoldItalic.ttf",
+  ],
+  LiberationMono: [
+    "LiberationMono-Regular.ttf",
+    "LiberationMono-Bold.ttf",
+    "LiberationMono-Italic.ttf",
+    "LiberationMono-BoldItalic.ttf",
+  ],
+};

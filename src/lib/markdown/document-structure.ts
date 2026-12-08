@@ -35,23 +35,22 @@ export function getDocumentStructure(nodes: readonly Nodes[]) {
     headingDestinations.set(slug, destination);
   }
 
-  function visit(children: readonly Nodes[]) {
-    for (const node of children) {
-      if (node.type === "definition" && !definitions.has(node.identifier)) {
-        definitions.set(node.identifier, node);
-      }
-      if (node.type === "footnoteDefinition" && !footnoteDefinitions.has(node.identifier)) {
-        footnoteDefinitions.set(node.identifier, node);
-      }
-      if (node.type === "footnoteReference") references.push(node);
-      if (node.type === "heading") {
-        registerHeading(node);
-      }
-      if ("children" in node) visit(node.children);
-    }
-  }
+  visitNodes(nodes, (node) => {
+    if (node.type === "definition" && !definitions.has(node.identifier))
+      definitions.set(node.identifier, node);
+    if (node.type === "footnoteDefinition" && !footnoteDefinitions.has(node.identifier))
+      footnoteDefinitions.set(node.identifier, node);
+    if (node.type === "footnoteReference") references.push(node);
+    if (node.type === "heading") registerHeading(node);
+  });
+  const { footnotes, footnoteReferences } = resolveFootnotes(references, footnoteDefinitions);
+  return { definitions, headingIds, headingDestinations, footnotes, footnoteReferences };
+}
 
-  visit(nodes);
+function resolveFootnotes(
+  references: FootnoteReference[],
+  footnoteDefinitions: Map<string, FootnoteDefinition>,
+) {
   const footnotes = new Map<string, DocumentFootnote>();
   const footnoteReferences = new Map<
     FootnoteReference,
@@ -68,7 +67,7 @@ export function getDocumentStructure(nodes: readonly Nodes[]) {
     note.references.push(reference);
     footnoteReferences.set(reference, { note, occurrence: note.references.length });
   }
-  return { definitions, headingIds, headingDestinations, footnotes, footnoteReferences };
+  return { footnotes, footnoteReferences };
 }
 
 function normalizeHeadingSlug(value: string): string {
@@ -97,5 +96,12 @@ export function headingDestination(url: string, destinations: Map<string, string
     return destinations.get(normalizeHeadingSlug(decodeURIComponent(url.slice(1)))) ?? null;
   } catch {
     return null;
+  }
+}
+
+function visitNodes(nodes: readonly Nodes[], visit: (node: Nodes) => void) {
+  for (const node of nodes) {
+    visit(node);
+    if ("children" in node) visitNodes(node.children, visit);
   }
 }

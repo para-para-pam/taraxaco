@@ -3,42 +3,60 @@ import { createDeferred } from "./deferred";
 import { mapInBatches } from "./map-in-batches";
 
 describe("mapInBatches", () => {
-  it("bounds active work, preserves input order, and processes a partial final batch", async () => {
-    const gates = Array.from({ length: 5 }, () => createDeferred<string>());
-    const started: number[] = [];
-    let active = 0;
-    let peak = 0;
-    const result = mapInBatches(["a", "b", "c", "d", "e"], 2, async (item, index) => {
-      started.push(index);
-      active += 1;
-      peak = Math.max(peak, active);
-      const suffix = await gates[index]!.promise;
-      active -= 1;
-      return item + suffix;
-    });
+  it(
+    "bounds active work, preserves input order, and processes a partial final batch",
+    testBoundsActiveWorkPreservesInputOrderAndProcessesAPartialFinalBatch,
+  );
 
-    await vi.waitFor(() => expect(started).toEqual([0, 1]));
-    gates[1]!.resolve("1");
-    await vi.waitFor(() => expect(active).toBe(1));
-    expect(started).toEqual([0, 1]);
-    gates[0]!.resolve("0");
-    await vi.waitFor(() => expect(started).toEqual([0, 1, 2, 3]));
-    gates[3]!.resolve("3");
-    gates[2]!.resolve("2");
-    await vi.waitFor(() => expect(started).toEqual([0, 1, 2, 3, 4]));
-    gates[4]!.resolve("4");
+  it(
+    "returns an empty result without invoking the mapper for empty input",
+    testReturnsAnEmptyResultWithoutInvokingTheMapperForEmptyInput,
+  );
 
-    expect(await result).toEqual(["a0", "b1", "c2", "d3", "e4"]);
-    expect(peak).toBe(2);
-    expect(active).toBe(0);
+  registerSettlesActiveWorkBeforePropagatingFailureSyncThrowSTests();
+
+  it.each([0, -1, 1.5, Infinity, NaN])("rejects unsafe batch size %s", async (size) => {
+    await expect(mapInBatches([1], size, async (value) => value)).rejects.toThrow(RangeError);
+  });
+});
+
+async function testBoundsActiveWorkPreservesInputOrderAndProcessesAPartialFinalBatch() {
+  const gates = Array.from({ length: 5 }, () => createDeferred<string>());
+  const started: number[] = [];
+  let active = 0;
+  let peak = 0;
+  const result = mapInBatches(["a", "b", "c", "d", "e"], 2, async (item, index) => {
+    started.push(index);
+    active += 1;
+    peak = Math.max(peak, active);
+    const suffix = await gates[index]!.promise;
+    active -= 1;
+    return item + suffix;
   });
 
-  it("returns an empty result without invoking the mapper for empty input", async () => {
-    const mapper = vi.fn(async (value: number) => value);
-    expect(await mapInBatches([], 2, mapper)).toEqual([]);
-    expect(mapper).not.toHaveBeenCalled();
-  });
+  await vi.waitFor(() => expect(started).toEqual([0, 1]));
+  gates[1]!.resolve("1");
+  await vi.waitFor(() => expect(active).toBe(1));
+  expect(started).toEqual([0, 1]);
+  gates[0]!.resolve("0");
+  await vi.waitFor(() => expect(started).toEqual([0, 1, 2, 3]));
+  gates[3]!.resolve("3");
+  gates[2]!.resolve("2");
+  await vi.waitFor(() => expect(started).toEqual([0, 1, 2, 3, 4]));
+  gates[4]!.resolve("4");
 
+  expect(await result).toEqual(["a0", "b1", "c2", "d3", "e4"]);
+  expect(peak).toBe(2);
+  expect(active).toBe(0);
+}
+
+async function testReturnsAnEmptyResultWithoutInvokingTheMapperForEmptyInput() {
+  const mapper = vi.fn(async (value: number) => value);
+  expect(await mapInBatches([], 2, mapper)).toEqual([]);
+  expect(mapper).not.toHaveBeenCalled();
+}
+
+function registerSettlesActiveWorkBeforePropagatingFailureSyncThrowSTests() {
   it.each([false, true])(
     "settles active work before propagating failure (sync throw: %s)",
     async (synchronous) => {
@@ -69,8 +87,4 @@ describe("mapInBatches", () => {
       expect(started).toEqual([0, 1]);
     },
   );
-
-  it.each([0, -1, 1.5, Infinity, NaN])("rejects unsafe batch size %s", async (size) => {
-    await expect(mapInBatches([1], size, async (value) => value)).rejects.toThrow(RangeError);
-  });
-});
+}

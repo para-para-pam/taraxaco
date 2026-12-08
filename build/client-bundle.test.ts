@@ -50,15 +50,7 @@ it("keeps startup and deferred editor chunks within their size budgets and docum
   for (const chunk of chunks.filter((chunk) => chunk.isEntry)) {
     expect(Buffer.byteLength(chunk.code)).toBeLessThan(500_000);
   }
-  const initialFiles = new Set<string>();
-  function include(fileName: string) {
-    if (initialFiles.has(fileName)) return;
-    const chunk = byName.get(fileName);
-    if (!chunk) return;
-    initialFiles.add(fileName);
-    chunk.imports.forEach(include);
-  }
-  chunks.filter((chunk) => chunk.isEntry).forEach((chunk) => include(chunk.fileName));
+  const initialFiles = initialChunkFiles(chunks, byName);
   expect(initialFiles.size).toBeGreaterThan(0);
   for (const name of initialFiles) {
     for (const id of Object.keys(byName.get(name)!.modules)) {
@@ -96,31 +88,10 @@ it("runs the shipped processing worker without a DOM and returns the PDF and acc
   const directory = await mkdtemp(path.join(tmpdir(), "taraxaco-worker-"));
   let worker: Worker | undefined;
   try {
-    await writeFile(path.join(directory, "package.json"), '{"type":"module"}');
-    await mapInBatches(files, 16, async (file) => {
-      const target = path.join(directory, file.fileName);
-      await mkdir(path.dirname(target), { recursive: true });
-      await writeFile(target, file.type === "chunk" ? file.code : file.source);
-    });
+    await writeBuildFiles(directory);
     // Run the actual emitted browser worker with no DOM. Only message transport
     // and local font asset transport are adapted to Node's worker environment.
-    worker = new Worker(
-      `
-      const { parentPort } = require('node:worker_threads');
-      const { readFile } = require('node:fs/promises');
-      const path = require('node:path');
-      globalThis.self = globalThis;
-      globalThis.addEventListener = (_, handle) => parentPort.on('message', data => handle({ data }));
-      globalThis.postMessage = data => parentPort.postMessage(data);
-      globalThis.fetch = async url => {
-        if (!String(url).startsWith('/assets/')) throw new Error('Unexpected font URL: ' + url);
-        return new Response(await readFile(path.join(${JSON.stringify(directory)}, url)));
-      };
-      import(${JSON.stringify(pathToFileURL(path.join(directory, entry!.fileName)).href)})
-        .then(() => parentPort.postMessage({ ready: true }));
-    `,
-      { eval: true },
-    );
+    worker = createProcessingWorker(directory, entry!.fileName);
     const [ready] = await once(worker, "message");
     expect(ready).toEqual({ ready: true });
     const response = once(worker, "message");
@@ -153,3 +124,47 @@ it("runs the shipped processing worker without a DOM and returns the PDF and acc
     await rm(directory, { recursive: true, force: true });
   }
 }, 30_000);
+
+type BuildChunk = Extract<Awaited<ReturnType<typeof buildClient>>[number], { type: "chunk" }>;
+function initialChunkFiles(chunks: BuildChunk[], byName: Map<string, BuildChunk>) {
+  const initialFiles = new Set<string>();
+  function include(fileName: string) {
+    if (initialFiles.has(fileName)) return;
+    const chunk = byName.get(fileName);
+    if (!chunk) return;
+    initialFiles.add(fileName);
+    chunk.imports.forEach(include);
+  }
+  chunks.filter((chunk) => chunk.isEntry).forEach((chunk) => include(chunk.fileName));
+
+  return initialFiles;
+}
+
+function createProcessingWorker(directory: string, entryFile: string) {
+  return new Worker(
+    `
+      const { parentPort } = require('node:worker_threads');
+      const { readFile } = require('node:fs/promises');
+      const path = require('node:path');
+      globalThis.self = globalThis;
+      globalThis.addEventListener = (_, handle) => parentPort.on('message', data => handle({ data }));
+      globalThis.postMessage = data => parentPort.postMessage(data);
+      globalThis.fetch = async url => {
+        if (!String(url).startsWith('/assets/')) throw new Error('Unexpected font URL: ' + url);
+        return new Response(await readFile(path.join(${JSON.stringify(directory)}, url)));
+      };
+      import(${JSON.stringify(pathToFileURL(path.join(directory, entryFile)).href)})
+        .then(() => parentPort.postMessage({ ready: true }));
+    `,
+    { eval: true },
+  );
+}
+
+async function writeBuildFiles(directory: string) {
+  await writeFile(path.join(directory, "package.json"), '{"type":"module"}');
+  await mapInBatches(files, 16, async (file) => {
+    const target = path.join(directory, file.fileName);
+    await mkdir(path.dirname(target), { recursive: true });
+    await writeFile(target, file.type === "chunk" ? file.code : file.source);
+  });
+}

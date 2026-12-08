@@ -14,11 +14,7 @@ export function MobileWorkspaceBar({
   pane,
   setPane,
   setMobileActionsContainer,
-}: {
-  pane: WorkspacePane;
-  setPane: (pane: WorkspacePane) => void;
-  setMobileActionsContainer: (element: HTMLDivElement | null) => void;
-}) {
+}: MobileWorkspaceBarProps) {
   return (
     <div
       className="mobile-workspace-bar shrink-0 border-t border-border bg-background px-2 lg:hidden"
@@ -34,27 +30,34 @@ export function MobileWorkspaceBar({
           }}
           className="min-w-0 flex-1"
         >
-          <TabsList
-            variant="line"
-            activateOnFocus
-            aria-label="Choose a pane"
-            className="min-h-11 w-full"
-          >
-            {PANE_TABS.map((tab) => (
-              <TabsTrigger
-                key={tab.pane}
-                value={tab.pane}
-                id={`${tab.pane}-tab`}
-                aria-controls={tab.controls}
-                className="min-h-11"
-              >
-                {tab.pane === "preview" ? "Preview" : tab.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
+          <WorkspacePaneTabs />
         </Tabs>
         <div ref={setMobileActionsContainer} className="flex shrink-0 items-center gap-1" />
       </div>
     </div>
+  );
+}
+
+type MobileWorkspaceBarProps = {
+  pane: WorkspacePane;
+  setPane: (pane: WorkspacePane) => void;
+  setMobileActionsContainer: (element: HTMLDivElement | null) => void;
+};
+
+function WorkspacePaneTabs() {
+  return (
+    <TabsList variant="line" activateOnFocus aria-label="Choose a pane" className="min-h-11 w-full">
+      {PANE_TABS.map((tab) => (
+        <TabsTrigger
+          key={tab.pane}
+          value={tab.pane}
+          id={`${tab.pane}-tab`}
+          aria-controls={tab.controls}
+          className="min-h-11"
+        >
+          {tab.pane === "preview" ? "Preview" : tab.label}
+        </TabsTrigger>
+      ))}
+    </TabsList>
   );
 }

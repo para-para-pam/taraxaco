@@ -6,17 +6,7 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/componen
 
 export type WorkspacePane = "editor" | "preview";
 
-export function WorkspacePanes({
-  isWide,
-  activePane,
-  editor,
-  preview,
-}: {
-  isWide: boolean;
-  activePane: WorkspacePane;
-  editor: ReactNode;
-  preview: ReactNode;
-}) {
+export function WorkspacePanes({ isWide, activePane, editor, preview }: WorkspacePanesProps) {
   const group = useRef<GroupImperativeHandle>(null);
   const desktopLayout = useRef<Layout>({ ...appConfig.workspace.initialLayout });
 
@@ -42,42 +32,13 @@ export function WorkspacePanes({
           if (isWide && isUserInteraction) desktopLayout.current = layout;
         }}
       >
-        <WorkspacePanel
-          id="markdown-panel"
-          isWide={isWide}
-          minWidthPx={appConfig.workspace.markdownMinWidthPx}
-        >
-          {editor}
-        </WorkspacePanel>
-        <ResizableHandle
-          withHandle
-          disabled={!isWide}
-          aria-label="Resize Markdown and preview panes"
-          className="max-lg:hidden"
-        />
-        <WorkspacePanel
-          id="preview-panel"
-          isWide={isWide}
-          minWidthPx={appConfig.workspace.previewMinWidthPx}
-        >
-          {preview}
-        </WorkspacePanel>
+        <WorkspacePanelContents isWide={isWide} editor={editor} preview={preview} />
       </ResizablePanelGroup>
     </div>
   );
 }
 
-function WorkspacePanel({
-  id,
-  isWide,
-  minWidthPx,
-  children,
-}: {
-  id: keyof typeof appConfig.workspace.initialLayout;
-  isWide: boolean;
-  minWidthPx: number;
-  children: ReactNode;
-}) {
+function WorkspacePanel({ id, isWide, minWidthPx, children }: WorkspacePanelProps) {
   return (
     <ResizablePanel
       id={id}
@@ -89,5 +50,50 @@ function WorkspacePanel({
     >
       {children}
     </ResizablePanel>
+  );
+}
+
+type WorkspacePanesProps = {
+  isWide: boolean;
+  activePane: WorkspacePane;
+  editor: ReactNode;
+  preview: ReactNode;
+};
+
+type WorkspacePanelProps = {
+  id: keyof typeof appConfig.workspace.initialLayout;
+  isWide: boolean;
+  minWidthPx: number;
+  children: ReactNode;
+};
+
+function WorkspacePanelContents({
+  isWide,
+  editor,
+  preview,
+}: Pick<WorkspacePanesProps, "isWide" | "editor" | "preview">) {
+  return (
+    <>
+      <WorkspacePanel
+        id="markdown-panel"
+        isWide={isWide}
+        minWidthPx={appConfig.workspace.markdownMinWidthPx}
+      >
+        {editor}
+      </WorkspacePanel>
+      <ResizableHandle
+        withHandle
+        disabled={!isWide}
+        aria-label="Resize Markdown and preview panes"
+        className="max-lg:hidden"
+      />
+      <WorkspacePanel
+        id="preview-panel"
+        isWide={isWide}
+        minWidthPx={appConfig.workspace.previewMinWidthPx}
+      >
+        {preview}
+      </WorkspacePanel>
+    </>
   );
 }

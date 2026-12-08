@@ -60,23 +60,7 @@ function usePdfViewportGeometry(
     const host = hostRef.current;
     if (!host || !scrollElement) return;
 
-    const measure = () => {
-      const scrollMargin =
-        host.getBoundingClientRect().top -
-        scrollElement.getBoundingClientRect().top +
-        scrollElement.scrollTop;
-      const scrollTop = scrollElement.scrollTop;
-      const width = scrollElement.clientWidth;
-      const height = scrollElement.clientHeight;
-      setGeometry((current) =>
-        current?.scrollMargin === scrollMargin &&
-        current.scrollTop === scrollTop &&
-        current.width === width &&
-        current.height === height
-          ? current
-          : { scrollMargin, scrollTop, width, height },
-      );
-    };
+    const measure = () => measureViewport(host, scrollElement, setGeometry);
 
     measure();
     const observer = new ResizeObserver(measure);
@@ -96,4 +80,27 @@ function usePdfViewportGeometry(
   }, [hostRef, scrollElement, virtualScale, pageHeightPx, pageCount, message]);
 
   return geometry;
+}
+
+type ViewportGeometry = { scrollMargin: number; scrollTop: number; width: number; height: number };
+function measureViewport(
+  host: HTMLDivElement,
+  scrollElement: HTMLDivElement,
+  setGeometry: import("react").Dispatch<import("react").SetStateAction<ViewportGeometry | null>>,
+) {
+  const scrollMargin =
+    host.getBoundingClientRect().top -
+    scrollElement.getBoundingClientRect().top +
+    scrollElement.scrollTop;
+  const scrollTop = scrollElement.scrollTop;
+  const width = scrollElement.clientWidth;
+  const height = scrollElement.clientHeight;
+  setGeometry((current) =>
+    current?.scrollMargin === scrollMargin &&
+    current.scrollTop === scrollTop &&
+    current.width === width &&
+    current.height === height
+      ? current
+      : { scrollMargin, scrollTop, width, height },
+  );
 }

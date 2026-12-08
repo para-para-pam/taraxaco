@@ -26,52 +26,51 @@ const editorSyntaxHighlighting = syntaxHighlighting(
   ),
 );
 
+const editorThemeStyles = {
+  "&": {
+    height: "100%",
+    backgroundColor: "var(--card)",
+    color: "var(--foreground)",
+    fontSize: "0.875rem",
+  },
+  "&.cm-focused": {
+    outline: "none",
+  },
+  ".cm-scroller": {
+    fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+    lineHeight: "1.625",
+    overflow: "auto",
+  },
+  ".cm-content": {
+    padding: "0.75rem 0",
+    caretColor: "var(--foreground)",
+  },
+  ".cm-cursor": {
+    borderLeftColor: "var(--foreground)",
+  },
+  ".cm-gutters": {
+    backgroundColor: "var(--card)",
+    color: "var(--muted-foreground)",
+    border: "none",
+  },
+  ".cm-activeLineGutter": {
+    backgroundColor: "transparent",
+  },
+  ".cm-activeLine": {
+    backgroundColor: "color-mix(in oklab, var(--foreground) 4%, transparent)",
+  },
+  ".cm-selectionBackground": {
+    backgroundColor:
+      "color-mix(in oklab, var(--brand-500) var(--editor-selection-opacity), transparent) !important",
+  },
+  "&.cm-focused .cm-selectionBackground": {
+    backgroundColor:
+      "color-mix(in oklab, var(--brand-500) var(--editor-selection-focused-opacity), transparent) !important",
+  },
+};
+
 function createEditorTheme(isDark: boolean) {
-  return EditorView.theme(
-    {
-      "&": {
-        height: "100%",
-        backgroundColor: "var(--card)",
-        color: "var(--foreground)",
-        fontSize: "0.875rem",
-      },
-      "&.cm-focused": {
-        outline: "none",
-      },
-      ".cm-scroller": {
-        fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
-        lineHeight: "1.625",
-        overflow: "auto",
-      },
-      ".cm-content": {
-        padding: "0.75rem 0",
-        caretColor: "var(--foreground)",
-      },
-      ".cm-cursor": {
-        borderLeftColor: "var(--foreground)",
-      },
-      ".cm-gutters": {
-        backgroundColor: "var(--card)",
-        color: "var(--muted-foreground)",
-        border: "none",
-      },
-      ".cm-activeLineGutter": {
-        backgroundColor: "transparent",
-      },
-      ".cm-activeLine": {
-        backgroundColor: "color-mix(in oklab, var(--foreground) 4%, transparent)",
-      },
-      ".cm-selectionBackground": {
-        backgroundColor:
-          "color-mix(in oklab, var(--brand-500) var(--editor-selection-opacity), transparent) !important",
-      },
-      "&.cm-focused .cm-selectionBackground": {
-        backgroundColor:
-          "color-mix(in oklab, var(--brand-500) var(--editor-selection-focused-opacity), transparent) !important",
-      },
-    },
-    { dark: isDark },
-  );
+  return EditorView.theme(editorThemeStyles, { dark: isDark });
 }
 
 export function MarkdownSourceEditor({

@@ -13,6 +13,28 @@ const png =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAADUlEQVR4nGP4zwAE/wEHAAH/4iOeWQAAAABJRU5ErkJggg==";
 
 describe("embedded Markdown images", () => {
+  registerPreservesEmbeddedPixelsInTheSharedPreviewExportDefinitionSTests();
+
+  it(
+    "embeds the actual PNG in the generated preview/export PDF",
+    testEmbedsTheActualPNGInTheGeneratedPreviewExportPDF,
+  );
+
+  registerFitsABase64SWithinThePageWhilePreservingItsAspectRatioTests();
+
+  registerKeepsUnsupportedOrInvalidSourcesAsLocalPlaceholdersSTests();
+});
+
+async function testEmbedsTheActualPNGInTheGeneratedPreviewExportPDF() {
+  const result = await openSyntaxPdf(`![quite](${png})\n\nText[^n].\n\n[^n]: A note.`);
+  try {
+    expect(result.pages[0]!.images).toContainEqual({ width: 2, height: 1 });
+  } finally {
+    await result.destroy();
+  }
+}
+
+function registerPreservesEmbeddedPixelsInTheSharedPreviewExportDefinitionSTests() {
   it.each([
     `![quite](${png})`,
     `![quite][image]\n\n[image]: ${png}`,
@@ -24,16 +46,9 @@ describe("embedded Markdown images", () => {
     expect(images).toHaveLength(1);
     expect(images[0]!.image).toBe(png);
   });
+}
 
-  it("embeds the actual PNG in the generated preview/export PDF", async () => {
-    const result = await openSyntaxPdf(`![quite](${png})\n\nText[^n].\n\n[^n]: A note.`);
-    try {
-      expect(result.pages[0]!.images).toContainEqual({ width: 2, height: 1 });
-    } finally {
-      await result.destroy();
-    }
-  });
-
+function registerFitsABase64SWithinThePageWhilePreservingItsAspectRatioTests() {
   it.each(["png", "jpg"])(
     "fits a base64 %s within the page while preserving its aspect ratio",
     async (format) => {
@@ -51,7 +66,9 @@ describe("embedded Markdown images", () => {
       expect(Number(image.width) / Number(image.height)).toBeCloseTo(2 / 3);
     },
   );
+}
 
+function registerKeepsUnsupportedOrInvalidSourcesAsLocalPlaceholdersSTests() {
   it.each([
     "data:image/png;base64,bm90IGFuIGltYWdl",
     "data:image/svg+xml;base64,PHN2Zy8+",
@@ -66,4 +83,4 @@ describe("embedded Markdown images", () => {
       IMAGE_PLACEHOLDER_DATA_URL,
     );
   });
-});
+}

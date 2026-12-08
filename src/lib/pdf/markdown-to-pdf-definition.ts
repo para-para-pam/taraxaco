@@ -96,18 +96,7 @@ function createBaseDefinition(
       lineHeight: ctx.lineHeight,
       color: input.styles.foreground,
     },
-    background: (_currentPage, pageSize) => ({
-      canvas: [
-        {
-          type: "rect",
-          x: 0,
-          y: 0,
-          w: pageSize.width,
-          h: pageSize.height,
-          color: input.styles.background,
-        },
-      ],
-    }),
+    background: createPageBackground(input.styles.background),
     styles: createHeadingStyles(input.styles),
     content,
     pageBreakBefore: input.startH2OnNewPage
@@ -128,13 +117,6 @@ function createBaseDefinition(
 
 function createHeadingStyles(styles: DocumentStyles): TDocumentDefinitions["styles"] {
   const heading3Size = pxToPt(styles.heading3Size);
-  const headingMargin = (level: HeadingLevel) =>
-    [0, pxToPt(HEADING_MARGIN_TOP_PX[level]), 0, pxToPt(HEADING_MARGIN_BOTTOM_PX[level])] as [
-      number,
-      number,
-      number,
-      number,
-    ];
 
   return {
     h1: {
@@ -168,4 +150,28 @@ function createHeadingStyles(styles: DocumentStyles): TDocumentDefinitions["styl
       margin: headingMargin("h6"),
     },
   };
+}
+
+function headingMargin(level: HeadingLevel) {
+  return [0, pxToPt(HEADING_MARGIN_TOP_PX[level]), 0, pxToPt(HEADING_MARGIN_BOTTOM_PX[level])] as [
+    number,
+    number,
+    number,
+    number,
+  ];
+}
+
+function createPageBackground(color: string): TDocumentDefinitions["background"] {
+  return (_currentPage, pageSize) => ({
+    canvas: [
+      {
+        type: "rect",
+        x: 0,
+        y: 0,
+        w: pageSize.width,
+        h: pageSize.height,
+        color: color,
+      },
+    ],
+  });
 }

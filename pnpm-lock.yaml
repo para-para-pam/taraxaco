@@ -135,6 +135,9 @@ importers:
       oxlint:
         specifier: ^1.96.0
         version: 1.96.0(oxlint-tsgolint@7.0.2009)
+      oxlint-plugin-complexity:
+        specifier: ^4.2.0
+        version: 4.2.0(diff@8.0.4)(estree-walker@3.0.3)(oxc-parser@0.148.0)
       qrcode:
         specifier: ^1.5.4
         version: 1.5.4
@@ -1390,6 +1393,10 @@ packages:
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [x64]
     os: [win32]
+
+  '@oxlint/plugins@1.96.0':
+    resolution: {integrity: sha512-BeFxs0TMVwJgHRbGGRsnTqgCgs3nst0VcCirPJAlxxezvJekrL321ZIpyQ5TwP3QomZtYzeL494gys/kmeM1ZQ==}
+    engines: {node: ^12.22.0 || ^14.17.0 || >=16.0.0}
 
   '@pdfmake/svg-to-pdfkit@0.2.0':
     resolution: {integrity: sha512-wDfCqF2XQXyWIEOLZZcZSGGmeWw+idJaaBS6jRHUZsak3nMtotniNBbkDj9GNeOmLM34Ewktm45vzHnWuZTSBQ==}
@@ -3099,6 +3106,21 @@ packages:
       svelte:
         optional: true
       vite-plus:
+        optional: true
+
+  oxlint-plugin-complexity@4.2.0:
+    resolution: {integrity: sha512-diFZXL6ORpW2I0As+zENkb8+QjkPFEzGs8GT4M41rCAz4hWRpQlAslNgkA60XzRF1oMcPItwVifnoaruVbOMxQ==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      diff: '>=5.0.0'
+      estree-walker: '>=3.0.0'
+      oxc-parser: '>=0.60.0'
+    peerDependenciesMeta:
+      diff:
+        optional: true
+      estree-walker:
+        optional: true
+      oxc-parser:
         optional: true
 
   oxlint-plugin-react-doctor@0.9.23:
@@ -4908,6 +4930,8 @@ snapshots:
   '@oxlint/binding-win32-x64-msvc@1.96.0':
     optional: true
 
+  '@oxlint/plugins@1.96.0': {}
+
   '@pdfmake/svg-to-pdfkit@0.2.0': {}
 
   '@rolldown/binding-android-arm-eabi@1.3.4':
@@ -6628,6 +6652,14 @@ snapshots:
       '@oxfmt/binding-win32-arm64-msvc': 0.81.0
       '@oxfmt/binding-win32-ia32-msvc': 0.81.0
       '@oxfmt/binding-win32-x64-msvc': 0.81.0
+
+  oxlint-plugin-complexity@4.2.0(diff@8.0.4)(estree-walker@3.0.3)(oxc-parser@0.148.0):
+    dependencies:
+      '@oxlint/plugins': 1.96.0
+    optionalDependencies:
+      diff: 8.0.4
+      estree-walker: 3.0.3
+      oxc-parser: 0.148.0
 
   oxlint-plugin-react-doctor@0.9.23:
     dependencies:
