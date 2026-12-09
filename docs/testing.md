@@ -104,7 +104,12 @@ only message transport and bundled-font reads to Node's worker threads, then
 inspects the real PDF and cloned heading metadata. This catches worker-incompatible
 dependency exports that JSDOM component tests cannot detect. Client tests cover
 bounded scheduling, cancellation, generation failures, transport failures, and
-worker recreation. The EmbedPDF/PDFium renderer worker remains separate. The build test also verifies
+worker recreation, interruption of cancelled active work, and isolation from late
+events from retired workers. A build regression starts the real emitted worker
+on a large document, cancels three successive generations after they start, then
+verifies that the latest large document produces a readable PDF with H2 section
+pagination enabled (roughly 10,000 source lines and 2,500 PDF pages). The
+EmbedPDF/PDFium renderer worker remains separate. The build test also verifies
 that the deferred preview references its emitted worker and a valid WASM asset.
 
 PDF test helpers inspect the actual generated PDFs through EmbedPDF's matching
@@ -136,6 +141,12 @@ while keeping native page/text handle cleanup inside each page read. Preview
 rendering tests use shared document/viewport fixtures and explicitly controlled
 promises so cancellation, context loss, and replacement ordering stay visible in
 their assertions.
+
+Preview regressions also hold neighboring raster tasks unresolved while checking
+that the visible viewport becomes ready, scroll away from an unfinished page,
+and return to pages whose canvases were released. Scheduling tests exercise
+sustained edits in both line-heavy and character-heavy documents, the quiet
+period, immediate clearing, and the normal small-document update cadence.
 
 Never remove or weaken existing tests simply to accommodate an implementation.
 

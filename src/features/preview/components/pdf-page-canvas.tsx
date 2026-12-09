@@ -13,12 +13,15 @@ interface PdfPageCanvasProps {
   isCurrentRender: (renderKey: object) => boolean;
   onRendered: (renderKey: object, markdownContent: string, pageNumber: number) => void;
   onRenderError: (renderKey: object, pageNumber: number) => void;
+  renderEnabled?: boolean;
+  onDiscarded?: (renderKey: object, pageNumber: number) => void;
 }
 
 export function PdfPageCanvas(props: PdfPageCanvasProps) {
   const buffers = usePdfCanvasBuffers();
   const { canvasContainerRef, firstCanvasRef, secondCanvasRef, activeCanvasIndex } = buffers;
   usePdfPageRender(props, buffers);
+  usePdfPageLifetime(props);
 
   return (
     <div
@@ -44,11 +47,25 @@ export function PdfPageCanvas(props: PdfPageCanvasProps) {
   );
 }
 
+function usePdfPageLifetime({
+  pdf,
+  renderKey,
+  pageNumber,
+  rasterScale,
+  onDiscarded,
+}: PdfPageCanvasProps) {
+  useEffect(
+    () => () => onDiscarded?.(renderKey, pageNumber),
+    [pdf, renderKey, pageNumber, rasterScale, onDiscarded],
+  );
+}
+
 function usePdfPageRender(input: PdfPageCanvasProps, buffers: CanvasBuffers) {
   const stableInput = usePageRenderInput(input);
   const stableBuffers = useRenderBuffers(buffers);
   useEffect(
-    () => startPageRender(stableInput, stableBuffers),
+    () =>
+      stableInput.renderEnabled === false ? undefined : startPageRender(stableInput, stableBuffers),
     [stableInput, stableBuffers, buffers.contextRevision],
   );
 }
@@ -66,6 +83,7 @@ function usePageRenderInput(input: PdfPageCanvasProps) {
       isCurrentRender: input.isCurrentRender,
       onRendered: input.onRendered,
       onRenderError: input.onRenderError,
+      renderEnabled: input.renderEnabled,
     }),
     [
       input.pdf,
@@ -78,6 +96,7 @@ function usePageRenderInput(input: PdfPageCanvasProps) {
       input.isCurrentRender,
       input.onRendered,
       input.onRenderError,
+      input.renderEnabled,
     ],
   );
 }

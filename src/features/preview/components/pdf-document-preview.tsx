@@ -1,4 +1,4 @@
-import { useLayoutEffect } from "react";
+import { usePdfRenderProgress } from "@/features/preview/hooks/use-pdf-render-progress";
 import { PAGE_GAP_PX, useVisiblePdfPages } from "@/features/preview/hooks/use-visible-pdf-pages";
 import type { PageOrientation, PaperSize } from "@/types/document";
 import { getPaperDimensionsPx } from "@/lib/document/paper";
@@ -22,8 +22,19 @@ export function PdfDocumentPreview(props: PdfDocumentPreviewProps) {
 }
 
 function PdfPreviewView({ controller, viewport }: PdfPreviewViewProps) {
-  const { preview, status, message, isError, accessibleDocument, visiblePageIndexesRef } =
-    controller;
+  const { status, message, isError, accessibleDocument } = controller;
+  const raster = usePdfViewport({ controller, viewport });
+  return (
+    <div data-preview-status={status} className="flex flex-col items-center">
+      <PdfPreviewMessage message={message} isError={isError} />
+      <PdfRasterPages {...raster} />
+      {accessibleDocument ? <AccessibleDocumentPreview document={accessibleDocument} /> : null}
+    </div>
+  );
+}
+
+function usePdfViewport({ controller, viewport }: PdfPreviewViewProps) {
+  const { preview, message, handleReady, handleLoadError } = controller;
   const {
     paperSize,
     orientation,
@@ -36,30 +47,29 @@ function PdfPreviewView({ controller, viewport }: PdfPreviewViewProps) {
     paperSize,
     orientation,
   );
-  const { hostRef, visiblePageIndexes } = useVisiblePdfPages(
+  const { hostRef, visiblePageIndexes, pageIndexesToMount } = useVisiblePdfPages(
     scrollElement,
     displayScale,
     pageHeightPx,
     pageCount,
     message,
   );
-  useLayoutEffect(() => {
-    visiblePageIndexesRef.current = visiblePageIndexes;
-  });
-
-  return (
-    <div data-preview-status={status} className="flex flex-col items-center">
-      <PdfPreviewMessage message={message} isError={isError} />
-      <PdfRasterPages
-        controller={controller}
-        dimensions={{ pageWidthPx, pageHeightPx, pageCount }}
-        hostRef={hostRef}
-        visiblePageIndexes={visiblePageIndexes}
-        rasterScale={rasterScale}
-      />
-      {accessibleDocument ? <AccessibleDocumentPreview document={accessibleDocument} /> : null}
-    </div>
+  const progress = usePdfRenderProgress(
+    viewport,
+    visiblePageIndexes,
+    rasterScale,
+    handleReady,
+    handleLoadError,
   );
+
+  return {
+    controller: { ...controller, ...progress },
+    dimensions: { pageWidthPx, pageHeightPx, pageCount },
+    hostRef,
+    visiblePageIndexes,
+    pageIndexesToMount,
+    rasterScale,
+  };
 }
 
 function previewDimensions(
@@ -82,11 +92,13 @@ function PdfRasterPages({
   dimensions,
   hostRef,
   visiblePageIndexes,
+  pageIndexesToMount,
   rasterScale,
 }: PdfRasterPagesProps) {
   const { preview } = controller;
   const { pageWidthPx, pageHeightPx, pageCount } = dimensions;
   const pageStride = pageHeightPx + PAGE_GAP_PX;
+  const visiblePages = new Set(visiblePageIndexes);
   return (
     <div
       ref={hostRef}
@@ -98,7 +110,7 @@ function PdfRasterPages({
       }}
     >
       {preview
-        ? visiblePageIndexes.map((index) => (
+        ? pageIndexesToMount.map((index) => (
             <PdfRasterPage
               key={index}
               index={index}
@@ -108,6 +120,7 @@ function PdfRasterPages({
               preview={preview}
               rasterScale={rasterScale}
               controller={controller}
+              renderEnabled={visiblePages.has(index) || controller.isViewportReady}
             />
           ))
         : null}
@@ -117,17 +130,15 @@ function PdfRasterPages({
 
 type PdfPreviewViewProps = {
   controller: ReturnType<typeof usePdfPreviewController>;
-  viewport: Pick<
-    PdfDocumentPreviewProps,
-    "paperSize" | "orientation" | "scrollElement" | "displayScale" | "rasterScale"
-  >;
+  viewport: PdfDocumentPreviewProps;
 };
 
 type PdfRasterPagesProps = {
-  controller: ReturnType<typeof usePdfPreviewController>;
+  controller: RasterController;
   dimensions: ReturnType<typeof previewDimensions>;
   hostRef: import("react").RefObject<HTMLDivElement | null>;
   visiblePageIndexes: number[];
+  pageIndexesToMount: number[];
   rasterScale: number;
 };
 
@@ -153,8 +164,11 @@ type PdfRasterPageProps = {
   pageStride: number;
   preview: RenderedPdfDocument;
   rasterScale: number;
-  controller: ReturnType<typeof usePdfPreviewController>;
+  controller: RasterController;
+  renderEnabled: boolean;
 };
+type RasterController = ReturnType<typeof usePdfPreviewController> &
+  ReturnType<typeof usePdfRenderProgress>;
 function PdfRasterPage({
   index,
   pageWidthPx,
@@ -163,8 +177,10 @@ function PdfRasterPage({
   preview,
   rasterScale,
   controller,
+  renderEnabled,
 }: PdfRasterPageProps) {
-  const { isCurrentRender, handlePageRendered, handlePageRenderError } = controller;
+  const { isCurrentRender, handlePageRendered, handlePageRenderError, handlePageDiscarded } =
+    controller;
   return (
     <div
       className="absolute left-0"
@@ -186,6 +202,8 @@ function PdfRasterPage({
         isCurrentRender={isCurrentRender}
         onRendered={handlePageRendered}
         onRenderError={handlePageRenderError}
+        renderEnabled={renderEnabled}
+        onDiscarded={handlePageDiscarded}
       />
     </div>
   );

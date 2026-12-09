@@ -1,99 +1,94 @@
-import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
-import type { DocumentStyles, PageMargins, PageOrientation, PaperSize } from "@/types/document";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 interface PdfRenderProgressInput {
   renderKey: object;
   markdown: string;
-  paperSize: PaperSize;
-  orientation: PageOrientation;
-  startH2OnNewPage?: boolean;
-  margins: PageMargins;
-  styles: DocumentStyles;
-  emptyMessage: string;
-  onPdfBlob: (blob: Blob | null, renderKey: object) => void;
   onUpdatingChange: (updating: boolean) => void;
-  onContentHeightChange: (heightPx: number) => void;
 }
 
 export function usePdfRenderProgress(
   input: PdfRenderProgressInput,
+  visiblePageIndexes: number[],
+  rasterScale: number,
   onReady: (markdown: string) => void,
   onError: (text: string) => void,
 ) {
-  const { onUpdatingChange } = input;
-  const {
-    latestRenderKeyRef,
-    visiblePageIndexesRef,
-    pendingRenderKeyRef,
-    renderedPageNumbersRef,
+  const { renderKey, onUpdatingChange } = input;
+  const isCurrentRender = useCurrentRender(renderKey);
+  const { pageNumbers, handlePageRendered, handlePageDiscarded } = useRenderedPages(
+    renderKey,
+    rasterScale,
     isCurrentRender,
-  } = usePdfRenderTracking(input);
-  const handlePageRendered = usePdfPageCompletion(
-    { latestRenderKeyRef, visiblePageIndexesRef, pendingRenderKeyRef, renderedPageNumbersRef },
-    onReady,
-    onUpdatingChange,
   );
-  const handlePageRenderError = usePdfPageError(
-    latestRenderKeyRef,
-    pendingRenderKeyRef,
-    onError,
-    onUpdatingChange,
-  );
-
-  return { visiblePageIndexesRef, isCurrentRender, handlePageRendered, handlePageRenderError };
-}
-
-function usePdfRenderTracking(input: PdfRenderProgressInput) {
-  const { latestRenderKeyRef, isCurrentRender } = useCurrentRender(input.renderKey);
-  const visiblePageIndexesRef = useRef<number[]>([]);
-  const pendingRenderKeyRef = useRef<object | null>(null);
-  const renderedPageNumbersRef = useRef(new Set<number>());
-
-  useEffect(() => {
-    renderedPageNumbersRef.current.clear();
-    pendingRenderKeyRef.current = input.markdown.trim() ? input.renderKey : null;
-  }, [
-    input.emptyMessage,
-    input.markdown,
-    input.margins,
-    input.onContentHeightChange,
-    input.onPdfBlob,
-    input.onUpdatingChange,
-    input.orientation,
-    input.paperSize,
-    input.renderKey,
-    input.styles,
-    input.startH2OnNewPage,
-  ]);
-
-  return {
-    latestRenderKeyRef,
-    visiblePageIndexesRef,
-    pendingRenderKeyRef,
-    renderedPageNumbersRef,
-    isCurrentRender,
-  };
-}
-
-function usePdfPageError(
-  latestRenderKeyRef: import("react").RefObject<object>,
-  pendingRenderKeyRef: import("react").RefObject<object | null>,
-  onError: (text: string) => void,
-  onUpdatingChange: (updating: boolean) => void,
-) {
+  const isViewportReady =
+    visiblePageIndexes.length > 0 &&
+    visiblePageIndexes.every((index) => pageNumbers.has(index + 1));
+  useReportReady(input, isViewportReady, onReady);
   const handlePageRenderError = useCallback(
-    (failedRenderKey: object, pageNumber: number) => {
-      if (latestRenderKeyRef.current !== failedRenderKey) {
-        return;
-      }
-      pendingRenderKeyRef.current = null;
+    (failedKey: object, pageNumber: number) => {
+      if (!isCurrentRender(failedKey)) return;
       onError(`Could not render page ${pageNumber}.`);
       onUpdatingChange(false);
     },
-    [latestRenderKeyRef, pendingRenderKeyRef, onUpdatingChange, onError],
+    [isCurrentRender, onError, onUpdatingChange],
   );
+  return {
+    isViewportReady,
+    isCurrentRender,
+    handlePageRendered,
+    handlePageRenderError,
+    handlePageDiscarded,
+  };
+}
 
-  return handlePageRenderError;
+function useRenderedPages(
+  renderKey: object,
+  rasterScale: number,
+  isCurrentRender: (key: object) => boolean,
+) {
+  const [rendered, setRendered] = useState({
+    renderKey,
+    rasterScale,
+    pageNumbers: new Set<number>(),
+  });
+  if (rendered.renderKey !== renderKey || rendered.rasterScale !== rasterScale) {
+    setRendered({ renderKey, rasterScale, pageNumbers: new Set() });
+  }
+  const handlePageRendered = useCallback(
+    (key: object, _markdown: string, pageNumber: number) => {
+      if (!isCurrentRender(key)) return;
+      setRendered((current) => {
+        if (current.renderKey !== key || current.pageNumbers.has(pageNumber)) return current;
+        return { ...current, pageNumbers: new Set([...current.pageNumbers, pageNumber]) };
+      });
+    },
+    [isCurrentRender],
+  );
+  const handlePageDiscarded = useCallback((key: object, pageNumber: number) => {
+    setRendered((current) => {
+      if (current.renderKey !== key || !current.pageNumbers.has(pageNumber)) return current;
+      return {
+        ...current,
+        pageNumbers: new Set([...current.pageNumbers].filter((page) => page !== pageNumber)),
+      };
+    });
+  }, []);
+  return { pageNumbers: rendered.pageNumbers, handlePageRendered, handlePageDiscarded };
+}
+
+function useReportReady(
+  input: PdfRenderProgressInput,
+  ready: boolean,
+  onReady: (markdown: string) => void,
+) {
+  const reportedKey = useRef<object | null>(null);
+  const { renderKey, markdown, onUpdatingChange } = input;
+  useEffect(() => {
+    if (!ready || reportedKey.current === renderKey) return;
+    reportedKey.current = renderKey;
+    onReady(markdown);
+    onUpdatingChange(false);
+  }, [ready, renderKey, markdown, onReady, onUpdatingChange]);
 }
 
 function useCurrentRender(renderKey: object) {
@@ -101,56 +96,5 @@ function useCurrentRender(renderKey: object) {
   useLayoutEffect(() => {
     latestRenderKeyRef.current = renderKey;
   }, [renderKey]);
-  const isCurrentRender = useCallback(
-    (candidateRenderKey: object) => latestRenderKeyRef.current === candidateRenderKey,
-    [],
-  );
-
-  return { latestRenderKeyRef, isCurrentRender };
-}
-
-type PdfCompletionTracking = Pick<
-  ReturnType<typeof usePdfRenderTracking>,
-  "latestRenderKeyRef" | "visiblePageIndexesRef" | "pendingRenderKeyRef" | "renderedPageNumbersRef"
->;
-function usePdfPageCompletion(
-  {
-    latestRenderKeyRef,
-    visiblePageIndexesRef,
-    pendingRenderKeyRef,
-    renderedPageNumbersRef,
-  }: PdfCompletionTracking,
-  onReady: (markdown: string) => void,
-  onUpdatingChange: (updating: boolean) => void,
-) {
-  const handlePageRendered = useCallback(
-    (completedRenderKey: object, markdownContent: string, pageNumber: number) => {
-      if (
-        latestRenderKeyRef.current !== completedRenderKey ||
-        pendingRenderKeyRef.current !== completedRenderKey
-      )
-        return;
-      renderedPageNumbersRef.current.add(pageNumber);
-      const renderedPages = visiblePageIndexesRef.current;
-      if (
-        renderedPages.length === 0 ||
-        renderedPages.some((index) => !renderedPageNumbersRef.current.has(index + 1))
-      ) {
-        return;
-      }
-      pendingRenderKeyRef.current = null;
-      onReady(markdownContent);
-      onUpdatingChange(false);
-    },
-    [
-      latestRenderKeyRef,
-      pendingRenderKeyRef,
-      renderedPageNumbersRef,
-      visiblePageIndexesRef,
-      onUpdatingChange,
-      onReady,
-    ],
-  );
-
-  return handlePageRendered;
+  return useCallback((candidate: object) => latestRenderKeyRef.current === candidate, []);
 }

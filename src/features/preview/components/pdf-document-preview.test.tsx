@@ -136,6 +136,98 @@ it("does not warm a renderer for an empty workspace", () => {
   expect(mocks.generatePdfBlob).not.toHaveBeenCalled();
 });
 
+it("renders the viewport before either neighboring page and becomes ready without waiting for them", async () => {
+  const { pages, renderPage } = mockDeferredPdfPages();
+  const scrollElement = createScrollElement();
+  const props = createPreviewProps({ scrollElement });
+  const { container } = render(<PdfDocumentPreview {...props} />);
+  await waitFor(() => expect(renderPage).toHaveBeenCalled());
+  mockScrolledHost(container, scrollElement);
+  renderPage.mockClear();
+  scrollElement.scrollTop = 3500;
+  fireEvent.scroll(scrollElement);
+  await waitFor(() => expect(renderPage).toHaveBeenCalled());
+  expect(renderPage.mock.calls.map(([input]) => input.pageNumber)).toEqual([4]);
+  await act(async () => pages[3].resolve());
+  await waitFor(() => expect(container.firstChild).toHaveAttribute("data-preview-status", "ready"));
+  expect(props.onUpdatingChange).toHaveBeenLastCalledWith(false);
+  await waitFor(() =>
+    expect(renderPage.mock.calls.map(([input]) => input.pageNumber)).toEqual([4, 3, 5]),
+  );
+});
+
+it("prioritizes the viewport again when returning to pages whose canvases were released", async () => {
+  const { pages, renderPage } = mockDeferredPdfPages();
+  const scrollElement = createScrollElement();
+  const { container } = render(<PdfDocumentPreview {...createPreviewProps({ scrollElement })} />);
+  await waitFor(() => expect(renderPage).toHaveBeenCalled());
+  mockScrolledHost(container, scrollElement);
+  scrollElement.scrollTop = 3500;
+  fireEvent.scroll(scrollElement);
+  await waitFor(() =>
+    expect(renderPage.mock.calls.some(([input]) => input.pageNumber === 4)).toBe(true),
+  );
+  await act(async () => pages[3].resolve());
+  scrollElement.scrollTop = 7000;
+  fireEvent.scroll(scrollElement);
+  await waitFor(() =>
+    expect(renderPage.mock.calls.some(([input]) => input.pageNumber === 7)).toBe(true),
+  );
+  await act(async () => pages[6].resolve());
+  renderPage.mockClear();
+  scrollElement.scrollTop = 3500;
+  fireEvent.scroll(scrollElement);
+  await waitFor(() => expect(renderPage).toHaveBeenCalled());
+  expect(renderPage.mock.calls[0][0].pageNumber).toBe(4);
+});
+
+function mockDeferredPdfPages() {
+  const pages = Array.from({ length: 10 }, () => createDeferred<void>());
+  const renderPage = vi.fn(({ pageNumber }: { pageNumber: number }) => ({
+    promise: pages[pageNumber - 1].promise,
+    cancel: vi.fn(),
+  }));
+  mocks.generatePdfBlob.mockResolvedValue(new Blob(["pdf"]));
+  mocks.openPreviewPdf.mockReturnValue({
+    promise: Promise.resolve({ pageCount: 10, renderPage }),
+    destroy: vi.fn(async () => {}),
+  });
+  return { pages, renderPage };
+}
+
+it("finishes an update when scrolling removes the only unfinished visible page", async () => {
+  const first = createDeferred<void>();
+  const second = createDeferred<void>();
+  const renderPage = vi.fn(({ pageNumber }: { pageNumber: number }) => ({
+    promise: pageNumber === 1 ? first.promise : second.promise,
+    cancel: vi.fn(),
+  }));
+  mocks.generatePdfBlob.mockResolvedValue(new Blob(["pdf"]));
+  mocks.openPreviewPdf.mockReturnValue({
+    promise: Promise.resolve({ pageCount: 10, renderPage }),
+    destroy: vi.fn(async () => {}),
+  });
+  const scrollElement = createScrollElement();
+  const props = createPreviewProps({ scrollElement, displayScale: 0.6 });
+  const { container } = render(<PdfDocumentPreview {...props} />);
+  await waitFor(() => expect(renderPage).toHaveBeenCalled());
+  mockScrolledHost(container, scrollElement);
+  await act(async () => second.resolve());
+  expect(props.onUpdatingChange).toHaveBeenLastCalledWith(true);
+  scrollElement.scrollTop = 700;
+  fireEvent.scroll(scrollElement);
+  await waitFor(() => expect(container.firstChild).toHaveAttribute("data-preview-status", "ready"));
+  expect(props.onUpdatingChange).toHaveBeenLastCalledWith(false);
+});
+
+function mockScrolledHost(container: HTMLElement, scrollElement: HTMLDivElement) {
+  const host = container.querySelector('div[aria-hidden="true"]')!;
+  // JSDOM does not move the page host when its detached viewport scrolls.
+  Object.defineProperty(host, "getBoundingClientRect", {
+    value: () => new DOMRect(0, -scrollElement.scrollTop),
+  });
+}
+
 function mockPdfReplacement() {
   const page = {
     render: vi.fn((_input: { canvas: HTMLCanvasElement; pageNumber: number }) => ({
@@ -367,6 +459,9 @@ async function testKeepsThePreviousPagesVisibleUntilTheReplacementPDFIsLoaded() 
     previousCanvas,
   );
   expect(accessiblePreview()).toHaveTextContent("Replacement");
+  await waitFor(() => expect(replacementPages[1].render).toHaveBeenCalled());
+  await act(async () => replacementPages[1].finishRender());
+  expect(document.querySelectorAll('canvas[data-active="true"]')).toHaveLength(2);
 }
 
 async function testWaitsForACancelledRasterTaskBeforeReusingItsCanvasAfterAZoomChange() {
@@ -500,17 +595,9 @@ async function startReplacementPage(
   onUpdatingChange: ReturnType<typeof vi.fn>,
 ) {
   replacement.resolve(new Blob(["replacement PDF"]));
-  await waitFor(() =>
-    expect(
-      replacementPages.every((replacementPage) => replacementPage.render.mock.calls.length > 0),
-    ).toBe(true),
-  );
+  await waitFor(() => expect(replacementPages[0].render).toHaveBeenCalled());
   expect(document.querySelector("canvas[data-active='true']")).toBe(previousCanvas);
-
-  replacementPages[1].finishRender();
-  await waitFor(() =>
-    expect(document.querySelectorAll('canvas[data-active="true"]')).toHaveLength(2),
-  );
+  expect(replacementPages[1].render).not.toHaveBeenCalled();
   expect(onUpdatingChange).toHaveBeenLastCalledWith(true);
   expect(accessiblePreview()).not.toHaveTextContent("Replacement");
 }

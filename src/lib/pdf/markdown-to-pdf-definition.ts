@@ -13,6 +13,7 @@ import type { RenderContext } from "./pdf-render-context";
 import { PDF_FONT, mmToPt, pxToPt } from "./pdf-units";
 import { blocksToContent } from "./pdf-block-content";
 import { preparePdfAssets } from "./pdf-assets";
+import { applyH2PageBreaks } from "./pdf-h2-pagination";
 
 export interface PdfDefinitionInput {
   markdown: string;
@@ -37,6 +38,7 @@ export async function markdownToPdfDefinition(
     ctx,
   );
   const content = blocksToContent(tree.children, ctx, false);
+  if (input.startH2OnNewPage) applyH2PageBreaks(content);
   const definition = createBaseDefinition(input, margins, ctx, content);
   if (footnotes.size === 0) return definition;
   const notes = [...footnotes.values()].map((note) => ({
@@ -99,19 +101,6 @@ function createBaseDefinition(
     background: createPageBackground(input.styles.background),
     styles: createHeadingStyles(input.styles),
     content,
-    pageBreakBefore: input.startH2OnNewPage
-      ? (node, container) =>
-          node.headlineLevel === 2 &&
-          container.getPreviousNodesOnPage().some(
-            (previous) =>
-              // pdfmake includes page backgrounds and structural wrappers in this
-              // query. Only preceding Markdown content should trigger a new page.
-              previous.text !== undefined ||
-              previous.table !== undefined ||
-              previous.image !== undefined ||
-              previous.canvas?.some((shape) => shape.type === "line"),
-          )
-      : undefined,
   };
 }
 

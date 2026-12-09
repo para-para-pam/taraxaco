@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { getPreviewPageRange } from "@/features/preview/utils/pdf-preview-page-range";
 
 export const PAGE_GAP_PX = 16;
-const PAGE_OVERSCAN = 2;
+const PAGE_OVERSCAN = 1;
 
 export function useVisiblePdfPages(
   scrollElement: HTMLDivElement | null,
@@ -26,19 +26,34 @@ export function useVisiblePdfPages(
 
   // PDF pages have a uniform size, so the visible range needs no mutable
   // virtualizer instance (which would be incompatible with React Compiler).
-  const range = getPreviewPageRange(
+  const visibleRange = getPreviewPageRange(
     pageCount,
     pageHeightPx * virtualScale,
     PAGE_GAP_PX * virtualScale,
     (geometry?.scrollTop ?? 0) - scrollMargin,
     geometry?.height ?? 0,
-    PAGE_OVERSCAN,
+    0,
   );
-  const visiblePageIndexes =
-    geometry && scrollElement
-      ? Array.from({ length: range.end - range.start }, (_, index) => range.start + index)
-      : [];
-  return { hostRef, visiblePageIndexes };
+  const hasViewport = viewportIsMeasured(geometry, scrollElement);
+  const visiblePageIndexes = hasViewport ? pageIndexes(visibleRange.start, visibleRange.end) : [];
+  const pageIndexesToMount = hasViewport
+    ? pageIndexes(
+        Math.max(0, visibleRange.start - PAGE_OVERSCAN),
+        Math.min(pageCount, visibleRange.end + PAGE_OVERSCAN),
+      )
+    : [];
+  return { hostRef, visiblePageIndexes, pageIndexesToMount };
+}
+
+function viewportIsMeasured(
+  geometry: ViewportGeometry | null,
+  scrollElement: HTMLDivElement | null,
+) {
+  return geometry !== null && geometry.height > 0 && scrollElement !== null;
+}
+
+function pageIndexes(start: number, end: number) {
+  return Array.from({ length: end - start }, (_, index) => start + index);
 }
 
 function usePdfViewportGeometry(

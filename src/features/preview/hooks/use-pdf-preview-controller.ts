@@ -2,7 +2,6 @@ import { useCallback, useReducer } from "react";
 import type { DocumentStyles, PageMargins, PageOrientation, PaperSize } from "@/types/document";
 import type { ParsedDocument } from "@/lib/markdown/parsed-document";
 import { usePdfDocumentLoading, type RenderedPdfDocument } from "./use-pdf-document-loading";
-import { usePdfRenderProgress } from "./use-pdf-render-progress";
 
 type PreviewStatus = "idle" | "loading" | "ready" | "error";
 
@@ -49,16 +48,12 @@ export function usePdfPreviewController(input: PdfPreviewInput) {
   const request = { ...input, startH2OnNewPage: input.startH2OnNewPage ?? false };
   const { viewState, handleLoadError, handleLoaded, handleReady } = usePreviewViewState(request);
   const { preview } = viewState;
-  const { visiblePageIndexesRef, isCurrentRender, handlePageRendered, handlePageRenderError } =
-    usePdfRenderProgress(request, handleReady, handleLoadError);
   usePdfDocumentLoading(request, preview, handleLoaded, handleLoadError);
   return {
     ...viewState,
     accessibleDocument: viewState.displayedDocument ?? preview?.document ?? null,
-    visiblePageIndexesRef,
-    isCurrentRender,
-    handlePageRendered,
-    handlePageRenderError,
+    handleReady,
+    handleLoadError,
   };
 }
 

@@ -28,6 +28,12 @@ function failWorker() {
   active = pending = undefined;
 }
 
+function dispatchPending() {
+  const next = pending;
+  pending = undefined;
+  if (next) dispatch(next);
+}
+
 function dispatch(job: Job) {
   active = job;
   try {
@@ -36,20 +42,22 @@ function dispatch(job: Job) {
         type: "module",
         name: "document-processing",
       });
+      const owner = worker;
       worker.addEventListener("message", (event: MessageEvent<ProcessingResponse>) => {
         const response = event.data;
-        if (!active || response.id !== active.id) return;
+        if (worker !== owner || !active || response.id !== active.id) return;
         const completed = active;
         active = undefined;
         completed.detach();
         if ("error" in response) completed.reject(new Error(response.error));
         else completed.resolve(response.result);
-        const next = pending;
-        pending = undefined;
-        if (next) dispatch(next);
+        dispatchPending();
       });
-      worker.addEventListener("error", failWorker);
-      worker.addEventListener("messageerror", failWorker);
+      const onFailure = () => {
+        if (worker === owner) failWorker();
+      };
+      worker.addEventListener("error", onFailure);
+      worker.addEventListener("messageerror", onFailure);
     }
     worker.postMessage({ id: job.id, input: job.input });
   } catch {
@@ -74,8 +82,14 @@ export function processDocument(
       job.detach();
       job.reject(aborted());
       if (pending === job) pending = undefined;
-      // Running synchronous work cannot be interrupted without losing font
-      // caches. Keep its slot occupied until its response arrives.
+      if (active === job) {
+        // pdfmake is synchronous: terminating its worker is the only way to
+        // stop obsolete layout instead of blocking the newest document on it.
+        worker?.terminate();
+        worker = undefined;
+        active = undefined;
+        dispatchPending();
+      }
     }
     signal?.addEventListener("abort", cancel, { once: true });
     if (active) {

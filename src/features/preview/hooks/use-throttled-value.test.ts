@@ -14,6 +14,8 @@ describe("useThrottledValue", () => {
 
   it("returns the first value immediately", testReturnsTheFirstValueImmediately);
 
+  it("waits for a quiet interval in debounce mode", testWaitsForAQuietInterval);
+
   it(
     "does not publish a value from a suspended render",
     testDoesNotPublishAValueFromASuspendedRender,
@@ -190,4 +192,22 @@ function testPublishesAgainOnTheNextIntervalWhileEditsContinue() {
     vi.advanceTimersByTime(1);
   });
   expect(result.current).toBe("c");
+}
+
+function testWaitsForAQuietInterval() {
+  const { result, rerender } = renderHook(
+    ({ value }) => useThrottledValue(value, 750, "debounce"),
+    { initialProps: { value: "initial" } },
+  );
+  for (const value of ["edit 1", "edit 2", "edit 3"]) {
+    rerender({ value });
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(result.current).toBe("initial");
+  }
+  act(() => {
+    vi.advanceTimersByTime(250);
+  });
+  expect(result.current).toBe("edit 3");
 }

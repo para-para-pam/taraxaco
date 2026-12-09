@@ -9,7 +9,7 @@ import { useDocumentStore } from "@/stores/document-store";
 import { usePreviewExport } from "@/features/preview/hooks/use-preview-export";
 import { getPaperDimensionsPx } from "@/lib/document/paper";
 import { DeferredPdfPreview } from "./deferred-pdf-preview";
-import { useThrottledValue } from "@/features/preview/hooks/use-throttled-value";
+import { useScheduledPreview } from "@/features/preview/hooks/use-scheduled-preview";
 import { usePreviewZoom } from "@/features/preview/hooks/use-preview-zoom";
 import { useDebouncedValue } from "@/features/preview/hooks/use-debounced-value";
 
@@ -238,7 +238,7 @@ function usePreviewInput() {
     () => ({ markdown, paperSize, orientation, margins, styles, startH2OnNewPage }),
     [markdown, paperSize, orientation, margins, styles, startH2OnNewPage],
   );
-  const throttledPreview = useThrottledValue(previewInput, appConfig.preview.updateIntervalMs);
+  const throttledPreview = useScheduledPreview(previewInput, appConfig.preview.updateIntervalMs);
 
   return {
     markdown,

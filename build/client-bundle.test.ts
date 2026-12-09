@@ -125,6 +125,116 @@ it("runs the shipped processing worker without a DOM and returns the PDF and acc
   }
 }, 30_000);
 
+it("cancels running large-document workers and renders the latest document after repeated edits", async () => {
+  const entry = files.find((file) => /document-processing\.worker-.*\.js$/.test(file.fileName));
+  if (!entry) throw new Error("Missing document processing worker");
+  const directory = await mkdtemp(path.join(tmpdir(), "taraxaco-cancellation-"));
+  const Adapter = createWorkerAdapter(directory, entry.fileName);
+  try {
+    await writeBuildFiles(directory);
+    vi.resetModules();
+    vi.stubGlobal("Worker", Adapter);
+    await exerciseRepeatedCancellation(Adapter.instances);
+  } finally {
+    await Promise.all(Adapter.instances.map((worker) => worker.terminate()));
+    vi.unstubAllGlobals();
+    await rm(directory, { recursive: true, force: true });
+  }
+}, 30_000);
+
+function createWorkerAdapter(directory: string, entryFile: string) {
+  return class ProcessingWorkerAdapter extends EventTarget {
+    static instances: ProcessingWorkerAdapter[] = [];
+    readonly worker = createProcessingWorker(directory, entryFile, true);
+    readonly ready = once(this.worker, "message");
+    readonly started = new Promise<void>((resolve) => {
+      this.worker.on("message", (data) => {
+        if (data.started) resolve();
+        else if (!data.ready) this.dispatchEvent(new MessageEvent("message", { data }));
+      });
+    });
+    termination: Promise<number> | undefined;
+    constructor() {
+      super();
+      ProcessingWorkerAdapter.instances.push(this);
+      this.worker.on("error", () => this.dispatchEvent(new Event("error")));
+    }
+    async postMessage(value: unknown) {
+      try {
+        await this.ready;
+        this.worker.postMessage(value);
+      } catch {
+        this.dispatchEvent(new Event("error"));
+      }
+    }
+    terminate() {
+      return (this.termination ??= this.worker.terminate());
+    }
+  };
+}
+
+function largeProcessingInput() {
+  const markdown = Array.from(
+    { length: 2499 },
+    (_, i) => `## Section ${i}\n\nParagraph with **bold** and ordinary text.\n`,
+  ).join("\n");
+  return {
+    markdown,
+    startH2OnNewPage: false,
+    paperSize: "a4" as const,
+    orientation: "portrait" as const,
+    margins: { ...appConstants.document.defaults.margins },
+    styles: { ...appConstants.document.defaults.styles },
+  };
+}
+
+async function exerciseRepeatedCancellation(
+  workers: InstanceType<ReturnType<typeof createWorkerAdapter>>[],
+) {
+  const input = largeProcessingInput();
+  const { markdown } = input;
+  // The client is checked by the browser TS project; load it at runtime in
+  // this build test's separate Node TS project.
+  const clientPath = "../src/lib/processing/document-processing-client.ts";
+  const {
+    processDocument,
+  }: {
+    processDocument: (request: typeof input, signal?: AbortSignal) => Promise<{ blob: Blob }>;
+  } = await import(clientPath);
+  for (let edit = 0; edit < 3; edit++) {
+    const controller = new AbortController();
+    const obsolete = processDocument(
+      { ...input, markdown: `${markdown}\nEdit ${edit}` },
+      controller.signal,
+    );
+    const rejected = expect(obsolete).rejects.toMatchObject({ name: "AbortError" });
+    const running = workers[edit];
+    await running.started;
+    controller.abort();
+    await rejected;
+    expect(running.termination).toBeDefined();
+    await running.termination;
+  }
+  const latest = await processDocument({
+    ...input,
+    startH2OnNewPage: true,
+    markdown: `# Latest edit\n\n${markdown}\n\nFinal sentinel.`,
+  });
+  expect(workers).toHaveLength(4);
+  await expectLatestLargePdf(latest.blob);
+}
+
+async function expectLatestLargePdf(blob: Blob) {
+  const pdf = await openPdfInspection(new Uint8Array(await blob.arrayBuffer()));
+  try {
+    expect(pdf.pageCount).toBeGreaterThanOrEqual(2499);
+    expect((await pdf.readPage(1)).text).toContain("Latest edit");
+    expect((await pdf.readPage(pdf.pageCount)).text).toContain("Final sentinel.");
+  } finally {
+    await pdf.destroy();
+  }
+}
+
 type BuildChunk = Extract<Awaited<ReturnType<typeof buildClient>>[number], { type: "chunk" }>;
 function initialChunkFiles(chunks: BuildChunk[], byName: Map<string, BuildChunk>) {
   const initialFiles = new Set<string>();
@@ -140,14 +250,17 @@ function initialChunkFiles(chunks: BuildChunk[], byName: Map<string, BuildChunk>
   return initialFiles;
 }
 
-function createProcessingWorker(directory: string, entryFile: string) {
+function createProcessingWorker(directory: string, entryFile: string, notifyStart = false) {
   return new Worker(
     `
       const { parentPort } = require('node:worker_threads');
       const { readFile } = require('node:fs/promises');
       const path = require('node:path');
       globalThis.self = globalThis;
-      globalThis.addEventListener = (_, handle) => parentPort.on('message', data => handle({ data }));
+      globalThis.addEventListener = (_, handle) => parentPort.on('message', data => {
+        if (${notifyStart}) parentPort.postMessage({ started: data.id });
+        handle({ data });
+      });
       globalThis.postMessage = data => parentPort.postMessage(data);
       globalThis.fetch = async url => {
         if (!String(url).startsWith('/assets/')) throw new Error('Unexpected font URL: ' + url);

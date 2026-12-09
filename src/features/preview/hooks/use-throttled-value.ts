@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 
-export function useThrottledValue<T>(value: T, intervalMs: number): T {
+export function useThrottledValue<T>(
+  value: T,
+  intervalMs: number,
+  mode: "throttle" | "debounce" = "throttle",
+): T {
   const [throttled, setThrottled] = useState(value);
   const lastEmitRef = useRef(0);
   const deadlineRef = useRef<number | null>(null);
@@ -15,7 +19,9 @@ export function useThrottledValue<T>(value: T, intervalMs: number): T {
 
     // Replacing a committed value keeps the existing deadline, rather than
     // debouncing continuous edits or changing an already scheduled interval.
-    if (deadlineRef.current === null) {
+    if (mode === "debounce") {
+      deadlineRef.current = Date.now() + intervalMs;
+    } else if (deadlineRef.current === null) {
       deadlineRef.current = Math.max(lastEmitRef.current + intervalMs, Date.now());
     }
     const timeout = window.setTimeout(
@@ -28,7 +34,7 @@ export function useThrottledValue<T>(value: T, intervalMs: number): T {
     );
 
     return () => window.clearTimeout(timeout);
-  }, [intervalMs, throttled, value]);
+  }, [intervalMs, mode, throttled, value]);
 
   return throttled;
 }

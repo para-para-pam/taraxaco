@@ -138,6 +138,18 @@ bundle. Clearing the document releases the preview and resets export readiness.
 Loading and chunk-failure messages keep the workspace usable while the preview
 loads or if it cannot load.
 
+Small documents keep the configured preview update cadence during typing.
+Documents with at least 2,000 source lines or 100,000 characters instead wait
+for a quiet period of at least 750 ms (or the configured interval if longer),
+coalescing edits before starting expensive generation. Initial content renders
+immediately; clearing cancels and releases the preview immediately.
+
+The preview mounts only the visible page range plus one page above and below.
+Visible pages rasterize first; neighboring pages start after the viewport is
+painted. Readiness follows the current viewport, including when scrolling removes
+an unfinished page, and never waits for buffered pages. Released canvases lose
+their readiness entry, so returning to them gives the viewport priority again.
+
 Fit-width zoom coalesces viewport resize notifications into the next animation
 frame. Updating zoom during ResizeObserver delivery changes the PDF layout and
 scrollbars, which can trigger another resize in the same frame. Replacing or
@@ -165,8 +177,12 @@ The accessible preview consumes that result without parsing on the main thread.
 
 The client allows one active generation and one pending request; newer requests
 replace pending ones. Abort signals reject obsolete requests and remove queued
-work. Active synchronous pdfmake work finishes before the next request starts,
-preserving cached fonts. Stale results never replace the current preview or download.
+work. Cancelling active generation terminates its worker, interrupting synchronous
+Markdown/pdfmake work, and immediately dispatches any pending request to a fresh
+worker. The next request never waits for obsolete generation to finish. This
+discards that worker's font and parse caches; completed workers remain reusable
+until active work is cancelled or the worker fails. Late messages and errors from
+retired workers are ignored. Stale results never replace the current preview or download.
 Worker startup, transport, and runtime failures reject outstanding requests; the
 next request creates a fresh worker. Generation errors leave the worker reusable.
 

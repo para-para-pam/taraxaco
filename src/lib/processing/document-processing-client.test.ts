@@ -55,8 +55,18 @@ describe("document processing client", () => {
   );
 
   it(
-    "rejects cancelled active work and waits for it before dispatching a replacement",
-    testRejectsCancelledActiveWorkAndWaitsForItBeforeDispatchingAReplacement,
+    "stops cancelled generation so the replacement completes without waiting for it",
+    testStopsCancelledGenerationWithoutWaiting,
+  );
+
+  it(
+    "starts queued work immediately when active generation is cancelled",
+    testStartsQueuedWorkOnCancellation,
+  );
+
+  it(
+    "ignores late failures from a cancelled worker while its replacement is active",
+    testIgnoresRetiredWorkerEvents,
   );
 
   it(
@@ -77,6 +87,39 @@ describe("document processing client", () => {
   );
 });
 
+async function testStartsQueuedWorkOnCancellation() {
+  const { processDocument } = await import("./document-processing-client");
+  const controller = new AbortController();
+  const first = processDocument(input("old"), controller.signal);
+  const rejected = expect(first).rejects.toMatchObject({ name: "AbortError" });
+  const latest = processDocument(input("latest"));
+  controller.abort();
+  await rejected;
+  expect(TestWorker.instances[0].terminated).toBe(true);
+  expect(TestWorker.instances).toHaveLength(2);
+  const result = TestWorker.instances[1].complete();
+  await expect(latest).resolves.toBe(result);
+}
+
+async function testIgnoresRetiredWorkerEvents() {
+  const { processDocument } = await import("./document-processing-client");
+  const controller = new AbortController();
+  const first = processDocument(input("old"), controller.signal);
+  const rejected = expect(first).rejects.toMatchObject({ name: "AbortError" });
+  const oldWorker = TestWorker.instances[0];
+  controller.abort();
+  await rejected;
+  const latest = processDocument(input("latest"));
+  oldWorker.dispatchEvent(new Event("error"));
+  oldWorker.dispatchEvent(new Event("messageerror"));
+  oldWorker.complete();
+  expect(TestWorker.instances).toHaveLength(2);
+  const replacement = TestWorker.instances[1];
+  expect(replacement.terminated).toBe(false);
+  const result = replacement.complete();
+  await expect(latest).resolves.toBe(result);
+}
+
 async function testStartsLazilyAndSendsOnlyTheLatestPendingDocumentAfterTheActiveJob() {
   const { processDocument } = await import("./document-processing-client");
   expect(TestWorker.instances).toHaveLength(0);
@@ -95,19 +138,19 @@ async function testStartsLazilyAndSendsOnlyTheLatestPendingDocumentAfterTheActiv
   expect(TestWorker.instances).toHaveLength(1);
 }
 
-async function testRejectsCancelledActiveWorkAndWaitsForItBeforeDispatchingAReplacement() {
+async function testStopsCancelledGenerationWithoutWaiting() {
   const { processDocument } = await import("./document-processing-client");
   const controller = new AbortController();
   const first = processDocument(input("old"), controller.signal);
   const rejected = expect(first).rejects.toMatchObject({ name: "AbortError" });
   controller.abort();
   await rejected;
+  expect(TestWorker.instances[0].terminated).toBe(true);
   const latest = processDocument(input("new"));
-  const worker = TestWorker.instances[0];
-  expect(worker.requests).toHaveLength(1);
-  worker.complete();
-  expect(worker.requests).toHaveLength(2);
-  const result = worker.complete(1);
+  expect(TestWorker.instances).toHaveLength(2);
+  const worker = TestWorker.instances[1];
+  expect(worker.requests.map(({ input }) => input.markdown)).toEqual(["new"]);
+  const result = worker.complete();
   await expect(latest).resolves.toBe(result);
   expect(worker.terminated).toBe(false);
 }
